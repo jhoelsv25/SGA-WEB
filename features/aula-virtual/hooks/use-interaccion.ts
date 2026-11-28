@@ -186,6 +186,7 @@ export function useOcultarContenido(cursoSeccionId: string) {
       ocultarContenido(tipo, id, motivo),
     onSuccess: (res) => {
       void queryClient.invalidateQueries({ queryKey: aulaKeys.muro(cursoSeccionId) });
+      void queryClient.invalidateQueries({ queryKey: [...aulaKeys.all, "comentarios"] });
       void queryClient.invalidateQueries({ queryKey: aulaKeys.chat(cursoSeccionId) });
       void queryClient.invalidateQueries({ queryKey: aulaKeys.moderacion(cursoSeccionId) });
       toast.success(res.mensaje);
@@ -201,6 +202,7 @@ export function useRestaurarContenido(cursoSeccionId: string) {
       restaurarContenido(tipo, id),
     onSuccess: (res) => {
       void queryClient.invalidateQueries({ queryKey: aulaKeys.muro(cursoSeccionId) });
+      void queryClient.invalidateQueries({ queryKey: [...aulaKeys.all, "comentarios"] });
       void queryClient.invalidateQueries({ queryKey: aulaKeys.chat(cursoSeccionId) });
       void queryClient.invalidateQueries({ queryKey: aulaKeys.moderacion(cursoSeccionId) });
       toast.success(res.mensaje);
