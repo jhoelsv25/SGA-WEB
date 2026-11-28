@@ -115,6 +115,7 @@ export function TareaForm({
     tarea?.tiposArchivo ?? "pdf, docx, imagen",
   );
   const [preguntas, setPreguntas] = React.useState<Pregunta[]>(tarea?.preguntas || []);
+  const [errorGuardar, setErrorGuardar] = React.useState<string | null>(null);
 
   const esEvaluacionConPreguntas = tipo === "cuestionario" || tipo === "examen";
 
@@ -195,12 +196,17 @@ export function TareaForm({
   };
 
   const guardar = async (publicar: boolean) => {
+    setErrorGuardar(null);
     if (!titulo.trim()) {
-      toast.error("El título de la tarea es obligatorio.");
+      const msg = "El título de la tarea es obligatorio.";
+      setErrorGuardar(msg);
+      toast.error(msg);
       return;
     }
     if (!fechaLimite) {
-      toast.error("Indique la fecha y hora límite.");
+      const msg = "Indique la fecha y hora límite.";
+      setErrorGuardar(msg);
+      toast.error(msg);
       return;
     }
 
@@ -222,12 +228,18 @@ export function TareaForm({
       preguntas: esEvaluacionConPreguntas ? preguntas : undefined,
     };
 
-    if (esEdicion && tarea) {
-      await actualizar.mutateAsync({ id: tarea.id, ...payload });
-    } else {
-      await crear.mutateAsync(payload);
+    try {
+      if (esEdicion && tarea) {
+        const { periodoId: _periodoId, ...payloadActualizacion } = payload;
+        void _periodoId;
+        await actualizar.mutateAsync({ id: tarea.id, ...payloadActualizacion });
+      } else {
+        await crear.mutateAsync(payload);
+      }
+      onSuccess?.();
+    } catch (err) {
+      setErrorGuardar(err instanceof Error ? err.message : "No se pudo guardar la tarea.");
     }
-    onSuccess?.();
   };
 
   const isPending = crear.isPending || actualizar.isPending;
@@ -565,6 +577,15 @@ export function TareaForm({
             Los trabajos y proyectos permiten una única entrega que el estudiante puede editar o
             reemplazar libremente hasta la fecha límite o hasta que sea calificada por el docente.
           </span>
+        </div>
+      )}
+
+      {errorGuardar && (
+        <div
+          role="alert"
+          className="border-destructive/40 bg-destructive/10 text-destructive rounded-md border px-3 py-2 text-xs font-medium"
+        >
+          {errorGuardar}
         </div>
       )}
 

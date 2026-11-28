@@ -67,6 +67,7 @@ export function PlanificarMaterialForm({
 
   const enviar = (event: React.FormEvent) => {
     event.preventDefault();
+    setError(null);
     if (!titulo.trim()) {
       setError("Ingrese el título del material.");
       return;
@@ -101,6 +102,9 @@ export function PlanificarMaterialForm({
           onSuccess: () => {
             onSuccess?.();
           },
+          onError: (err) => {
+            setError(err.message);
+          },
         },
       );
       return;
@@ -119,6 +123,9 @@ export function PlanificarMaterialForm({
       {
         onSuccess: () => {
           onSuccess?.();
+        },
+        onError: (err) => {
+          setError(err.message);
         },
       },
     );
@@ -210,7 +217,14 @@ export function PlanificarMaterialForm({
           <Switch checked={visible} onCheckedChange={setVisible} disabled={isPending} />
         </div>
       )}
-      {error && <p className="text-destructive text-xs font-medium">{error}</p>}
+      {error && (
+        <div
+          role="alert"
+          className="border-destructive/40 bg-destructive/10 text-destructive rounded-md border px-3 py-2 text-xs font-medium"
+        >
+          {error}
+        </div>
+      )}
       <div className="flex justify-end gap-2.5 pt-3">
         <Button type="button" variant="outline" className="min-h-10 gap-2" onClick={onCancel}>
           <HugeiconsIcon icon={Cancel01Icon} size={16} />
