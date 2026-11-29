@@ -1,5 +1,7 @@
+# syntax=docker/dockerfile:1
+
 # ==========================================
-# Etapa 1: Dependencias
+# Etapa 1: Dependencias (con caché BuildKit)
 # ==========================================
 FROM oven/bun:1-alpine AS dependencies
 
@@ -7,16 +9,14 @@ WORKDIR /app
 
 COPY package.json bun.lock ./
 
-RUN bun install --frozen-lockfile
+RUN --mount=type=cache,id=bun,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile
 
 # ==========================================
-# Etapa 2: Construcción (Build)
+# Etapa 2: Construcción (hereda node_modules sin copiarlos)
 # ==========================================
-FROM oven/bun:1-alpine AS builder
+FROM dependencies AS builder
 
-WORKDIR /app
-
-COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
 
 # Argumento para la URL de la API en tiempo de compilación (Next.js inyecta NEXT_PUBLIC_* en el cliente)
@@ -53,4 +53,3 @@ USER nextjs
 EXPOSE 3001
 
 CMD ["node", "server.js"]
-
