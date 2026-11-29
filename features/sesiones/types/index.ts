@@ -15,6 +15,8 @@ export interface JustificacionSesion {
   /** Código del catálogo de motivos (RF-011 V3); null en solicitudes anteriores. */
   motivoCodigo: string | null;
   documentoUrl: string | null;
+  /** Archivo adjunto (RF-011 V7). */
+  archivoUrl?: string | null;
   comentario: string | null;
   solicitadaEn: string | null;
   revisadaEn: string | null;
@@ -71,6 +73,8 @@ export interface PanelSesiones {
 export interface MotivoJustificacion {
   codigo: string;
   etiqueta: string;
+  /** De baja o fuera de vigencia: solo sirve para filtrar y mostrar lo anterior (RF-026). */
+  disponible: boolean;
   requiereDocumento: boolean;
   requiereObservacion: boolean;
   aviso: string | null;
@@ -103,6 +107,36 @@ export interface SolicitudJustificacionPayload {
   motivo: string;
   observacion?: string;
   documentoUrl?: string;
+  archivo?: File;
+}
+
+/** Una resolución del historial; fecha y hora vienen ya en hora de Lima. */
+export interface ResolucionJustificacion {
+  id: string;
+  sesionId: string;
+  estado: Exclude<EstadoJustificacion, "solicitada">;
+  fechaResolucion: string;
+  horaResolucion: string;
+  resueltaPor: string | null;
+  rol: string | null;
+  motivo: string | null;
+  motivoCodigo: string | null;
+  comentario: string | null;
+  documentoUrl: string | null;
+  archivoUrl: string | null;
+  docenteNombre: string;
+  fechaSesion: string;
+  horaInicio: string;
+  horaFin: string;
+  cursoNombre: string;
+  seccionNombre: string;
+}
+
+export interface FiltrosHistorialJustificaciones {
+  desde?: string;
+  hasta?: string;
+  estado?: ResolucionJustificacion["estado"];
+  motivo?: string;
 }
 
 export interface TotalesSesiones {

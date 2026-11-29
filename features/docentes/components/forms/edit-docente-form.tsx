@@ -16,14 +16,7 @@ import type {
   TipoContrato,
   EstadoDocente,
 } from "../../types/docentes.types";
-
-const contratoOptions: { value: TipoContrato; label: string }[] = [
-  { value: "nombrado", label: "Nombrado" },
-  { value: "contratado", label: "Contratado" },
-  { value: "destacado", label: "Destacado" },
-  { value: "encargado", label: "Encargado" },
-  { value: "practicante", label: "Practicante" },
-];
+import { useCatalogo } from "@/features/catalogos";
 
 const jornadaOptions: { value: string; label: string }[] = [
   { value: "20", label: "20 horas pedagógicas" },
@@ -51,6 +44,7 @@ export function EditDocenteForm({
   isLoading = false,
   onCancel,
 }: EditDocenteFormProps) {
+  const condiciones = useCatalogo("condicion_docente");
   const {
     register,
     handleSubmit,
@@ -116,7 +110,7 @@ export function EditDocenteForm({
             name="tipoContrato"
             render={({ field }) => (
               <SelectOption
-                options={contratoOptions}
+                options={condiciones.opciones(docente.tipoContrato)}
                 value={field.value}
                 onSelect={(val) => field.onChange(val as TipoContrato)}
                 placeholder="Seleccionar contrato..."

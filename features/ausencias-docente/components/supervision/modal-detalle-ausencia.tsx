@@ -12,7 +12,7 @@ import { Modal } from "@/components/common/modal";
 import { StatusBadge } from "@/components/common/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ETIQUETAS_MOTIVO_AUSENCIA } from "@/features/ausencias-docente/consts";
+import { NombreDeCatalogo } from "@/features/catalogos";
 import type { AusenciaResponseDto } from "@/features/ausencias-docente/types";
 import { formatearFechaLimite, formatearMinutos } from "@/features/ausencias-docente/utils";
 import { formatDateTime } from "@/lib/formatters/date";
@@ -31,7 +31,6 @@ interface ModalDetalleAusenciaProps {
 export function ModalDetalleAusencia({ ausencia, open, onOpenChange }: ModalDetalleAusenciaProps) {
   if (!ausencia) return null;
 
-  const etiquetaMotivo = ETIQUETAS_MOTIVO_AUSENCIA[ausencia.motivo] ?? ausencia.motivo;
   const fechaLimite =
     ausencia.fechaLimiteDescargoFormateada || formatearFechaLimite(ausencia.fechaLimiteDescargo);
 
@@ -102,7 +101,9 @@ export function ModalDetalleAusencia({ ausencia, open, onOpenChange }: ModalDeta
 
             <div>
               <span className="text-muted-foreground">Motivo: </span>
-              <span className="text-foreground font-medium">{etiquetaMotivo}</span>
+              <span className="text-foreground font-medium">
+                <NombreDeCatalogo clave="motivo_ausencia" codigo={ausencia.motivo} />
+              </span>
             </div>
 
             <div>

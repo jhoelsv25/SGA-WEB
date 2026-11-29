@@ -25,9 +25,13 @@ import {
   MarcacionNoDisponibleError,
   TIEMPO_AUTO_CIERRE_AVISO_MS,
   TIEMPO_AUTO_LIMPIEZA_ERROR_MS,
+  esCodigoDeMarcado,
+  identificarCodigo,
   kioskoAudio,
   locutar,
   locutarConNombre,
+  locutarRechazo,
+  nombreCompletoParaVoz,
   fraseDeVoz,
   servicioMarcacion,
   useColaMarcaciones,
@@ -35,6 +39,7 @@ import {
   useInactividad,
   useRelojDigital,
   type AvisoKiosko,
+  type IdentificacionClave,
   type PersonaMarcacion,
   type TipoMarcacion,
 } from "@/features/kiosko";
@@ -98,6 +103,9 @@ function KioskoContent() {
   const [pinValor, setPinValor] = React.useState<string>("");
   const [personaResuelta, setPersonaResuelta] = React.useState<PersonaMarcacion | null>(null);
   const [procesando, setProcesando] = React.useState<boolean>(false);
+  // RF-010 V9: presente cuando se ingresó un código de marcado del personal
+  const [identificado, setIdentificado] = React.useState<IdentificacionClave | null>(null);
+  const longitudSegundoDato = identificado?.longitudVerificacion ?? LONGITUD_PIN_DEFECTO;
 
   // Aviso flotante de resultado o error con temporizador automático
   const [aviso, setAviso] = React.useState<AvisoKiosko | null>(null);
@@ -163,6 +171,7 @@ function KioskoContent() {
       setPinValor("");
       setPaso("codigo");
       setPersonaResuelta(null);
+      setIdentificado(null);
       enfocarEntrada();
     },
   });
@@ -179,6 +188,7 @@ function KioskoContent() {
     setPinValor("");
     setPaso("codigo");
     setPersonaResuelta(null);
+    setIdentificado(null);
     enfocarEntrada();
   }, [enfocarEntrada]);
 
@@ -221,6 +231,17 @@ function KioskoContent() {
       setProcesando(true);
 
       try {
+        if (paso === "codigo" && esCodigoDeMarcado(codigoAProcesar)) {
+          // Se muestran los datos y se dice el nombre completo antes de pedir la verificación
+          const quien = await identificarCodigo(codigoAProcesar);
+          setIdentificado(quien);
+          setPaso("pin");
+          setPinValor("");
+          locutar(nombreCompletoParaVoz(quien.nombreCompleto), sonidoHabilitado);
+          enfocarEntrada();
+          return;
+        }
+
         if (paso === "codigo") {
           // Fase 1: Resolver código de identificación
           const resolucion = await servicioMarcacion.resolverCodigo(codigoAProcesar.trim());
@@ -242,7 +263,8 @@ function KioskoContent() {
           });
 
           locutarConNombre(resultado.persona.nombre, fraseDeVoz(resultado), sonidoHabilitado);
-          kioskoAudio.reproducirExito(sonidoHabilitado);
+          if (resultado.estado === "ya_marco") kioskoAudio.reproducirError(sonidoHabilitado);
+          else kioskoAudio.reproducirExito(sonidoHabilitado);
 
           mostrarAvisoConTiempo(
             {
@@ -262,7 +284,7 @@ function KioskoContent() {
 
           reiniciarFormulario();
         } else {
-          // Fase 2: Registrar con PIN de seguridad
+          // Fase 2: Registrar con PIN o verificación
           const resultado = await servicioMarcacion.registrarMarcacion({
             codigo: codigoAProcesar.trim(),
             pin: pinAProcesar.trim(),
@@ -270,8 +292,11 @@ function KioskoContent() {
             equipoId: validationResult?.equipo?.id,
           });
 
-          locutarConNombre(resultado.persona.nombre, fraseDeVoz(resultado), sonidoHabilitado);
-          kioskoAudio.reproducirExito(sonidoHabilitado);
+          // Con código de marcado el nombre ya se dijo: se confirma solo el resultado
+          if (identificado) locutar(fraseDeVoz(resultado), sonidoHabilitado);
+          else locutarConNombre(resultado.persona.nombre, fraseDeVoz(resultado), sonidoHabilitado);
+          if (resultado.estado === "ya_marco") kioskoAudio.reproducirError(sonidoHabilitado);
+          else kioskoAudio.reproducirExito(sonidoHabilitado);
 
           mostrarAvisoConTiempo(
             {
@@ -324,6 +349,7 @@ function KioskoContent() {
 
         // Manejo amigable sin alert()
         kioskoAudio.reproducirError(sonidoHabilitado);
+        locutarRechazo(err, sonidoHabilitado);
 
         const mensajeError =
           err instanceof MarcacionNoDisponibleError
@@ -348,6 +374,7 @@ function KioskoContent() {
     },
     [
       paso,
+      identificado,
       procesando,
       sonidoHabilitado,
       tipoEfectivo,
@@ -374,11 +401,11 @@ function KioskoContent() {
         void procesarMarcacion(recortado);
       }
     } else {
-      const recortado = nuevoValor.slice(0, LONGITUD_PIN_DEFECTO);
+      const recortado = nuevoValor.slice(0, longitudSegundoDato);
       setPinValor(recortado);
 
-      // Auto-envío al completar el PIN
-      if (recortado.length === LONGITUD_PIN_DEFECTO) {
+      // Auto-envío al completar el PIN o la verificación
+      if (recortado.length === longitudSegundoDato) {
         void procesarMarcacion(codigoValor, recortado);
       }
     }
@@ -394,7 +421,7 @@ function KioskoContent() {
         handleCambioEntrada(siguiente);
       }
     } else {
-      if (pinValor.length < LONGITUD_PIN_DEFECTO) {
+      if (pinValor.length < longitudSegundoDato) {
         const siguiente = pinValor + digito;
         handleCambioEntrada(siguiente);
       }
@@ -514,10 +541,7 @@ function KioskoContent() {
               const usuarios = parseUsuariosPermitidos(equipo.usuariosPermitidos);
               return (
                 <>
-                  <p className="text-muted-foreground text-xs leading-relaxed sm:text-sm">
-                    Estudiantes y personal autorizado: Digite su código en el teclado, use el
-                    teclado físico o pase su tarjeta de identificación por el lector.
-                  </p>
+                  <p className="text-muted-foreground text-sm">Digite su código.</p>
 
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {usuarios.map((u) => (
@@ -543,8 +567,17 @@ function KioskoContent() {
         {/* Columna Derecha: Entrada y Teclado Táctil */}
         <div className="mx-auto w-full max-w-md lg:col-span-6">
           <div className="border-border/80 bg-card space-y-5 rounded-3xl border p-6 shadow-xl sm:p-7">
+            {paso === "pin" && identificado && (
+              <div className="border-primary/20 bg-primary/10 text-primary rounded-2xl border px-4 py-2 text-center">
+                <p className="text-base font-black">{identificado.nombreCompleto}</p>
+                <p className="text-muted-foreground text-sm font-semibold">
+                  {identificado.funcion}
+                </p>
+              </div>
+            )}
+
             {/* Si ya se resolvió la persona y pide PIN, mostrar su nombre */}
-            {paso === "pin" && personaResuelta && (
+            {paso === "pin" && !identificado && personaResuelta && (
               <div className="border-primary/20 bg-primary/10 text-primary flex items-center justify-between rounded-2xl border p-3.5 text-sm font-bold">
                 <span>
                   {personaResuelta.nombre ? `Hola, ${personaResuelta.nombre}` : "Código recibido"}
@@ -561,12 +594,21 @@ function KioskoContent() {
               inputRef={inputRef}
               deshabilitado={procesando}
               esModoPin={paso === "pin"}
-              etiqueta={paso === "pin" ? "PIN de Seguridad" : "Código de Estudiante o DNI"}
-              placeholder={paso === "pin" ? "••••" : "Digite o pase su tarjeta..."}
+              etiqueta={
+                identificado
+                  ? "Verificación"
+                  : paso === "pin"
+                    ? "PIN o verificación"
+                    : "Código o DNI"
+              }
+              placeholder={paso === "pin" ? "•".repeat(longitudSegundoDato) : "Digite"}
             />
 
             {/* Teclado numérico táctil ergonómico */}
             <KioskoTeclado
+              key={identificado ? "verificacion" : paso}
+              conLetras={paso === "pin"}
+              letrasAlInicio={Boolean(identificado)}
               onPulsarNumero={handlePulsarNumeroVirtual}
               onBorrarTodo={handleBorrarTodoVirtual}
               onBorrarUltimo={handleBorrarUltimoVirtual}
@@ -574,11 +616,7 @@ function KioskoContent() {
               deshabilitado={procesando}
               puedeEnviar={puedeEnviar}
               textoBoton={
-                procesando
-                  ? "Verificando..."
-                  : paso === "pin"
-                    ? "Confirmar PIN"
-                    : "Continuar Marcación"
+                procesando ? "Verificando..." : paso === "pin" ? "Confirmar" : "Continuar Marcación"
               }
             />
           </div>

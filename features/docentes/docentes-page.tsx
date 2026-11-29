@@ -23,6 +23,7 @@ import { DocentesTable } from "./views/docentes-table";
 import { CreateDocenteModal } from "./components/modals/create-docente-modal";
 import { CredentialsModal } from "./components/modals/credentials-modal";
 import type { CreateDocenteResponse, EstadoDocente, TipoContrato } from "./types/docentes.types";
+import { useFiltrosConCatalogo } from "@/features/catalogos";
 
 export function DocentesPage() {
   const [createModalOpen, setCreateModalOpen] = React.useState(false);
@@ -36,7 +37,13 @@ export function DocentesPage() {
   const [createdData, setCreatedData] = React.useState<CreateDocenteResponse | null>(null);
 
   // Filtros en URL
-  const listFilters = useListFilters(docenteFilterDefs);
+  const filtros = useFiltrosConCatalogo(
+    docenteFilterDefs,
+    "tipoContrato",
+    "condicion_docente",
+    "Todos los contratos",
+  );
+  const listFilters = useListFilters(filtros);
   const search = listFilters.getString("search");
   const contratoRaw = listFilters.getString("tipoContrato");
   const tipoContrato: TipoContrato | undefined =
@@ -179,7 +186,7 @@ export function DocentesPage() {
 
       <div className="space-y-4">
         <ListToolbar
-          filterDefs={docenteFilterDefs}
+          filterDefs={filtros}
           listFilters={listFilters}
           actions={
             <div className="flex items-center gap-2">

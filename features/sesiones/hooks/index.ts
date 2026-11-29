@@ -10,6 +10,7 @@ import {
   asignarReemplazo,
   corregirTema,
   getDetalleJustificacion,
+  getHistorialJustificaciones,
   firmarIngresoWeb,
   firmarSalidaWeb,
   getJustificacionesSolicitadas,
@@ -17,13 +18,20 @@ import {
   getMisSesiones,
   getMotivosJustificacion,
   getPanelSesionesHoy,
+  getSesionesSinSalida,
+  registrarSalidaReal,
   rechazarJustificacion,
   solicitarJustificacion,
   sugerirTemaSesion,
 } from "../api";
-import { INTERVALO_PANEL_SESIONES_MS, MENU_JUSTIFICACIONES_SESION } from "../consts";
+import {
+  INTERVALO_PANEL_SESIONES_MS,
+  MENU_JUSTIFICACIONES_SESION,
+  ROLES_REGISTRAN_SALIDA_REAL,
+} from "../consts";
 import type {
   FiltrosBandejaJustificaciones,
+  FiltrosHistorialJustificaciones,
   MensajeSesion,
   SolicitudJustificacionPayload,
 } from "../types";
@@ -32,10 +40,13 @@ import { extraerMensajeSesion } from "../utils";
 export const sesionesKeys = {
   all: ["sesiones-clase"] as const,
   panel: (anioId?: string) => [...sesionesKeys.all, anioId ?? "vigente", "panel-hoy"] as const,
+  sinSalida: (anioId?: string) => [...sesionesKeys.all, anioId ?? "vigente", "sin-salida"] as const,
   justificaciones: (anioId?: string, filtros?: FiltrosBandejaJustificaciones) =>
     [...sesionesKeys.all, anioId ?? "vigente", "justificaciones", filtros ?? {}] as const,
   detalleJustificacion: (anioId: string | undefined, id: string) =>
     [...sesionesKeys.all, anioId ?? "vigente", "justificacion", id] as const,
+  historial: (anioId: string | undefined, filtros: FiltrosHistorialJustificaciones) =>
+    [...sesionesKeys.all, anioId ?? "vigente", "historial-justificaciones", filtros] as const,
   motivos: () => [...sesionesKeys.all, "motivos-justificacion"] as const,
   mias: (anioId: string | undefined, desde: string, hasta: string) =>
     [...sesionesKeys.all, anioId ?? "vigente", "mis-sesiones", desde, hasta] as const,
@@ -55,6 +66,31 @@ export function usePanelSesionesHoy() {
   });
 }
 
+/** Sesiones que quedaron sin firma de salida; solo las consulta quien puede registrarla. */
+export function useSesionesSinSalida() {
+  const { anio } = useAnioLectivo();
+  const { data } = useSession();
+  const habilitada = ROLES_REGISTRAN_SALIDA_REAL.includes(data?.user.activeRoleName ?? "");
+  return useQuery({
+    queryKey: sesionesKeys.sinSalida(anio?.id),
+    queryFn: getSesionesSinSalida,
+    enabled: habilitada,
+    staleTime: 30_000,
+  });
+}
+
+export function useRegistrarSalidaReal() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: registrarSalidaReal,
+    onSuccess: (respuesta) => {
+      queryClient.invalidateQueries({ queryKey: sesionesKeys.all });
+      toast.success(respuesta.mensaje);
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+}
+
 export function useJustificacionesSolicitadas(filtros: FiltrosBandejaJustificaciones = {}) {
   const { anio } = useAnioLectivo();
   return useQuery({
@@ -66,6 +102,14 @@ export function useJustificacionesSolicitadas(filtros: FiltrosBandejaJustificaci
 }
 
 /** Detalle de una solicitud con el contador de permisos personales del año. */
+export function useHistorialJustificaciones(filtros: FiltrosHistorialJustificaciones) {
+  const { anio } = useAnioLectivo();
+  return useQuery({
+    queryKey: sesionesKeys.historial(anio?.id, filtros),
+    queryFn: () => getHistorialJustificaciones(filtros),
+  });
+}
+
 export function useDetalleJustificacion(id?: string) {
   const { anio } = useAnioLectivo();
   return useQuery({

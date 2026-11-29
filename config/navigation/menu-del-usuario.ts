@@ -1,5 +1,6 @@
 import type { NavItem, NavSection } from "./types";
 import { adminNavigation } from "./admin";
+import { RUTAS_TABLAS } from "./tablas-sistema";
 
 /** Ruta de inicio del panel; todo rol la ve. */
 export const RUTA_INICIO = "/admin/dashboard";
@@ -26,6 +27,8 @@ export const RUTAS_CON_PAGINA: ReadonlySet<string> = new Set([
   "/admin/notificaciones",
   "/admin/institucion",
   "/admin/accesos-credenciales",
+  "/admin/pendientes-proyecto",
+  "/admin/autorizaciones-bimestre",
   "/admin/configuracion",
   "/admin/turnos",
   "/admin/equipos",
@@ -42,6 +45,7 @@ export const RUTAS_CON_PAGINA: ReadonlySet<string> = new Set([
   "/admin/mis-libretas",
   "/admin/marcaciones-hoy",
   "/admin/marcacion-manual",
+  "/admin/conciliacion-marcaciones",
   "/admin/asistencia",
   "/admin/asistencia-seccion",
   "/admin/mi-asistencia",
@@ -65,6 +69,7 @@ export const RUTAS_CON_PAGINA: ReadonlySet<string> = new Set([
   "/admin/indicadores",
   "/admin/mis-indicadores",
   "/admin/reportes",
+  ...RUTAS_TABLAS,
 ]);
 
 interface OpcionesMenu {
@@ -130,4 +135,45 @@ export function menuDelUsuario({ esAdministrador, menuRoutes = [] }: OpcionesMen
       return { ...seccion, items: aplanar || items };
     })
     .filter((seccion) => seccion.items.length > 0);
+}
+
+/** Pantallas que la API abre a cualquier sesión: no dependen de Roles-Menú. */
+const RUTAS_LIBRES = [
+  RUTA_INICIO,
+  "/admin/notificaciones",
+  "/admin/comunicados",
+  "/admin/conducta",
+];
+
+const dentroDe = (pathname: string, ruta: string) =>
+  pathname === ruta || pathname.startsWith(`${ruta}/`);
+
+const hojas = (items: NavItem[]): NavItem[] =>
+  items.flatMap((item) => (item.items?.length ? hojas(item.items) : [item]));
+
+/**
+ * Indica si el rol activo puede abrir una dirección del panel, aunque la escriba a mano. Manda la
+ * opción del menú más específica que la contiene; lo que no está en el menú no se restringe aquí
+ * (la API sigue aplicando sus permisos).
+ */
+export function puedeAbrirRuta(
+  pathname: string,
+  { esAdministrador, menuRoutes = [] }: OpcionesMenu,
+): boolean {
+  if (RUTAS_LIBRES.some((ruta) => dentroDe(pathname, ruta))) return true;
+
+  const coincidencias = hojas(adminNavigation.flatMap((seccion) => seccion.items)).flatMap((item) =>
+    [item.link, ...(item.rutasIncluidas ?? [])]
+      .filter((ruta) => dentroDe(pathname, ruta))
+      .map((ruta) => ({ ruta, item })),
+  );
+  if (coincidencias.length === 0) return true;
+
+  const largo = Math.max(...coincidencias.map((c) => c.ruta.length));
+  return coincidencias
+    .filter((c) => c.ruta.length === largo)
+    .some(({ ruta, item }) => {
+      if (esAdministrador) return !item.ocultarAlAdministrador;
+      return [ruta, item.rutaPermiso ?? item.link].some((r) => menuRoutes.includes(r));
+    });
 }

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { FOTO_ACCEPT, LIMITE_MAXIMO_FOTOS } from "../../consts";
 import { validarArchivoFoto } from "../../utils";
+import { CamaraModal } from "./camara-modal";
 import { MiniaturaFoto } from "./miniatura-foto";
 import type { FotoEvidenciaLocal } from "./types";
 
@@ -23,20 +24,24 @@ interface AdjuntarFotosProps {
  */
 export function AdjuntarFotos({ fotos, onFotosChange, disabled = false }: AdjuntarFotosProps) {
   const inputGaleriaRef = React.useRef<HTMLInputElement | null>(null);
-  const inputCamaraRef = React.useRef<HTMLInputElement | null>(null);
+  const [camaraAbierta, setCamaraAbierta] = React.useState(false);
   const [errorLocal, setErrorLocal] = React.useState<string | null>(null);
 
   // Limpieza de URLs blob para evitar fugas de memoria al desmontar
+  const fotosRef = React.useRef(fotos);
+  React.useEffect(() => {
+    fotosRef.current = fotos;
+  }, [fotos]);
   React.useEffect(() => {
     return () => {
-      fotos.forEach((foto) => {
+      fotosRef.current.forEach((foto) => {
         URL.revokeObjectURL(foto.previewUrl);
       });
     };
-  }, [fotos]);
+  }, []);
 
   const procesarArchivos = React.useCallback(
-    (lista: FileList | null) => {
+    (lista: FileList | File[] | null) => {
       if (!lista || lista.length === 0) return;
       setErrorLocal(null);
 
@@ -79,11 +84,6 @@ export function AdjuntarFotos({ fotos, onFotosChange, disabled = false }: Adjunt
     e.target.value = "";
   };
 
-  const handleCamaraChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    procesarArchivos(e.target.files);
-    e.target.value = "";
-  };
-
   const handleQuitarFoto = (id: string) => {
     const fotoAEliminar = fotos.find((f) => f.id === id);
     if (fotoAEliminar) {
@@ -116,25 +116,13 @@ export function AdjuntarFotos({ fotos, onFotosChange, disabled = false }: Adjunt
         disabled={disabled || limiteAlcanzado}
         aria-hidden="true"
       />
-      <input
-        ref={inputCamaraRef}
-        type="file"
-        accept={FOTO_ACCEPT}
-        capture="environment"
-        tabIndex={-1}
-        className="sr-only"
-        onChange={handleCamaraChange}
-        disabled={disabled || limiteAlcanzado}
-        aria-hidden="true"
-      />
-
       {/* Botones de acción para celular y escritorio con tamaño táctil min-h-10 */}
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => inputCamaraRef.current?.click()}
+          onClick={() => setCamaraAbierta(true)}
           disabled={disabled || limiteAlcanzado}
           className="min-h-10 gap-1.5 rounded-full px-3.5 text-xs font-semibold"
         >
@@ -156,10 +144,17 @@ export function AdjuntarFotos({ fotos, onFotosChange, disabled = false }: Adjunt
       </div>
 
       <p className="text-muted-foreground text-xs">
-        PNG o JPG de hasta 5 MB por foto. En celular puedes usar la cámara o elegir de la galería.
+        PNG o JPG de hasta 5 MB por foto. Puedes usar la cámara o elegir una foto guardada.
       </p>
 
       {errorLocal && <p className="text-destructive text-xs font-medium">{errorLocal}</p>}
+
+      <CamaraModal
+        open={camaraAbierta}
+        onOpenChange={setCamaraAbierta}
+        onCapturar={(archivo) => procesarArchivos([archivo])}
+        onElegirArchivo={() => inputGaleriaRef.current?.click()}
+      />
 
       {/* Miniaturas de vista previa */}
       {fotos.length > 0 && (

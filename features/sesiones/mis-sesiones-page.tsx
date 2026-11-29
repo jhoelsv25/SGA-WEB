@@ -1,7 +1,7 @@
 "use client";
 
+import { AccesoNoPermitido } from "@/components/common/acceso-no-permitido";
 import * as React from "react";
-import Link from "next/link";
 import {
   BookOpen01Icon,
   FileEditIcon,
@@ -11,7 +11,6 @@ import {
   Search01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DataTable } from "@/components/common/data-table";
 import { PageHeader } from "@/components/common/page-header";
@@ -89,24 +88,7 @@ export function MisSesionesPage() {
       </div>
 
       {esNoDocente ? (
-        <div className="bg-card border-border/60 flex flex-col items-center justify-center rounded-2xl border p-8 text-center shadow-xs">
-          <div className="bg-warning/10 text-warning mb-3 flex size-12 items-center justify-center rounded-full">
-            <HugeiconsIcon icon={AlertCircleIcon} className="size-6" />
-          </div>
-          <h3 className="text-foreground text-base font-bold">Vista exclusiva para docentes</h3>
-          <p className="text-muted-foreground mt-1 max-w-md text-xs leading-relaxed">
-            Tu cuenta no está vinculada a un docente activo. Como personal directivo o de
-            administración, puedes supervisar las clases de todo el colegio en el panel general.
-          </p>
-          <div className="mt-4 flex gap-2">
-            <Link
-              href="/admin/sesiones-hoy"
-              className={buttonVariants({ variant: "default", size: "sm" })}
-            >
-              Ir a Sesiones de hoy
-            </Link>
-          </div>
-        </div>
+        <AccesoNoPermitido detalle="Su cuenta no está vinculada a un docente activo. Las clases de todo el colegio se supervisan en «Sesiones de hoy»." />
       ) : (
         <PageState
           isLoading={isLoading}

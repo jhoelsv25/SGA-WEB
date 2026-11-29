@@ -1,5 +1,6 @@
 "use client";
 
+import { parseFechaApi } from "@/lib/formatters/date";
 import * as React from "react";
 import Image from "next/image";
 import { Delete02Icon } from "@hugeicons/core-free-icons";
@@ -20,7 +21,7 @@ interface MiniaturaFotoProps {
  */
 export function MiniaturaFoto({ foto, index, onQuitar, disabled = false }: MiniaturaFotoProps) {
   const tamanoKb = Math.round(foto.archivo.size / 1024);
-  const horaTomada = new Date(foto.tomadaEn).toLocaleTimeString([], {
+  const horaTomada = parseFechaApi(foto.tomadaEn)?.toLocaleTimeString([], {
     hour: "2-digit",
     minute: "2-digit",
   });

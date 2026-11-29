@@ -8,7 +8,7 @@ export const eventoSchema = z
   .object({
     titulo: z.string().trim().min(1, "Indique el título del evento.").max(150),
     descripcion: z.string().max(500).optional(),
-    tipo: z.enum(["feriado", "suspension", "jornada_pedagogica", "reunion", "actividad", "examen"]),
+    tipo: z.string().min(1, "Elija el tipo de evento."),
     fechaInicio: z.string().regex(FECHA, FECHA_INVALIDA),
     fechaFin: z.string().regex(FECHA, FECHA_INVALIDA),
     suspendeClases: z.boolean(),

@@ -17,9 +17,10 @@ import {
 import { ResetPasswordModal } from "@/features/users/components/modals/reset-password-modal";
 import { TempPasswordModal } from "@/features/users/components/modals/temp-password-modal";
 import type { AccesosPersona } from "./api";
-import { accesosKeys, useAccesos } from "./hooks";
+import { ClaveMarcadoModal } from "./clave-marcado-modal";
+import { accesosKeys, useAccesos, useDesbloquearPin } from "./hooks";
 
-type Accion = "pin" | "carne" | "ver-carne" | "biometrico" | "clave" | null;
+type Accion = "pin" | "codigo-marcado" | "carne" | "ver-carne" | "biometrico" | "clave" | null;
 
 function Fila({
   titulo,
@@ -71,6 +72,9 @@ function Contenido({ p }: { p: AccesosPersona }) {
   const alCerrar = (abierto: boolean) => {
     if (!abierto) cerrar();
   };
+  const desbloqueo = useDesbloquearPin();
+  const minutosBloqueo = Math.ceil((p.credencial?.segundosBloqueo ?? 0) / 60);
+
   // La API aplica las mismas reglas: aquí solo se ocultan los botones
   const puedePin = rol === "Soporte TI";
   const puedeClave = rol === "Administrador" || !p.cuenta?.esAdministrador;
@@ -85,7 +89,13 @@ function Contenido({ p }: { p: AccesosPersona }) {
       <ul className="divide-border mt-2 divide-y">
         <Fila
           titulo="PIN de marcación"
-          estado={p.credencial?.tienePin ? "Tiene PIN" : "No tiene PIN"}
+          estado={
+            minutosBloqueo > 0
+              ? `Bloqueado por intentos fallidos (se levanta solo en ${minutosBloqueo} min o menos)`
+              : p.credencial?.tienePin
+                ? "Tiene PIN"
+                : "No tiene PIN"
+          }
           nota={
             !puedePin
               ? "Solo Soporte TI cambia el PIN."
@@ -94,6 +104,17 @@ function Contenido({ p }: { p: AccesosPersona }) {
                 : undefined
           }
         >
+          {puedePin && minutosBloqueo > 0 && (
+            <Button
+              variant="outline"
+              disabled={desbloqueo.isPending}
+              onClick={() => desbloqueo.mutate(p.personaId)}
+              className="min-h-10"
+            >
+              {desbloqueo.isPending && <Spinner className="size-4" />}
+              Desbloquear
+            </Button>
+          )}
           {puedePin && (
             <Button disabled={!p.credencial} onClick={() => setAccion("pin")} className="min-h-10">
               Restablecer PIN
@@ -101,10 +122,38 @@ function Contenido({ p }: { p: AccesosPersona }) {
           )}
         </Fila>
 
+        {p.esPersonal && (
+          <Fila
+            titulo="Código de marcado (personal)"
+            estado={
+              p.credencial?.codigoMarcado
+                ? `Código ${p.credencial.codigoMarcado} con verificación`
+                : "Sin código"
+            }
+            nota={
+              !puedePin
+                ? "Solo Soporte TI lo cambia."
+                : !p.credencial
+                  ? "Primero emita el carné."
+                  : "Sirve para la asistencia y la firma de sesiones."
+            }
+          >
+            {puedePin && (
+              <Button
+                disabled={!p.credencial}
+                onClick={() => setAccion("codigo-marcado")}
+                className="min-h-10"
+              >
+                {p.credencial?.codigoMarcado ? "Cambiar" : "Asignar"}
+              </Button>
+            )}
+          </Fila>
+        )}
+
         <Fila
           titulo="Carné y código QR"
           estado={p.credencial ? `Código ${p.credencial.codigo}` : "Sin carné activo"}
-          nota="Al emitir uno nuevo se anula el anterior y se genera otro PIN."
+          nota="Al emitir uno nuevo se anula el anterior. El PIN se conserva."
         >
           {p.credencial && (
             <Button variant="outline" onClick={() => setAccion("ver-carne")} className="min-h-10">
@@ -151,6 +200,14 @@ function Contenido({ p }: { p: AccesosPersona }) {
         personaId={p.personaId}
         nombreCompleto={p.nombreCompleto}
       />
+      {accion === "codigo-marcado" && (
+        <ClaveMarcadoModal
+          personaId={p.personaId}
+          nombreCompleto={p.nombreCompleto}
+          codigoActual={p.credencial?.codigoMarcado ?? null}
+          onOpenChange={alCerrar}
+        />
+      )}
       <ReemitirCredencialModal
         open={accion === "carne"}
         onOpenChange={alCerrar}
@@ -193,7 +250,11 @@ function Contenido({ p }: { p: AccesosPersona }) {
         open={Boolean(nuevaCredencial)}
         onOpenChange={(abierto) => !abierto && setNuevaCredencial(null)}
         title="Carné emitido"
-        description="El PIN se muestra una sola vez. Entréguelo solo a la persona."
+        description={
+          nuevaCredencial?.pin
+            ? "El PIN se muestra una sola vez. Entréguelo solo a la persona."
+            : "La persona sigue usando su mismo PIN."
+        }
         size="sm"
       >
         {nuevaCredencial && (
@@ -202,10 +263,17 @@ function Contenido({ p }: { p: AccesosPersona }) {
               Código: <span className="font-mono font-semibold">{nuevaCredencial.codigo}</span>
             </p>
             <p>
-              PIN: <span className="font-mono font-semibold">{nuevaCredencial.pin}</span>
+              PIN:{" "}
+              <span className="font-mono font-semibold">
+                {nuevaCredencial.pin ?? "Sin cambios"}
+              </span>
             </p>
             <CopyButton
-              value={`Código: ${nuevaCredencial.codigo}\nPIN: ${nuevaCredencial.pin}`}
+              value={
+                nuevaCredencial.pin
+                  ? `Código: ${nuevaCredencial.codigo}\nPIN: ${nuevaCredencial.pin}`
+                  : `Código: ${nuevaCredencial.codigo}`
+              }
               label="Copiar"
               showToast
             />

@@ -27,6 +27,7 @@ import {
 import { useIncidenciasQuery, useObservacionesQuery } from "./hooks";
 import { createIncidenciasFilterDefs } from "./constants";
 import type { GravedadFalta, IncidenciaItem, TipoIncidencia } from "./types";
+import { useFiltrosConCatalogo } from "@/features/catalogos";
 
 export function ConductaPage() {
   const searchParams = useSearchParams();
@@ -48,7 +49,13 @@ export function ConductaPage() {
   const [resumenMatriculaId, setResumenMatriculaId] = React.useState<string | null>(null);
 
   // Filtros reactivos con URL
-  const filterDefs = React.useMemo(() => createIncidenciasFilterDefs(), []);
+  const filtrosBase = React.useMemo(() => createIncidenciasFilterDefs(), []);
+  const filterDefs = useFiltrosConCatalogo(
+    filtrosBase,
+    "gravedad",
+    "gravedad_falta",
+    "Todas las gravedades",
+  );
   const listFilters = useListFilters(filterDefs);
 
   const tipo = listFilters.getString("tipo") as TipoIncidencia | "all" | undefined;

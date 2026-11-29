@@ -1,3 +1,4 @@
+import { parseFechaApi } from "@/lib/formatters/date";
 import { VALORES_DEFECTO_AUSENCIA } from "../consts";
 
 /**
@@ -72,7 +73,7 @@ export function esAusenciaCorregible(
     return false;
   }
 
-  const fechaRegistro = new Date(ausencia.registradoEn).getTime();
+  const fechaRegistro = parseFechaApi(ausencia.registradoEn)?.getTime() ?? NaN;
   if (isNaN(fechaRegistro)) return false;
 
   const horasTranscurridas = (Date.now() - fechaRegistro) / (1000 * 60 * 60);

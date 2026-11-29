@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { JUSTIFICACION_ARCHIVO } from "../consts";
 import { useMotivosJustificacion, useSolicitarJustificacion } from "../hooks";
 import type { MotivoJustificacion, Sesion } from "../types";
 
@@ -23,17 +24,27 @@ interface Errores {
   observacion?: string;
 }
 
+function esArchivoPermitido(archivo: File): boolean {
+  const nombre = archivo.name.toLowerCase();
+  return (
+    archivo.size < JUSTIFICACION_ARCHIVO.maxBytes &&
+    JUSTIFICACION_ARCHIVO.extensiones.some((e) => nombre.endsWith(e))
+  );
+}
+
 /** Valida con la regla del catálogo que entrega la API; la API vuelve a validar al enviar. */
 export function validarJustificacion(
   motivo: MotivoJustificacion | undefined,
-  valores: { observacion: string; documentoUrl: string },
+  valores: { observacion: string; documentoUrl: string; archivo?: File },
 ): Errores {
   if (!motivo) return { motivo: "Elija el motivo de la justificación." };
   const errores: Errores = {};
   if (motivo.requiereObservacion && !valores.observacion.trim()) {
     errores.observacion = "Indique la observación del motivo «Otro».";
   }
-  if (motivo.requiereDocumento && !valores.documentoUrl.trim()) {
+  if (valores.archivo && !esArchivoPermitido(valores.archivo)) {
+    errores.documento = JUSTIFICACION_ARCHIVO.mensaje;
+  } else if (motivo.requiereDocumento && !valores.documentoUrl.trim() && !valores.archivo) {
     errores.documento = "Para este motivo debe adjuntar un documento.";
   }
   return errores;
@@ -51,13 +62,15 @@ function Formulario({
   const [codigo, setCodigo] = React.useState<string | undefined>();
   const [observacion, setObservacion] = React.useState("");
   const [documentoUrl, setDocumentoUrl] = React.useState("");
+  const [archivo, setArchivo] = React.useState<File | undefined>();
   const [errores, setErrores] = React.useState<Errores>({});
+  const selector = React.useRef<HTMLInputElement>(null);
 
   const motivo = motivos.find((m) => m.codigo === codigo);
 
   const enviar = (event: React.FormEvent) => {
     event.preventDefault();
-    const encontrados = validarJustificacion(motivo, { observacion, documentoUrl });
+    const encontrados = validarJustificacion(motivo, { observacion, documentoUrl, archivo });
     setErrores(encontrados);
     if (Object.keys(encontrados).length > 0 || !motivo) return;
     justificar.mutate(
@@ -66,6 +79,7 @@ function Formulario({
         motivo: motivo.codigo,
         observacion: motivo.requiereObservacion ? observacion.trim() : undefined,
         documentoUrl: documentoUrl.trim() || undefined,
+        archivo,
       },
       { onSuccess: () => onOpenChange(false) },
     );
@@ -76,7 +90,9 @@ function Formulario({
       <div className="space-y-1.5">
         <Label className="text-sm font-medium">Motivo *</Label>
         <SelectOption
-          options={motivos.map((m) => ({ value: m.codigo, label: m.etiqueta }))}
+          options={motivos
+            .filter((m) => m.disponible)
+            .map((m) => ({ value: m.codigo, label: m.etiqueta }))}
           value={codigo}
           onSelect={(valor) => {
             setCodigo(valor);
@@ -124,9 +140,57 @@ function Formulario({
         </div>
       )}
 
-      <div className="space-y-1.5">
-        <Label htmlFor="documento-justificacion" className="text-sm font-medium">
-          Enlace del documento {motivo?.requiereDocumento ? "*" : "(opcional)"}
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">
+          Documento {motivo?.requiereDocumento ? "* (archivo, enlace o ambos)" : "(opcional)"}
+        </legend>
+        <input
+          ref={selector}
+          type="file"
+          className="sr-only"
+          tabIndex={-1}
+          aria-label="Archivo del documento"
+          accept={JUSTIFICACION_ARCHIVO.extensiones.join(",")}
+          onChange={(e) => {
+            setArchivo(e.target.files?.[0]);
+            setErrores((prev) => ({ ...prev, documento: undefined }));
+            e.target.value = "";
+          }}
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-10"
+            disabled={justificar.isPending}
+            onClick={() => selector.current?.click()}
+          >
+            {archivo ? "Cambiar archivo" : "Elegir archivo"}
+          </Button>
+          {archivo ? (
+            <>
+              <span className="min-w-0 flex-1 truncate text-sm">{archivo.name}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                className="min-h-10 text-xs"
+                disabled={justificar.isPending}
+                onClick={() => {
+                  setArchivo(undefined);
+                  setErrores((prev) => ({ ...prev, documento: undefined }));
+                }}
+              >
+                Quitar
+              </Button>
+            </>
+          ) : (
+            <span className="text-muted-foreground text-xs">
+              PDF, imagen o Word, menor de 10 MB
+            </span>
+          )}
+        </div>
+        <Label htmlFor="documento-justificacion" className="text-muted-foreground text-xs">
+          O pegue el enlace del documento
         </Label>
         <Input
           id="documento-justificacion"
@@ -141,9 +205,11 @@ function Formulario({
           aria-invalid={Boolean(errores.documento)}
         />
         {errores.documento && (
-          <p className="text-destructive text-xs font-medium">{errores.documento}</p>
+          <p role="alert" className="text-destructive text-xs font-medium">
+            {errores.documento}
+          </p>
         )}
-      </div>
+      </fieldset>
 
       <div className="flex justify-end gap-2.5 pt-3">
         <Button

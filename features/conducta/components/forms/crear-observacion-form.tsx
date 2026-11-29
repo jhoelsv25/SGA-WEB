@@ -12,8 +12,9 @@ import { LockKeyIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useMatriculasQuery } from "@/features/matriculas/hooks";
 import { useCrearObservacionMutation } from "../../hooks";
-import { OPCIONES_TIPO_OBSERVACION } from "../../constants";
 import type { TipoObservacion } from "../../types";
+import { useCatalogo } from "@/features/catalogos";
+import { fechaEnColegio } from "@/lib/formatters/date";
 
 export interface CrearObservacionFormProps {
   defaultMatriculaId?: string;
@@ -26,10 +27,11 @@ export function CrearObservacionForm({
   onCancel,
   onSuccess,
 }: CrearObservacionFormProps) {
-  const todayStr = React.useMemo(() => new Date().toISOString().split("T")[0], []);
+  const todayStr = React.useMemo(() => fechaEnColegio(), []);
 
   const [matriculaId, setMatriculaId] = React.useState(defaultMatriculaId ?? "");
   const [fecha, setFecha] = React.useState(todayStr);
+  const tiposDeObservacion = useCatalogo("tipo_observacion");
   const [tipo, setTipo] = React.useState<TipoObservacion>("conductual");
   const [observacion, setObservacion] = React.useState("");
   const [seguimiento, setSeguimiento] = React.useState("");
@@ -105,7 +107,7 @@ export function CrearObservacionForm({
           <SelectOption
             value={tipo}
             onSelect={(val: TipoObservacion) => setTipo(val)}
-            options={OPCIONES_TIPO_OBSERVACION}
+            options={tiposDeObservacion.opciones()}
             placeholder="Seleccionar área..."
             disabled={crearMutation.isPending}
           />

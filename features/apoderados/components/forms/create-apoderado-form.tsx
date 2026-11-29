@@ -19,29 +19,7 @@ import {
 } from "../../schemas/apoderados.schema";
 import { parseIsoDate, formatToIsoDate } from "../../utils/dates";
 import type { OcrDocumentoPersona, Persona } from "../../../personas/types/personas.types";
-import type { GradoInstruccion, Parentesco } from "../../types/apoderados.types";
-
-const gradoInstruccionOptions: { value: GradoInstruccion; label: string }[] = [
-  { value: "sin_estudios", label: "Sin estudios" },
-  { value: "primaria", label: "Primaria completa/incompleta" },
-  { value: "secundaria", label: "Secundaria completa/incompleta" },
-  { value: "tecnica", label: "Educación Técnica" },
-  { value: "universitaria", label: "Educación Universitaria" },
-  { value: "posgrado", label: "Posgrado (Maestría / Doctorado)" },
-];
-
-const parentescoOptions: { value: Parentesco; label: string }[] = [
-  { value: "madre", label: "Madre" },
-  { value: "padre", label: "Padre" },
-  { value: "tutor_legal", label: "Tutor(a) Legal" },
-  { value: "abuela", label: "Abuela" },
-  { value: "abuelo", label: "Abuelo" },
-  { value: "tia", label: "Tía" },
-  { value: "tio", label: "Tío" },
-  { value: "hermana", label: "Hermana mayor" },
-  { value: "hermano", label: "Hermano mayor" },
-  { value: "otro", label: "Otro parentesco / familiar" },
-];
+import { useCatalogo } from "@/features/catalogos";
 
 interface CreateApoderadoFormProps {
   estudianteId?: string;
@@ -64,6 +42,8 @@ export function CreateApoderadoForm({
   const personaVinculada = persona;
   const modo = personaVinculada ? "buscar" : "registrar";
 
+  const grados = useCatalogo("grado_instruccion");
+  const parentescos = useCatalogo("parentesco");
   const {
     register,
     handleSubmit,
@@ -339,9 +319,9 @@ export function CreateApoderadoForm({
                   name="gradoInstruccion"
                   render={({ field }) => (
                     <SelectOption
-                      options={gradoInstruccionOptions}
+                      options={grados.opciones()}
                       value={field.value || "universitaria"}
-                      onSelect={(val) => field.onChange(val as GradoInstruccion)}
+                      onSelect={(val) => field.onChange(val)}
                       disabled={isLoading}
                     />
                   )}
@@ -406,9 +386,9 @@ export function CreateApoderadoForm({
                     name="parentesco"
                     render={({ field }) => (
                       <SelectOption
-                        options={parentescoOptions}
+                        options={parentescos.opciones()}
                         value={field.value || "madre"}
-                        onSelect={(val) => field.onChange(val as Parentesco)}
+                        onSelect={(val) => field.onChange(val)}
                         disabled={isLoading}
                       />
                     )}

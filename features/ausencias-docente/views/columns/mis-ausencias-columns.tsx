@@ -7,7 +7,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { DataTableColumnHeader } from "@/components/common/data-table/data-table-column-header";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/formatters/date";
-import { ETIQUETAS_MOTIVO_AUSENCIA } from "../../consts";
+import { NombreDeCatalogo } from "@/features/catalogos";
 import type { AusenciaResponseDto } from "../../types";
 import { esDescargoPermitido, formatearMinutos } from "../../utils";
 import { EstadoAusenciaBadge } from "../../components/mis-ausencias/estado-ausencia-badge";
@@ -76,10 +76,11 @@ export function getMisAusenciasColumns({
       ),
       cell: ({ row }) => {
         const a = row.original;
-        const etiquetaMotivo = ETIQUETAS_MOTIVO_AUSENCIA[a.motivo] || a.motivo;
         return (
           <div className="max-w-56">
-            <p className="text-foreground text-xs font-semibold">{etiquetaMotivo}</p>
+            <p className="text-foreground text-xs font-semibold">
+              <NombreDeCatalogo clave="motivo_ausencia" codigo={a.motivo} />
+            </p>
             {a.observacion ? (
               <p className="text-muted-foreground line-clamp-2 text-xs italic">{a.observacion}</p>
             ) : (

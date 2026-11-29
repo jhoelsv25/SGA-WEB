@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { MOTIVOS_AUSENCIA } from "../../consts";
 import { validarHorasAusencia, validarObservacionMotivo } from "../../utils";
 
 /**
@@ -16,9 +15,7 @@ export const esquemaRegistroAusencia = z
       .string()
       .min(1, "Indique la hora final.")
       .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Formato de hora inválido (HH:mm)."),
-    motivo: z.enum(MOTIVOS_AUSENCIA, {
-      message: "Seleccione un motivo válido.",
-    }),
+    motivo: z.string().min(1, "Seleccione un motivo válido."),
     observacion: z.string().max(1000, "Máximo 1000 caracteres.").optional(),
   })
   .superRefine((data, ctx) => {

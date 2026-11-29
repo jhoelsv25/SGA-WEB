@@ -10,14 +10,8 @@ export const docenteFilterDefs: readonly ListFilterDef[] = [
     type: "select",
     key: "tipoContrato",
     label: "Régimen Contrato",
-    options: [
-      { label: "Todos los contratos", value: "all" },
-      { label: "Nombrado", value: "nombrado" },
-      { label: "Contratado", value: "contratado" },
-      { label: "Destacado", value: "destacado" },
-      { label: "Encargado", value: "encargado" },
-      { label: "Practicante", value: "practicante" },
-    ],
+    // Las opciones salen de la tabla del sistema (RF-026)
+    options: [{ label: "Todos los contratos", value: "all" }],
   },
   {
     type: "select",

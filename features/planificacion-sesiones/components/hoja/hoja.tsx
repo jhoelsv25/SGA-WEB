@@ -1,18 +1,23 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { HOJA_A4 } from "../../consts";
+import { DOCUMENTO_SESION, HOJA_A4 } from "../../consts";
+
+const COLORES = DOCUMENTO_SESION.colores;
 
 /**
  * Primitivas de la «hoja» que imita el Word exportado (`sesion-docx.util.ts` de la API): página A4
- * blanca, Arial 10 pt, tablas con borde gris de 0,5 pt y encabezados sombreados #D9E2F3.
+ * blanca, un solo tamaño de letra, filas compactas, borde de 0,5 pt y los colores del modelo.
  * La hoja es papel: se ve blanca también en el tema oscuro, por eso sus colores son fijos y
  * salen del documento, no de los tokens del tema.
  */
 const PAPEL: React.CSSProperties & Record<`--${string}`, string> = {
   "--hoja-papel": "#ffffff",
   "--hoja-tinta": "#000000",
-  "--hoja-borde": "#808080",
-  "--hoja-encabezado": "#d9e2f3",
+  "--hoja-borde": `#${COLORES.borde}`,
+  "--hoja-titulo": `#${COLORES.titulo}`,
+  "--hoja-encabezado": `#${COLORES.etiqueta}`,
+  "--hoja-institucion": `#${COLORES.institucion}`,
+  "--hoja-detalle": `#${COLORES.detalle}`,
   "--hoja-tenue": "#6b6b6b",
   "--hoja-campo": "#eef4fb",
   "--hoja-accion": "#1d4ed8",
@@ -23,8 +28,8 @@ const PAPEL: React.CSSProperties & Record<`--${string}`, string> = {
   minHeight: HOJA_A4.alto,
   padding: HOJA_A4.margen,
   fontFamily: HOJA_A4.fuente,
-  fontSize: "10pt",
-  lineHeight: 1.25,
+  fontSize: HOJA_A4.letra,
+  lineHeight: 1.2,
   colorScheme: "light",
 };
 
@@ -54,18 +59,17 @@ export function TablaHoja({
 }: {
   anchos: readonly number[];
   titulo?: string;
-  columnas?: readonly string[] | null;
+  columnas?: readonly React.ReactNode[] | null;
   children: React.ReactNode;
   etiqueta?: string;
   id?: string;
 }) {
-  const encabezado =
-    "border border-(--hoja-borde) bg-(--hoja-encabezado) px-[5pt] py-[3pt] align-top font-bold";
+  const encabezado = "border border-(--hoja-borde) px-[4pt] py-[1pt] align-top font-bold";
   return (
     <table
       id={id}
       aria-label={etiqueta ?? titulo}
-      className="mt-[8pt] w-full table-fixed border-collapse scroll-mt-24 border border-(--hoja-borde)"
+      className="mt-[3pt] w-full table-fixed border-collapse scroll-mt-24 border border-(--hoja-borde)"
     >
       <colgroup>
         {anchos.map((a, i) => (
@@ -76,7 +80,10 @@ export function TablaHoja({
         <thead>
           {titulo && (
             <tr>
-              <th colSpan={anchos.length} className={cn(encabezado, "text-left")}>
+              <th
+                colSpan={anchos.length}
+                className={cn(encabezado, "bg-(--hoja-titulo) text-left")}
+              >
                 {titulo}
               </th>
             </tr>
@@ -84,7 +91,11 @@ export function TablaHoja({
           {columnas && (
             <tr>
               {columnas.map((c, i) => (
-                <th key={`${i}-${c}`} scope="col" className={cn(encabezado, "text-center")}>
+                <th
+                  key={i}
+                  scope="col"
+                  className={cn(encabezado, "bg-(--hoja-encabezado) text-center")}
+                >
                   {c}
                 </th>
               ))}
@@ -97,13 +108,14 @@ export function TablaHoja({
   );
 }
 
-/** Celda con el borde y los márgenes internos del Word (60/100 twips). */
+/** Celda con el borde y los márgenes internos del Word (20/80 twips). */
 export function CeldaHoja({
   children,
   className,
   negrita,
   centrada,
   encabezadoFila,
+  etiqueta,
 }: {
   children?: React.ReactNode;
   className?: string;
@@ -111,10 +123,13 @@ export function CeldaHoja({
   centrada?: boolean;
   /** Primera columna de los datos informativos: es la etiqueta de la fila. */
   encabezadoFila?: boolean;
+  /** Etiqueta sombreada y en negrita, como en el modelo. */
+  etiqueta?: boolean;
 }) {
   const clases = cn(
-    "group/celda relative border border-(--hoja-borde) px-[5pt] py-[3pt] text-left align-top break-words",
-    negrita && "font-bold",
+    "group/celda relative border border-(--hoja-borde) px-[4pt] py-[1pt] text-left align-top break-words",
+    (negrita || etiqueta) && "font-bold",
+    etiqueta && "bg-(--hoja-encabezado)",
     centrada && "text-center",
     className,
   );
@@ -132,7 +147,7 @@ export function VinetasHoja({ items, vacio = "—" }: { items: readonly string[]
   const llenos = items.filter((i) => i.trim());
   if (llenos.length === 0) return <p>{vacio}</p>;
   return (
-    <ul className="list-disc space-y-[2pt] pl-[14pt]">
+    <ul className="list-disc pl-[12pt]">
       {llenos.map((i, k) => (
         <li key={`${k}-${i}`}>{i}</li>
       ))}
@@ -156,7 +171,7 @@ export function FirmasHoja({
   nombres: readonly (string | null | undefined)[];
 }) {
   return (
-    <div className="mt-[40pt] grid grid-cols-2 text-center">
+    <div className="mt-[32pt] grid grid-cols-2 text-center">
       {roles.map((r, i) => (
         <div key={r}>
           <p>{linea}</p>

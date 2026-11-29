@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { PlusSignIcon } from "@hugeicons/core-free-icons";
-import { DOCUMENTO_SESION as M, fechaDocumento, MOMENTOS } from "../../consts";
+import { DOCUMENTO_SESION as M, fechaDocumento, MOMENTOS, CODIGO_LISTA_COTEJO } from "../../consts";
 import { useCompetencias, useDesempenos, useEnfoques } from "../../hooks";
 import type {
   Bloque,
@@ -16,7 +16,7 @@ import type {
   OpcionCatalogo,
   TransversalPlanificada,
 } from "../../types";
-import { rangoFechas, sumaMinutos } from "../../utils";
+import { rangoFechas, sumaMinutos, ofrecidos, sinRepetir } from "../../utils";
 import {
   AccionHoja,
   AyudaHoja,
@@ -27,6 +27,7 @@ import {
   TextoHoja,
 } from "./campos-hoja";
 import { CeldaHoja, FirmasHoja, Hoja, TablaHoja, VinetasHoja } from "./hoja";
+import { AnexoListaCotejo } from "./anexo-lista-cotejo";
 
 type Payload = GuardarPlanificacionPayload;
 type CompetenciaForm = NonNullable<Payload["competencias"]>[number];
@@ -102,6 +103,16 @@ export function HojaSesionEditable({
     ...otrasSecciones.filter((x) => adicionales.includes(x.cursoSeccionId)).map((x) => x.nombre),
   ].sort((a, b) => a.localeCompare(b));
   const porGuardar = <AyudaHoja>{SE_LLENA}</AyudaHoja>;
+  // Cada criterio viaja con su descripción: al quitar uno no se desordenan las demás
+  const criterios = (f.criterios ?? []).map((criterio, i) => ({
+    criterio,
+    descripcion: f.criteriosDescripcion?.[i] ?? "",
+  }));
+  const ponerCriterios = (lista: typeof criterios) =>
+    poner({
+      criterios: lista.map((c) => c.criterio),
+      criteriosDescripcion: lista.map((c) => c.descripcion),
+    });
   // Lo escrito con el formato anterior se muestra junto en la lista de recursos
   const recursos = [
     ...(f.materiales?.impresos ?? []),
@@ -133,8 +144,10 @@ export function HojaSesionEditable({
       {borrador && <p className="font-bold">{M.borrador}</p>}
       <div id={ANCLAS_HOJA.datos} className="scroll-mt-24 text-center font-bold">
         {documento?.lema && <p>&quot;{documento.lema}&quot;</p>}
-        <p className="text-[12pt]">{documento?.institucion ?? porGuardar}</p>
-        <p className="flex items-baseline justify-center gap-[4pt] text-[14pt]">
+        <p className="text-(--hoja-institucion) underline">
+          {documento?.institucion ?? porGuardar}
+        </p>
+        <p className="flex items-baseline justify-center gap-[4pt]">
           <span>&quot;{M.encabezado}</span>
           <NumeroHoja
             etiqueta="Número de sesión"
@@ -150,15 +163,15 @@ export function HojaSesionEditable({
 
       <TablaHoja anchos={M.datosInformativos.anchos} titulo={M.datosInformativos.titulo}>
         <tr>
-          <CeldaHoja encabezadoFila negrita>
+          <CeldaHoja encabezadoFila etiqueta>
             {F.docente}
           </CeldaHoja>
           <CeldaHoja>{docente ?? porGuardar}</CeldaHoja>
-          <CeldaHoja negrita>{F.area}</CeldaHoja>
+          <CeldaHoja etiqueta>{F.area}</CeldaHoja>
           <CeldaHoja>{bloque.cursoNombre}</CeldaHoja>
         </tr>
         <tr>
-          <CeldaHoja encabezadoFila negrita>
+          <CeldaHoja encabezadoFila etiqueta>
             {F.coordinador}
           </CeldaHoja>
           <CeldaHoja>
@@ -171,7 +184,7 @@ export function HojaSesionEditable({
               onCambio={(coordinador) => poner({ coordinador })}
             />
           </CeldaHoja>
-          <CeldaHoja negrita>{F.bimestre}</CeldaHoja>
+          <CeldaHoja etiqueta>{F.bimestre}</CeldaHoja>
           <CeldaHoja>
             <p>{documento?.bimestre?.toUpperCase() ?? porGuardar}</p>
             <TextoHoja
@@ -185,13 +198,13 @@ export function HojaSesionEditable({
           </CeldaHoja>
         </tr>
         <tr>
-          <CeldaHoja encabezadoFila negrita>
+          <CeldaHoja encabezadoFila etiqueta>
             {F.nivelGrado}
           </CeldaHoja>
           <CeldaHoja>
             {`Secundaria - ${bloque.gradoNombre.replace(/\s*de secundaria$/i, "")}`}
           </CeldaHoja>
-          <CeldaHoja negrita>{F.fecha}</CeldaHoja>
+          <CeldaHoja etiqueta>{F.fecha}</CeldaHoja>
           <CeldaHoja>
             {documento
               ? rangoFechas(documento.fechaInicio, documento.fechaFin)
@@ -199,7 +212,7 @@ export function HojaSesionEditable({
           </CeldaHoja>
         </tr>
         <tr>
-          <CeldaHoja encabezadoFila negrita>
+          <CeldaHoja encabezadoFila etiqueta>
             {F.secciones}
           </CeldaHoja>
           <CeldaHoja>
@@ -217,14 +230,14 @@ export function HojaSesionEditable({
               {nombresSecciones.join(", ")}
             </SelectorHoja>
           </CeldaHoja>
-          <CeldaHoja negrita>{F.duracion}</CeldaHoja>
+          <CeldaHoja etiqueta>{F.duracion}</CeldaHoja>
           <CeldaHoja>{minutosBloque} minutos</CeldaHoja>
         </tr>
       </TablaHoja>
 
       <TablaHoja anchos={M.tituloSesion.anchos} etiqueta={M.tituloSesion.titulo}>
         <tr>
-          <CeldaHoja encabezadoFila negrita>
+          <CeldaHoja encabezadoFila etiqueta>
             {M.tituloSesion.titulo}
           </CeldaHoja>
           <CeldaHoja>
@@ -310,7 +323,7 @@ export function HojaSesionEditable({
             }
           >
             {total} de {minutosBloque} minutos del bloque
-            {total === minutosBloque ? "" : " · para marcarla lista deben sumar el bloque"}
+            {total === minutosBloque ? "" : " · para publicarla deben sumar el bloque"}
           </span>
           <AccionHoja onClick={onRepartirTiempo} className="mt-0">
             Repartir el tiempo por mí
@@ -327,15 +340,15 @@ export function HojaSesionEditable({
         <tr>
           <CeldaHoja>
             <ListaHoja
-              items={f.criterios ?? []}
-              texto={(t) => t}
-              conTexto={(_, t) => t}
-              nuevo={(t) => t}
+              items={criterios}
+              texto={(c) => c.criterio}
+              conTexto={(c, criterio) => ({ ...c, criterio })}
+              nuevo={(criterio) => ({ criterio, descripcion: "" })}
               etiqueta="Criterio de evaluación"
               placeholder="Escriba un criterio"
               textoAgregar="Agregar criterio"
               disabled={solo}
-              onCambio={(criterios) => poner({ criterios })}
+              onCambio={ponerCriterios}
             />
             {!solo && (
               <AccionHoja onClick={onUsarDesempenos}>Usar mis desempeños como criterios</AccionHoja>
@@ -362,7 +375,9 @@ export function HojaSesionEditable({
           <CeldaHoja>
             <SelectorHoja
               etiqueta="Instrumento de evaluación"
-              opciones={instrumentos.map((o) => ({ valor: o.codigo, texto: o.nombre }))}
+              opciones={instrumentos
+                .filter((o) => o.disponible || o.codigo === f.instrumentoCodigo)
+                .map((o) => ({ valor: o.codigo, texto: o.nombre }))}
               seleccion={f.instrumentoCodigo ? [f.instrumentoCodigo] : []}
               disabled={solo}
               onCambio={([v]) => poner({ instrumentoCodigo: v })}
@@ -418,11 +433,14 @@ export function HojaSesionEditable({
         roles={M.firmas.roles}
         nombres={[docente, f.coordinador]}
       />
-      {/lista de cotejo/i.test(instrumento?.nombre ?? "") && (
-        <p className="mt-[8pt] font-sans text-[8pt] text-(--hoja-tenue) print:hidden">
-          El Word y el PDF agregan como anexo la lista de cotejo, con sus criterios y los
-          estudiantes matriculados de cada sección.
-        </p>
+      {f.instrumentoCodigo === CODIGO_LISTA_COTEJO && (
+        <AnexoListaCotejo
+          finalidad={f.finalidad ?? ""}
+          criterios={criterios}
+          solo={solo}
+          onFinalidad={(finalidad) => poner({ finalidad })}
+          onCriterios={ponerCriterios}
+        />
       )}
     </Hoja>
   );
@@ -459,7 +477,10 @@ function FilaCompetencia({
       <CeldaHoja>
         <SelectorHoja
           etiqueta={`Competencia ${n}`}
-          opciones={opciones.map((o) => ({ valor: o.id, texto: o.nombre }))}
+          opciones={ofrecidos(opciones, (o) => o.id === valor.competenciaId).map((o) => ({
+            valor: o.id,
+            texto: o.nombre,
+          }))}
           seleccion={valor.competenciaId ? [valor.competenciaId] : []}
           disabled={solo}
           className="pr-5"
@@ -475,7 +496,10 @@ function FilaCompetencia({
         <SelectorHoja
           multiple
           etiqueta={`Capacidades de la competencia ${n}`}
-          opciones={(competencia?.capacidades ?? []).map((c) => ({ valor: c, texto: c }))}
+          opciones={sinRepetir(competencia?.capacidades ?? [], valor.capacidades).map((c) => ({
+            valor: c,
+            texto: c,
+          }))}
           seleccion={valor.capacidades}
           disabled={solo || !competencia}
           vacioLista="Primero elija la competencia."
@@ -578,7 +602,10 @@ function TablaTransversales({
                 <SelectorHoja
                   multiple
                   etiqueta={`Capacidades de ${nombre}`}
-                  opciones={(c?.capacidades ?? []).map((x) => ({ valor: x, texto: x }))}
+                  opciones={sinRepetir(c?.capacidades ?? [], t.capacidades).map((x) => ({
+                    valor: x,
+                    texto: x,
+                  }))}
                   seleccion={t.capacidades}
                   disabled={solo}
                   onCambio={(capacidades) => poner(t.competenciaId, { capacidades })}
@@ -607,7 +634,9 @@ function TablaTransversales({
         <SelectorHoja
           multiple
           etiqueta="Competencias transversales que trabaja (opcional)"
-          opciones={catalogo.map((c) => ({ valor: c.id, texto: c.nombre }))}
+          opciones={ofrecidos(catalogo, (c) => valor.some((t) => t.competenciaId === c.id)).map(
+            (c) => ({ valor: c.id, texto: c.nombre }),
+          )}
           seleccion={valor.map((t) => t.competenciaId)}
           className="mt-[2pt] w-auto"
           onCambio={(ids) =>
@@ -667,7 +696,9 @@ function TablaEnfoques({
                 <SelectorHoja
                   multiple
                   etiqueta={`Valores de ${nombre}`}
-                  opciones={(c?.valores ?? []).map((v) => ({ valor: v.nombre, texto: v.nombre }))}
+                  opciones={ofrecidos(c?.valores ?? [], (v) => e.valores.includes(v.nombre)).map(
+                    (v) => ({ valor: v.nombre, texto: v.nombre }),
+                  )}
                   seleccion={e.valores}
                   disabled={solo}
                   onCambio={(valores) => {
@@ -725,7 +756,9 @@ function TablaEnfoques({
         <SelectorHoja
           multiple
           etiqueta="Enfoques transversales que trabaja (opcional)"
-          opciones={catalogo.map((e) => ({ valor: e.id, texto: e.nombre }))}
+          opciones={ofrecidos(catalogo, (c) => valor.some((e) => e.enfoqueId === c.id)).map(
+            (e) => ({ valor: e.id, texto: e.nombre }),
+          )}
           seleccion={valor.map((e) => e.enfoqueId)}
           className="mt-[2pt] w-auto"
           onCambio={(ids) =>

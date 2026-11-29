@@ -1,19 +1,8 @@
 import type { Persona } from "../../personas/types/personas.types";
 
-export type GradoInstruccion =
-  "sin_estudios" | "primaria" | "secundaria" | "tecnica" | "universitaria" | "posgrado";
-
-export type Parentesco =
-  | "padre"
-  | "madre"
-  | "abuelo"
-  | "abuela"
-  | "hermano"
-  | "hermana"
-  | "tio"
-  | "tia"
-  | "tutor_legal"
-  | "otro";
+/** Códigos de las tablas del sistema (RF-026). */
+export type GradoInstruccion = string;
+export type Parentesco = string;
 
 export interface EstudianteVinculado {
   estudianteId: string;

@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { SelectOption, type SelectOptionItem } from "@/components/common/select";
 import { toast } from "@/lib/toast";
+import { aValorDateTimeLocal } from "@/lib/formatters/date";
 import { useActualizarTarea, useCrearTarea } from "../../hooks";
 import type {
   CalculoNotaIntentos,
@@ -92,11 +93,11 @@ export function TareaForm({
   const [tipo, setTipo] = React.useState<TipoTarea>(tarea?.tipo ?? "trabajo");
   const [unidadId, setUnidadId] = React.useState<string>(tarea?.unidadId ?? unidadIdDefecto ?? "");
   const [fechaLimite, setFechaLimite] = React.useState(() => {
-    if (tarea?.fechaLimite) return tarea.fechaLimite.slice(0, 16);
-    const manana = new Date();
-    manana.setDate(manana.getDate() + 7);
-    manana.setHours(23, 59, 0, 0);
-    return manana.toISOString().slice(0, 16);
+    if (tarea?.fechaLimite) return aValorDateTimeLocal(tarea.fechaLimite);
+    const enUnaSemana = new Date();
+    enUnaSemana.setDate(enUnaSemana.getDate() + 7);
+    enUnaSemana.setHours(23, 59, 0, 0);
+    return aValorDateTimeLocal(enUnaSemana);
   });
   const [permiteEntregaTardia, setPermiteEntregaTardia] = React.useState(
     tarea?.permiteEntregaTardia ?? false,

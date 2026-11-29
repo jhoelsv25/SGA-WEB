@@ -46,6 +46,8 @@ export function aPayload(p: Planificacion): GuardarPlanificacionPayload {
     proposito: p.proposito ?? undefined,
     evidencia: p.evidencia ?? undefined,
     criterios: p.criterios,
+    criteriosDescripcion: p.criteriosDescripcion,
+    finalidad: p.finalidad ?? undefined,
     instrumentoCodigo: p.instrumentoCodigo ?? undefined,
     competencias: p.competencias.map((c) => ({
       competenciaId: c.competenciaId,
@@ -79,9 +81,14 @@ export function aPayload(p: Planificacion): GuardarPlanificacionPayload {
  */
 export function limpiarPayload(f: GuardarPlanificacionPayload): GuardarPlanificacionPayload {
   const llenas = (l?: string[]) => l?.map((x) => x.trim()).filter(Boolean);
+  // Los criterios vacíos se quitan junto con su descripción
+  const criterios = f.criterios
+    ?.map((c, i) => ({ c: c.trim(), d: f.criteriosDescripcion?.[i]?.trim() ?? "" }))
+    .filter((x) => x.c);
   return {
     ...f,
-    criterios: llenas(f.criterios),
+    criterios: criterios?.map((x) => x.c),
+    criteriosDescripcion: criterios?.map((x) => x.d),
     referencias: llenas(f.referencias),
     acuerdos: llenas(f.acuerdos),
     mapaVisual: f.mapaVisual?.filter((c) => c.concepto.trim() || c.definicion.trim()),
@@ -141,3 +148,15 @@ export function semanasDeBimestre(fechaInicio: string, fechaFin: string): Semana
 }
 export * from "./progreso";
 export * from "./documento";
+
+/** Lo que se ofrece al planificar: lo activo más lo que la sesión ya tenía (RF-026). */
+export function ofrecidos<T extends { activo: boolean }>(
+  lista: T[],
+  yaElegido: (item: T) => boolean,
+): T[] {
+  return lista.filter((item) => item.activo || yaElegido(item));
+}
+
+export function sinRepetir(...listas: string[][]): string[] {
+  return [...new Set(listas.flat())];
+}

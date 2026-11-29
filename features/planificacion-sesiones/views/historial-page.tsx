@@ -95,7 +95,7 @@ export function HistorialPlanificacionesView({ supervision = false }: Props) {
           options={[
             { value: TODAS, label: "Todos los estados" },
             { value: "borrador", label: "Borrador" },
-            { value: "lista", label: "Lista" },
+            { value: "lista", label: ESTADOS_PLANIFICACION.lista.etiqueta },
             { value: "ejecutada", label: "Ejecutada" },
           ]}
           value={estado}

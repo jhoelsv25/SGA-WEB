@@ -1,5 +1,6 @@
 "use client";
 
+import { useRutaPermitida } from "@/components/layouts/sidebar/use-menu-secciones";
 import * as React from "react";
 import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -9,12 +10,11 @@ import {
   UserIcon,
   SecurityLockIcon,
   Settings02Icon,
-  UnfoldMoreIcon,
+  ArrowDown01Icon,
 } from "@hugeicons/core-free-icons";
 import { siteConfig } from "@/config";
 import { useLogout } from "@/features/auth";
-import { cn, getInitials } from "@/lib/utils";
-import { useSidebar } from "@/components/ui/sidebar";
+import { getInitials } from "@/lib/utils";
 import { useOptionalDashboardRole } from "../dashboard-role-context";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -35,8 +35,7 @@ export interface HeaderUserMenuProps {
 }
 
 export function HeaderUserMenu({ user }: HeaderUserMenuProps) {
-  const { state, isMobile } = useSidebar();
-  const contraida = state === "collapsed" && !isMobile;
+  const puedeConfigurar = useRutaPermitida("/admin/configuracion");
   const [perfilModalOpen, setPerfilModalOpen] = React.useState(false);
   const [passwordModalOpen, setPasswordModalOpen] = React.useState(false);
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
@@ -53,10 +52,7 @@ export function HeaderUserMenu({ user }: HeaderUserMenuProps) {
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
-            className={cn(
-              "hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent h-13 w-full justify-start gap-2.5 rounded-sm px-2",
-              contraida && "size-10 justify-center p-0",
-            )}
+            className="h-11 shrink-0 gap-2 px-0.5 sm:px-1.5"
             aria-label={`Menú de usuario${rolActivo ? `, rol ${rolActivo}` : ""}`}
           >
             <Avatar className="ring-border/80 size-9 shrink-0 rounded-lg ring-1 after:rounded-lg">
@@ -66,12 +62,7 @@ export function HeaderUserMenu({ user }: HeaderUserMenuProps) {
               </AvatarFallback>
             </Avatar>
 
-            <div
-              className={cn(
-                "flex min-w-0 flex-1 flex-col text-left leading-tight",
-                contraida && "hidden",
-              )}
-            >
+            <div className="hidden max-w-44 min-w-0 flex-col text-left leading-tight xl:flex">
               <span className="text-foreground truncate text-sm font-semibold">{nombre}</span>
               {rolActivo ? (
                 <span className="text-muted-foreground truncate text-xs font-normal">
@@ -79,20 +70,18 @@ export function HeaderUserMenu({ user }: HeaderUserMenuProps) {
                 </span>
               ) : null}
             </div>
-            {!contraida && (
-              <HugeiconsIcon
-                icon={UnfoldMoreIcon}
-                className="text-muted-foreground size-4 shrink-0"
-              />
-            )}
+            <HugeiconsIcon
+              icon={ArrowDown01Icon}
+              className="text-muted-foreground hidden size-4 shrink-0 xl:block"
+            />
           </Button>
         </DropdownMenuTrigger>
 
         <DropdownMenuContent
           className="w-68 rounded-2xl p-2"
-          side={isMobile ? "top" : "right"}
+          side="bottom"
           align="end"
-          sideOffset={14}
+          sideOffset={8}
         >
           <DropdownMenuLabel className="p-0 font-normal">
             <div className="flex items-center gap-3 px-2 py-2 text-left">
@@ -141,16 +130,17 @@ export function HeaderUserMenu({ user }: HeaderUserMenuProps) {
             <span>Cambiar contraseña</span>
           </DropdownMenuItem>
 
-          {/* Opción Configuración del Sistema */}
-          <DropdownMenuItem asChild>
-            <Link
-              href="/admin/configuracion"
-              className="flex h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium"
-            >
-              <HugeiconsIcon icon={Settings02Icon} className="text-primary size-4 shrink-0" />
-              <span>Configuración</span>
-            </Link>
-          </DropdownMenuItem>
+          {puedeConfigurar && (
+            <DropdownMenuItem asChild>
+              <Link
+                href="/admin/configuracion"
+                className="flex h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium"
+              >
+                <HugeiconsIcon icon={Settings02Icon} className="text-primary size-4 shrink-0" />
+                <span>Configuración</span>
+              </Link>
+            </DropdownMenuItem>
+          )}
 
           <DropdownMenuSeparator className="my-1.5" />
 

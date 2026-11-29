@@ -15,11 +15,11 @@ import { CeldaHoja, FirmasHoja, Hoja, LineasHoja, TablaHoja, VinetasHoja } from 
 function FilasPares({ filas }: { filas: [string, string, string, string][] }) {
   return filas.map(([a, b, c, d]) => (
     <tr key={a}>
-      <CeldaHoja encabezadoFila negrita>
+      <CeldaHoja encabezadoFila etiqueta>
         {a}
       </CeldaHoja>
       <CeldaHoja>{b}</CeldaHoja>
-      <CeldaHoja negrita>{c}</CeldaHoja>
+      <CeldaHoja etiqueta>{c}</CeldaHoja>
       <CeldaHoja>{d}</CeldaHoja>
     </tr>
   ));
@@ -36,8 +36,8 @@ export function VistaDocumento({ doc }: { doc: DocumentoSesion }) {
       {doc.borrador && <p className="font-bold">{M.borrador}</p>}
       <div className="text-center font-bold">
         {doc.lema && <p>&quot;{doc.lema}&quot;</p>}
-        <p className="text-[12pt]">{doc.institucion}</p>
-        <p className="text-[14pt]">
+        <p className="text-(--hoja-institucion) underline">{doc.institucion}</p>
+        <p>
           &quot;{M.encabezado} {numeroSesion(doc.numero)}&quot;
         </p>
       </div>
@@ -60,7 +60,7 @@ export function VistaDocumento({ doc }: { doc: DocumentoSesion }) {
 
       <TablaHoja anchos={M.tituloSesion.anchos} etiqueta={M.tituloSesion.titulo}>
         <tr>
-          <CeldaHoja encabezadoFila negrita>
+          <CeldaHoja encabezadoFila etiqueta>
             {M.tituloSesion.titulo}
           </CeldaHoja>
           <CeldaHoja>{doc.titulo}</CeldaHoja>
@@ -218,10 +218,37 @@ export function VistaDocumento({ doc }: { doc: DocumentoSesion }) {
           >
             <FilasPares filas={filasListaCotejo(doc, lista.seccion)} />
           </TablaHoja>
-          <p className="mt-[5pt]">{M.listaCotejo.instrucciones}</p>
+          {doc.finalidad && (
+            <TablaHoja
+              anchos={[M.listaCotejo.anchos[0], 100 - M.listaCotejo.anchos[0]]}
+              etiqueta="Finalidad de la lista de cotejo"
+            >
+              <tr>
+                <CeldaHoja encabezadoFila etiqueta>
+                  {M.listaCotejo.filas.finalidad}
+                </CeldaHoja>
+                <CeldaHoja>
+                  <LineasHoja texto={doc.finalidad} />
+                </CeldaHoja>
+              </tr>
+            </TablaHoja>
+          )}
+          <p className="mt-[3pt]">{M.listaCotejo.instrucciones}</p>
           <TablaHoja
             anchos={anchosListaCotejo(doc.criterios.length)}
-            columnas={[...M.listaCotejo.columnas, ...doc.criterios]}
+            columnas={[
+              ...M.listaCotejo.columnas,
+              ...doc.criterios.map((c, i) => (
+                <>
+                  {c}
+                  {doc.criteriosDescripcion[i] && (
+                    <span className="block font-normal text-(--hoja-detalle)">
+                      {doc.criteriosDescripcion[i]}
+                    </span>
+                  )}
+                </>
+              )),
+            ]}
             etiqueta={`Lista de cotejo de la sección ${lista.seccion}`}
           >
             {lista.estudiantes.map((nombre, i) => (

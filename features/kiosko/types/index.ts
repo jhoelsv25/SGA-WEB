@@ -23,6 +23,14 @@ export interface PersonaMarcacion {
   fotoUrl?: string;
 }
 
+/** De quién es un código de marcado, antes de pedir la verificación. */
+export interface IdentificacionClave {
+  nombreCompleto: string;
+  funcion: string;
+  fotoUrl: string | null;
+  longitudVerificacion: number;
+}
+
 export interface ResultadoResolucion {
   persona: PersonaMarcacion;
   tipoSugerido: TipoMarcacion;

@@ -21,6 +21,7 @@ import { apoderadoFilterDefs } from "./config/filters";
 import { useApoderadosQuery, useResumenApoderadosQuery } from "./hooks/use-apoderados";
 import { ApoderadosTable } from "./views/apoderados-table";
 import { CreateApoderadoModal } from "./components/modals/create-apoderado-modal";
+import { useFiltrosConCatalogo } from "@/features/catalogos";
 
 export function ApoderadosPage() {
   const [createModalOpen, setCreateModalOpen] = React.useState(false);
@@ -32,7 +33,13 @@ export function ApoderadosPage() {
   };
 
   // Filtros sincronizados con la URL
-  const listFilters = useListFilters(apoderadoFilterDefs);
+  const filtros = useFiltrosConCatalogo(
+    apoderadoFilterDefs,
+    "gradoInstruccion",
+    "grado_instruccion",
+    "Todos los niveles",
+  );
+  const listFilters = useListFilters(filtros);
   const search = listFilters.getString("search");
   const gradoRaw = listFilters.getString("gradoInstruccion");
   const gradoInstruccion = gradoRaw && gradoRaw !== "all" ? gradoRaw : undefined;
@@ -154,7 +161,7 @@ export function ApoderadosPage() {
 
       <div className="space-y-4">
         <ListToolbar
-          filterDefs={apoderadoFilterDefs}
+          filterDefs={filtros}
           listFilters={listFilters}
           actions={
             <div className="flex items-center gap-2">

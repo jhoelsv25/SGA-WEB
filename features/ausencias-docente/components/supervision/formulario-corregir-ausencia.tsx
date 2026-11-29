@@ -8,7 +8,7 @@ import { Spinner } from "@/components/common/spinner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { OPCIONES_MOTIVO_AUSENCIA, type MotivoAusencia } from "@/features/ausencias-docente/consts";
+import { type MotivoAusencia } from "@/features/ausencias-docente/consts";
 import { useCorregirAusencia } from "@/features/ausencias-docente/hooks";
 import type { AusenciaResponseDto } from "@/features/ausencias-docente/types";
 import { calcularMinutosEntre, validarArchivosFotos } from "@/features/ausencias-docente/utils";
@@ -16,6 +16,7 @@ import { CamposHorarioEdicion } from "./campos-horario-edicion";
 import { crearCorregirAusenciaSchema, type CorregirAusenciaFormValues } from "./correccion.schema";
 import { ResumenSesionEdicion } from "./resumen-sesion-edicion";
 import { SelectorFotosEdicion } from "./selector-fotos-edicion";
+import { useCatalogo } from "@/features/catalogos";
 
 export interface FormularioCorregirAusenciaProps {
   ausencia: AusenciaResponseDto;
@@ -45,6 +46,7 @@ export function FormularioCorregirAusencia({
     [ausencia.sesion.horaInicio, ausencia.sesion.horaFin],
   );
 
+  const motivos = useCatalogo("motivo_ausencia");
   const {
     register,
     handleSubmit,
@@ -116,7 +118,7 @@ export function FormularioCorregirAusencia({
           name="motivo"
           render={({ field }) => (
             <SelectOption
-              options={OPCIONES_MOTIVO_AUSENCIA}
+              options={motivos.opciones(ausencia.motivo)}
               value={field.value}
               onSelect={(val) => field.onChange(val as MotivoAusencia)}
               placeholder="Seleccione el motivo"

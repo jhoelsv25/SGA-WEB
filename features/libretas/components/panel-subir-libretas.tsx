@@ -112,6 +112,11 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
       }
       siguientes.push(archivo);
     }
+    cambiarArchivos(siguientes);
+  }
+
+  /** Al cambiar los archivos hay que validar otra vez. */
+  function cambiarArchivos(siguientes: File[]) {
     setArchivos(siguientes);
     setManuales({});
     setMotivos({});
@@ -178,10 +183,26 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
         </div>
       </div>
 
-      <button
-        type="button"
-        className={`flex w-full flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-8 text-center ${arrastrando ? "border-primary bg-primary/5" : "border-border"}`}
-        onClick={() => inputRef.current?.click()}
+      <ol className="grid gap-2 sm:grid-cols-2" aria-label="Pasos de la carga">
+        {["Cargar y validar", "Procesar y publicar"].map((paso, indice) => {
+          const activo = indice === (preview ? 1 : 0);
+          return (
+            <li
+              key={paso}
+              aria-current={activo ? "step" : undefined}
+              className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium ${activo ? "border-primary bg-primary/5 text-foreground" : "text-muted-foreground border-border"}`}
+            >
+              <span className="bg-muted flex size-6 items-center justify-center rounded-full text-xs font-bold">
+                {indice + 1}
+              </span>
+              {paso}
+            </li>
+          );
+        })}
+      </ol>
+
+      <div
+        className={`flex w-full flex-col items-center gap-3 rounded-xl border-2 border-dashed px-4 py-8 text-center ${arrastrando ? "border-primary bg-primary/5" : "border-border"}`}
         onDragOver={(evento) => {
           evento.preventDefault();
           setArrastrando(true);
@@ -193,13 +214,16 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
           incorporar(Array.from(evento.dataTransfer.files));
         }}
       >
-        <HugeiconsIcon icon={Upload01Icon} className="size-6" />
-        <span className="text-sm font-medium">Arrastra los PDF o haz clic para elegirlos</span>
+        <Button type="button" size="lg" className="gap-2" onClick={() => inputRef.current?.click()}>
+          <HugeiconsIcon icon={Upload01Icon} className="size-5" aria-hidden="true" />
+          Elegir PDF (uno o varios)
+        </Button>
+        <span className="text-sm">o arrastra aquí todos los archivos para una carga masiva</span>
         <span className="text-muted-foreground text-xs">
           Hasta {MAX_ARCHIVOS} archivos, 5 MB cada uno. Si el nombre no incluye el código del
           estudiante, se intentará leer automáticamente del PDF.
         </span>
-      </button>
+      </div>
       <input
         ref={inputRef}
         type="file"
@@ -213,23 +237,48 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
       />
 
       {archivos.length > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm">{archivos.length} archivo(s) listos</p>
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={!seccionId || !periodoId || vista.isPending}
-              onClick={() => vista.mutate({ seccionId, periodoId, archivos })}
-            >
-              {vista.isPending ? <Spinner className="size-3.5" /> : null}
-              Revisar carga
-            </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setArchivos([])}>
-              Quitar archivos
-            </Button>
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-medium">{archivos.length} archivo(s) elegidos</p>
+            <div className="flex gap-2">
+              <Button type="button" variant="ghost" onClick={() => cambiarArchivos([])}>
+                Quitar todos
+              </Button>
+              <Button
+                type="button"
+                variant={preview ? "outline" : "default"}
+                disabled={!seccionId || !periodoId || vista.isPending}
+                onClick={() => vista.mutate({ seccionId, periodoId, archivos })}
+              >
+                {vista.isPending ? <Spinner className="size-3.5" /> : null}
+                {vista.isPending ? "Validando…" : "Validar archivos"}
+              </Button>
+            </div>
           </div>
+          {!seccionId || !periodoId ? (
+            <p className="text-warning-text text-xs" role="status">
+              Elige la sección y el bimestre para validar.
+            </p>
+          ) : null}
+          <ul className="divide-border max-h-48 divide-y overflow-y-auto rounded-lg border">
+            {archivos.map((archivo) => (
+              <li
+                key={`${archivo.name}-${archivo.size}`}
+                className="flex items-center justify-between gap-2 px-3 py-1.5 text-sm"
+              >
+                <span className="min-w-0 truncate">{archivo.name}</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`Quitar ${archivo.name}`}
+                  onClick={() => cambiarArchivos(archivos.filter((a) => a !== archivo))}
+                >
+                  Quitar
+                </Button>
+              </li>
+            ))}
+          </ul>
         </div>
       ) : null}
 
@@ -386,7 +435,8 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
           <div className="flex justify-end">
             <Button type="button" disabled={publicar.isPending} onClick={publicarCarga}>
               {publicar.isPending ? <Spinner className="size-3.5" /> : null}
-              Publicar asignadas
+              Procesar y publicar {preview.asignadas.length + Object.keys(manuales).length}{" "}
+              libreta(s)
             </Button>
           </div>
         </div>

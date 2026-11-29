@@ -6,21 +6,13 @@ import { UserAvatar } from "@/components/common/user-avatar";
 import { DataTableColumnHeader } from "@/components/common/data-table/data-table-column-header";
 import { ApoderadoActions } from "./apoderado-actions";
 import type { Apoderado } from "../../types/apoderados.types";
+import { NombreDeCatalogo } from "@/features/catalogos";
 
 interface GetApoderadoColumnsOptions {
   onEdit: (apoderado: Apoderado) => void;
   onDelete: (apoderado: Apoderado) => void;
   onVerHistorial?: (apoderado: Apoderado) => void;
 }
-
-const gradoLabels: Record<string, string> = {
-  sin_estudios: "Sin estudios",
-  primaria: "Primaria",
-  secundaria: "Secundaria",
-  tecnica: "Técnica",
-  universitaria: "Universitaria",
-  posgrado: "Posgrado",
-};
 
 export function getApoderadoColumns({
   onEdit,
@@ -58,7 +50,7 @@ export function getApoderadoColumns({
         const a = row.original;
         const ocupacion = a.ocupacion;
         const centro = a.centroLaboral;
-        const grado = a.gradoInstruccion ? gradoLabels[a.gradoInstruccion] : null;
+        const grado = a.gradoInstruccion;
 
         return (
           <div className="space-y-1">
@@ -68,7 +60,7 @@ export function getApoderadoColumns({
             )}
             {grado && (
               <Badge variant="outline" className="bg-muted/40 px-1.5 py-0 text-[10px]">
-                {grado}
+                <NombreDeCatalogo clave="grado_instruccion" codigo={grado} />
               </Badge>
             )}
           </div>
@@ -94,7 +86,9 @@ export function getApoderadoColumns({
                 <span className="text-foreground max-w-37 truncate font-medium">
                   {e.nombreCompleto}
                 </span>
-                <span className="text-muted-foreground text-[10px]">({e.parentesco})</span>
+                <span className="text-muted-foreground text-[10px]">
+                  (<NombreDeCatalogo clave="parentesco" codigo={e.parentesco} />)
+                </span>
                 {e.esPrincipal && (
                   <Badge
                     variant="outline"

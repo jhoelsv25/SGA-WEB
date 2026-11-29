@@ -134,8 +134,8 @@ export function HeaderSearch({ sections }: HeaderSearchProps) {
           "group/search flex shrink-0 items-center justify-center gap-2.5 transition-colors outline-none",
           "text-muted-foreground hover:text-foreground focus-visible:ring-primary/25 focus-visible:ring-2",
           // En pantallas angostas queda solo el icono.
-          "size-11 rounded-full",
-          "lg:border-border lg:bg-muted/40 lg:hover:border-primary/30 lg:h-9 lg:w-72 lg:justify-start lg:rounded-2xl lg:border lg:px-3",
+          "size-10 rounded-full sm:size-11",
+          "lg:border-border lg:bg-muted/40 lg:hover:border-primary/30 lg:h-9 lg:w-72 lg:min-w-0 lg:shrink lg:justify-start lg:rounded-2xl lg:border lg:px-3",
         )}
         title="Buscar módulo o función (Ctrl + K)"
         aria-label="Buscar módulo o función (Ctrl + K)"

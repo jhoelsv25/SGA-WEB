@@ -1,11 +1,11 @@
-import { formatDate } from "@/lib/formatters/date";
+import { formatDate, parseFechaApi } from "@/lib/formatters/date";
 import { LIMITE_ADJUNTO_BYTES, LIMITE_EDICION_MS } from "../consts";
 
 /**
  * Valida si una publicación o comentario se encuentra dentro del plazo de 15 minutos para ser editado.
  */
 export function sePuedeEditar(creadoEn: string): boolean {
-  const diff = Date.now() - new Date(creadoEn).getTime();
+  const diff = Date.now() - (parseFechaApi(creadoEn)?.getTime() ?? NaN);
   return diff <= LIMITE_EDICION_MS;
 }
 
@@ -36,8 +36,8 @@ export function esFormatoAdjuntoValido(file: File): boolean {
  */
 export function formatearHora(iso: string): string {
   try {
-    const d = new Date(iso);
-    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const d = parseFechaApi(iso);
+    return d ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : iso;
   } catch {
     return iso;
   }
@@ -49,7 +49,7 @@ export function formatearHora(iso: string): string {
 export function formatearFechaHora(iso: string | null): string {
   if (!iso) return "—";
   try {
-    const d = new Date(iso);
+    const d = parseFechaApi(iso);
     return `${formatDate(d)} ${formatearHora(iso)}`;
   } catch {
     return iso;

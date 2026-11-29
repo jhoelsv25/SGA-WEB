@@ -5,10 +5,11 @@ import Image from "next/image";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { School01Icon, VolumeHighIcon, VolumeOffIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
-import { StatusBadge } from "@/components/common/status-badge";
 import { ThemeToggle } from "@/components/common/theme-toggle";
 import { siteConfig } from "@/config/site";
+import { cn } from "@/lib/utils";
 import { resolveBackendUrl } from "@/lib/api-client";
+import { identidadKiosko } from "../utils/identidad";
 import type { Institucion } from "@/features/institucion/types";
 import type { Equipo, ValidarEquipoResponse } from "@/features/equipos/types";
 
@@ -26,53 +27,56 @@ export function KioskoHeader({
   onAlternarSonido,
 }: KioskoHeaderProps) {
   const nombreInstitucion = institucion?.nombre || siteConfig.institution.name;
-  const esSesiones = equipo?.proposito === "sesiones";
+  const identidad = equipo ? identidadKiosko(equipo) : null;
 
+  // La franja va en la misma fila que el logo y los controles para no quitar alto al teclado
   return (
-    <header className="border-border/80 flex flex-wrap items-center justify-between gap-4 border-b pb-4">
-      {/* Identidad y datos del equipo */}
-      <div className="flex items-center gap-3 sm:gap-4">
-        {institucion?.logoUrl ? (
-          <div className="border-border/60 bg-muted/40 relative flex size-14 shrink-0 items-center justify-center rounded-2xl border p-2 shadow-2xs">
-            <Image
-              src={resolveBackendUrl(institucion.logoUrl)}
-              alt="Insignia institucional"
-              width={56}
-              height={56}
-              className="max-h-full max-w-full object-contain"
-              unoptimized
-            />
-          </div>
-        ) : (
-          <div className="border-primary/20 bg-primary/10 text-primary flex size-14 shrink-0 items-center justify-center rounded-2xl border shadow-2xs">
-            <HugeiconsIcon icon={School01Icon} className="size-7" aria-hidden="true" />
-          </div>
-        )}
+    <header className="border-border/80 flex items-center gap-3 border-b pb-3 sm:gap-4">
+      {institucion?.logoUrl ? (
+        <div className="border-border/60 bg-muted/40 relative hidden size-16 shrink-0 items-center justify-center rounded-2xl border p-2 shadow-2xs sm:flex">
+          <Image
+            src={resolveBackendUrl(institucion.logoUrl)}
+            alt="Insignia institucional"
+            width={56}
+            height={56}
+            className="max-h-full max-w-full object-contain"
+            unoptimized
+          />
+        </div>
+      ) : (
+        <div className="border-primary/20 bg-primary/10 text-primary hidden size-16 shrink-0 items-center justify-center rounded-2xl border shadow-2xs sm:flex">
+          <HugeiconsIcon icon={School01Icon} className="size-7" aria-hidden="true" />
+        </div>
+      )}
 
-        <div className="min-w-0">
-          <h1 className="text-foreground truncate text-base font-bold tracking-tight sm:text-lg">
-            {nombreInstitucion}
-          </h1>
-          <div className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-foreground font-semibold">
-              {equipo?.nombre || "Terminal Kiosko"}
-            </span>
-            {equipo?.ubicacion && (
-              <>
-                <span aria-hidden="true">•</span>
-                <span>{equipo.ubicacion}</span>
-              </>
-            )}
+      {/* Nombre y función del kiosko: cambian de color e icono según su uso */}
+      {equipo && identidad ? (
+        <div
+          className={cn(
+            "flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-2xl px-3 py-2 text-white sm:gap-4",
+            identidad.fondo,
+          )}
+        >
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white/20">
+            <HugeiconsIcon icon={identidad.icono} className="size-7" aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-lg leading-tight font-extrabold tracking-tight sm:text-2xl">
+              {equipo.nombre} · {identidad.funcion}
+            </h1>
+            <p className="truncate text-xs sm:text-sm">
+              {[nombreInstitucion, equipo.ubicacion].filter(Boolean).join(" · ")}
+            </p>
           </div>
         </div>
-      </div>
+      ) : (
+        <h1 className="text-foreground min-w-0 flex-1 truncate text-base font-bold tracking-tight sm:text-lg">
+          {nombreInstitucion}
+        </h1>
+      )}
 
       {/* Controles de accesibilidad, sonido y tema */}
-      <div className="flex items-center gap-2 sm:gap-3">
-        <StatusBadge tone="brand" dot size="sm" className="hidden sm:inline-flex">
-          {esSesiones ? "Kiosko de Sesiones" : "Terminal Autorizada"}
-        </StatusBadge>
-
+      <div className="flex shrink-0 flex-col items-center gap-2 sm:flex-row sm:gap-3">
         {/* Botón de alternar audio */}
         <Button
           type="button"

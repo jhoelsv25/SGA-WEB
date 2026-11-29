@@ -1,7 +1,9 @@
 "use client";
 
+import { HugeiconsIcon } from "@hugeicons/react";
+import { PlusSignIcon } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
-import { COLOR_EVENTO, TEXTO_EVENTO } from "../../consts/colores";
+import { colorDeEvento } from "../../consts/colores";
 import type { EventoCalendario } from "../../types";
 import { diasDeLaCuadricula, fechaDeIso, fechaLarga, isoDeFecha } from "../../utils";
 
@@ -20,6 +22,8 @@ interface CalendarioMesProps {
   eventos: EventoCalendario[];
   onAbrirDia: (iso: string) => void;
   onAbrirEvento: (evento: EventoCalendario) => void;
+  /** Solo para quien puede registrar: muestra «+» en cada día del mes. */
+  onRegistrarDia?: (iso: string) => void;
 }
 
 export function CalendarioMes({
@@ -29,6 +33,7 @@ export function CalendarioMes({
   eventos,
   onAbrirDia,
   onAbrirEvento,
+  onRegistrarDia,
 }: CalendarioMesProps) {
   const sinClases = new Set(diasSinClases);
   const hoy = isoDeFecha(new Date());
@@ -71,7 +76,7 @@ export function CalendarioMes({
           const marcado = sinClases.has(iso);
 
           return (
-            <div key={iso} className="bg-card relative min-h-14 min-w-0 overflow-hidden md:min-h-0">
+            <div key={iso} className="bg-card relative min-h-20 min-w-0 overflow-hidden md:min-h-0">
               {marcado && <span aria-hidden="true" className="bg-warning/10 absolute inset-0" />}
 
               {/* Toda la celda abre el día; los eventos quedan por encima */}
@@ -82,6 +87,18 @@ export function CalendarioMes({
                 aria-label={`${fechaLarga(iso)}${marcado ? ", sin clases" : ""}, ${delDia.length} ${delDia.length === 1 ? "evento" : "eventos"}`}
                 className="hover:bg-foreground/4 focus-visible:ring-primary absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-inset"
               />
+
+              {onRegistrarDia && (
+                <button
+                  type="button"
+                  onClick={() => onRegistrarDia(iso)}
+                  aria-label={`Agregar evento el ${fechaLarga(iso)}`}
+                  title="Agregar evento en este día"
+                  className="border-border bg-card text-primary hover:bg-primary hover:text-primary-foreground focus-visible:ring-primary absolute right-1 bottom-1 z-10 flex size-5 items-center justify-center rounded-full border outline-none focus-visible:ring-2 md:top-1 md:bottom-auto md:size-6"
+                >
+                  <HugeiconsIcon icon={PlusSignIcon} className="size-3.5" aria-hidden="true" />
+                </button>
+              )}
 
               <div className="pointer-events-none relative flex h-full flex-col items-center gap-0.5 p-1">
                 {nombreDia}
@@ -100,7 +117,7 @@ export function CalendarioMes({
                   {delDia.slice(0, 3).map((e) => (
                     <span
                       key={e.id}
-                      className={cn("size-1.5 rounded-full", COLOR_EVENTO[e.tipo])}
+                      className={cn("size-1.5 rounded-full", colorDeEvento(e.tipo).fondo)}
                     />
                   ))}
                 </div>
@@ -114,8 +131,8 @@ export function CalendarioMes({
                       title={evento.titulo}
                       className={cn(
                         "focus-visible:ring-foreground pointer-events-auto shrink-0 truncate rounded px-1.5 py-0.5 text-left text-xs font-medium outline-none hover:brightness-110 focus-visible:ring-2 pointer-coarse:py-1.5",
-                        COLOR_EVENTO[evento.tipo],
-                        TEXTO_EVENTO[evento.tipo],
+                        colorDeEvento(evento.tipo).fondo,
+                        colorDeEvento(evento.tipo).texto,
                       )}
                     >
                       {evento.titulo}

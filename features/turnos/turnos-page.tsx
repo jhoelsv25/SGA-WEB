@@ -3,6 +3,7 @@
 import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Clock01Icon, InformationCircleIcon } from "@hugeicons/core-free-icons";
+import { useConfirmarBaja } from "@/components/common/confirm-dialog";
 import { PageHeader } from "@/components/common/page-header";
 import { PageState } from "@/components/common/page-state";
 import {
@@ -11,6 +12,7 @@ import {
   useUpdateTurnoMutation,
   useToggleTurnoActivoMutation,
 } from "./hooks";
+import { TIPO_PERSONA_META } from "./consts";
 import { TurnosGrid } from "./views";
 import { TurnoEditModal } from "./components/modals/turno-edit-modal";
 import type { TipoPersona, Turno } from "./types";
@@ -49,8 +51,16 @@ export function TurnosPage() {
     setModalOpen(true);
   };
 
+  const { pedirBaja, dialogoBaja } = useConfirmarBaja();
+
   const handleToggleActivo = (turno: Turno, activo: boolean) => {
-    toggleMutation.mutate({ id: turno.id, activo });
+    const aplicar = () => toggleMutation.mutate({ id: turno.id, activo });
+    if (activo) return aplicar();
+    pedirBaja({
+      titulo: `¿Pausar el turno de ${TIPO_PERSONA_META[turno.tipoPersona].label}?`,
+      detalle: "Mientras esté pausado, las marcaciones se registran sin cómputo de tardanzas.",
+      confirmar: aplicar,
+    });
   };
 
   const handleModalSubmit = async (values: TurnoFormValues) => {
@@ -126,6 +136,8 @@ export function TurnosPage() {
           isToggling={toggleMutation.isPending}
         />
       </PageState>
+
+      {dialogoBaja}
 
       {/* Modal de Creación / Edición */}
       <TurnoEditModal

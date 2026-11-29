@@ -8,12 +8,16 @@ import { PageState } from "@/components/common/page-state";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { VistaDocumento } from "../components";
-import { useComentarPlanificacion, useDocumento, usePlanificacionSupervision } from "../hooks";
+import {
+  useComentarPlanificacion,
+  useDocumentoSupervision,
+  usePlanificacionSupervision,
+} from "../hooks";
 
 /** El supervisor ve la sesión planificada y deja comentarios; no la edita. */
 export function SupervisionDetallePage({ id }: { id: string }) {
   const plan = usePlanificacionSupervision(id);
-  const documento = useDocumento(id, true);
+  const documento = useDocumentoSupervision(id);
   const comentar = useComentarPlanificacion(id);
   const [texto, setTexto] = React.useState("");
 
@@ -46,6 +50,9 @@ export function SupervisionDetallePage({ id }: { id: string }) {
               {plan.data.docenteNombre} · {plan.data.bloque.cursoNombre} ·{" "}
               {plan.data.bloque.gradoNombre} {plan.data.bloque.seccionNombre}
             </p>
+            {documento.isError && (
+              <p className="text-destructive text-sm">{documento.error.message}</p>
+            )}
             {documento.data && <VistaDocumento doc={documento.data} />}
             <section className="space-y-3">
               <h2 className="text-base font-semibold">Comentarios</h2>

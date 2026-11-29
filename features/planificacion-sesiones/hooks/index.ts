@@ -12,6 +12,7 @@ import {
   getCompetencias,
   getDesempenos,
   getDocumento,
+  getDocumentoSupervision,
   getEnfoques,
   getHistorial,
   getHistorialSupervision,
@@ -24,6 +25,7 @@ import {
   guardarPlanificacion,
   marcarLista,
   registrarHorasReales,
+  cambiarCatalogoCurricular,
 } from "../api";
 import type { FiltroHistorial, GuardarPlanificacionPayload, HorasRealesPayload } from "../types";
 
@@ -63,6 +65,13 @@ export function useDocumento(id?: string, habilitado = true) {
     queryKey: planKeys.documento(id ?? ""),
     queryFn: () => getDocumento(id as string),
     enabled: Boolean(id) && habilitado,
+  });
+}
+
+export function useDocumentoSupervision(id: string) {
+  return useQuery({
+    queryKey: [...planKeys.documento(id), "supervision"],
+    queryFn: () => getDocumentoSupervision(id),
   });
 }
 
@@ -144,6 +153,18 @@ export function useCopiarPlanificacion() {
     onSuccess: (r) => {
       toast.success(r.mensaje);
       void qc.invalidateQueries({ queryKey: [...planKeys.all, "semana"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+}
+
+export function useCambiarCatalogoCurricular() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: cambiarCatalogoCurricular,
+    onSuccess: (r) => {
+      toast.success(r.mensaje);
+      void qc.invalidateQueries({ queryKey: planKeys.catalogo });
     },
     onError: (e: Error) => toast.error(e.message),
   });

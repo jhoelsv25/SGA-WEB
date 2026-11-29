@@ -12,18 +12,17 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { TIPO_OBSERVACION_CONFIG } from "../../constants";
+import { COLOR_TIPO_OBSERVACION } from "../../constants";
 import type { ObservacionItem } from "../../types";
+import { useCatalogo } from "@/features/catalogos";
 
 export interface ObservacionCardProps {
   observacion: ObservacionItem;
 }
 
 export function ObservacionCard({ observacion }: ObservacionCardProps) {
-  const tipoConfig = TIPO_OBSERVACION_CONFIG[observacion.tipo] ?? {
-    label: observacion.tipo,
-    color: "bg-muted text-muted-foreground",
-  };
+  const tipos = useCatalogo("tipo_observacion");
+  const color = COLOR_TIPO_OBSERVACION[observacion.tipo] ?? "bg-muted text-muted-foreground";
 
   return (
     <Card className="border-border/80 hover:border-primary/40 overflow-hidden border transition-all hover:shadow-xs">
@@ -32,8 +31,8 @@ export function ObservacionCard({ observacion }: ObservacionCardProps) {
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="outline" className={cn("text-[11px] font-medium", tipoConfig.color)}>
-                {tipoConfig.label}
+              <Badge variant="outline" className={cn("text-[11px] font-medium", color)}>
+                {tipos.etiqueta(observacion.tipo)}
               </Badge>
 
               {observacion.esConfidencial && (

@@ -31,14 +31,12 @@ export function EquiposAccesoTable() {
     setPendiente({ equipo, accion });
   }, []);
 
-  const confirmar = async () => {
+  const confirmar = () => {
     if (!pendiente) return;
-    await resolver.mutateAsync({
-      id: pendiente.equipo.id,
-      accion: pendiente.accion,
-      motivo,
-    });
-    setPendiente(null);
+    resolver.mutate(
+      { id: pendiente.equipo.id, accion: pendiente.accion, motivo },
+      { onSuccess: () => setPendiente(null) },
+    );
   };
 
   const columns = React.useMemo(() => getEquiposAccesoColumns({ onResolver: abrir }), [abrir]);

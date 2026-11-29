@@ -16,6 +16,7 @@ import {
   useTrasladarMatriculaMutation,
 } from "../../hooks";
 import { useSeccionesQuery } from "@/features/secciones";
+import { fechaEnColegio } from "@/lib/formatters/date";
 import type { Seccion } from "@/features/secciones/types";
 import type { MatriculaItem } from "../../types";
 
@@ -34,7 +35,7 @@ export function OperacionMatriculaForm({
   onSuccess,
   onCancel,
 }: OperacionMatriculaFormProps) {
-  const [fecha, setFecha] = React.useState(new Date().toISOString().split("T")[0]);
+  const [fecha, setFecha] = React.useState(() => fechaEnColegio());
   const [motivo, setMotivo] = React.useState("");
   const [colegioDestino, setColegioDestino] = React.useState("");
   const [nuevaSeccionId, setNuevaSeccionId] = React.useState("");

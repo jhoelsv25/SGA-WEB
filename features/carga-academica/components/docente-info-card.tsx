@@ -6,6 +6,7 @@ import { Alert02Icon, CheckmarkCircle02Icon, Clock01Icon } from "@hugeicons/core
 import { Badge } from "@/components/ui/badge";
 import type { Docente } from "@/features/docentes";
 import type { CargaDocenteDetalle } from "../types";
+import { NombreDeCatalogo } from "@/features/catalogos";
 
 export interface DocenteInfoCardProps {
   docente: Docente;
@@ -28,7 +29,7 @@ export function DocenteInfoCard({ docente, carga }: DocenteInfoCardProps) {
           <span className="text-muted-foreground text-xs font-medium">Contrato y Estado</span>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="outline" className="capitalize">
-              {docente.tipoContrato}
+              <NombreDeCatalogo clave="condicion_docente" codigo={docente.tipoContrato} />
             </Badge>
             <Badge
               variant={docente.estado === "activo" ? "default" : "secondary"}

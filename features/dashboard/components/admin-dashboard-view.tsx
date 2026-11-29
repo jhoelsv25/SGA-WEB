@@ -1,5 +1,6 @@
 "use client";
 
+import { parseFechaApi } from "@/lib/formatters/date";
 import * as React from "react";
 import Link from "next/link";
 import {
@@ -435,7 +436,7 @@ export function AdminDashboardView({ data, puedeIr = () => true }: AdminDashboar
                     </div>
 
                     <span className="text-muted-foreground shrink-0 text-[11px]">
-                      {new Date(item.fecha).toLocaleTimeString("es-PE", {
+                      {parseFechaApi(item.fecha)?.toLocaleTimeString("es-PE", {
                         hour: "2-digit",
                         minute: "2-digit",
                       })}

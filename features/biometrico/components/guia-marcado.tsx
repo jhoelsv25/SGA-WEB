@@ -18,13 +18,14 @@ const REGLAS = [
     detalle: "Una sola marca en el día es entrada, aunque sea por la tarde.",
   },
   {
-    titulo: "La última marca es la salida",
-    detalle: "Si vuelve a marcar más tarde, la salida pasa a ser esa última hora.",
+    titulo: "La salida queda fija",
+    detalle:
+      "La siguiente marca después de la entrada es la salida. Otra marca posterior no la cambia.",
   },
   {
-    titulo: "Las marcas intermedias no cuentan",
+    titulo: "Los errores se corrigen a mano",
     detalle:
-      "No cambian la entrada ni la salida. Las del reloj y del kiosko se conservan para revisarlas. A mano solo se acepta una entrada más temprana o una salida más tarde.",
+      "Las marcas que no cuentan se conservan para revisarlas. A mano, con sustento, solo se acepta una entrada más temprana o una salida más tarde.",
   },
   {
     titulo: "Dos vías casi a la vez cuentan una sola",
@@ -144,7 +145,8 @@ export function GuiaMarcado({ abierta = false }: { abierta?: boolean }) {
           </dl>
           <p className="text-muted-foreground text-xs">
             <strong className="text-foreground">Ejemplo:</strong> 07:59, 08:00, 09:49 y 18:10 →
-            entrada 07:59 y salida 18:10.
+            entrada 07:59 y salida 09:49. La de 08:00 es una doble lectura y la de 18:10 ya no
+            cambia nada.
           </p>
           <p className="text-muted-foreground text-xs">
             <strong className="text-foreground">Tardanza y salida:</strong> se miden con el turno de

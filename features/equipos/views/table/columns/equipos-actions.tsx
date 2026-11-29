@@ -42,11 +42,16 @@ export function EquiposActions({
           icon: PencilEdit02Icon,
           onClick: () => onEdit(equipo),
         },
-        {
-          label: equipo.activo ? "Desactivar equipo" : "Activar equipo",
-          icon: PowerIcon,
-          onClick: () => onToggleActivo(equipo, !equipo.activo),
-        },
+        // Desactivar se hace solo con la opción que pide confirmación
+        ...(equipo.activo
+          ? []
+          : [
+              {
+                label: "Activar equipo",
+                icon: PowerIcon,
+                onClick: () => onToggleActivo(equipo, true),
+              },
+            ]),
       ]}
       deleteAction={
         equipo.activo

@@ -26,6 +26,7 @@ import {
   DetalleOperacionesPanel,
 } from "../components";
 import { MATRICULA_ESTADO_CONFIG } from "../constants";
+import { NombreDeCatalogo } from "@/features/catalogos";
 
 interface MatriculaDetalleViewProps {
   matriculaId: string;
@@ -170,7 +171,7 @@ export function MatriculaDetalleView({ matriculaId }: MatriculaDetalleViewProps)
                             {ap.nombreCompleto}
                           </span>
                           <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-[10px] font-medium capitalize">
-                            {ap.parentesco}
+                            <NombreDeCatalogo clave="parentesco" codigo={ap.parentesco} />
                           </span>
                           {ap.esPrincipal && (
                             <span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-[10px] font-semibold">

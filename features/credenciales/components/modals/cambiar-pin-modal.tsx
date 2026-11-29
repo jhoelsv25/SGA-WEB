@@ -49,8 +49,8 @@ export function CambiarPinModal({
     onOpenChange(false);
   });
 
-  const onSubmit = async (values: CambiarPinFormValues) => {
-    await cambiarPinMutation.mutateAsync({
+  const onSubmit = (values: CambiarPinFormValues) => {
+    cambiarPinMutation.mutate({
       personaId,
       input: { nuevoPin: values.nuevoPin.trim() },
     });

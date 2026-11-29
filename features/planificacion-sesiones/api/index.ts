@@ -3,6 +3,7 @@ import { PLANIFICACION_ENDPOINTS as E } from "../consts";
 import type {
   Area,
   ArchivoDescargado,
+  CambioCurricular,
   CompetenciaCatalogo,
   ComentarioPlanificacion,
   DesempenoCatalogo,
@@ -49,10 +50,7 @@ export const guardarPlanificacion = (payload: GuardarPlanificacionPayload) =>
   );
 
 export const marcarLista = (id: string) =>
-  pedir(
-    apiClient.post<RespuestaPlanificacion>(E.LISTA(id)),
-    "No se pudo marcar la planificación como lista.",
-  );
+  pedir(apiClient.post<RespuestaPlanificacion>(E.LISTA(id)), "No se pudo publicar la sesión.");
 
 export const copiarPlanificacion = (id: string, destinos: { horarioId: string; fecha: string }[]) =>
   pedir(
@@ -127,11 +125,46 @@ export const editarDesempeno = (id: string, texto: string) =>
     "No se pudo corregir el desempeño.",
   );
 
+/** Altas y bajas del catálogo curricular (RF-026, HU3). */
+export const cambiarCatalogoCurricular = (cambio: CambioCurricular) => {
+  const enviar = () => {
+    switch (cambio.tipo) {
+      case "competencia":
+        return apiClient.post<{ mensaje: string }>(E.COMPETENCIAS, {
+          nombre: cambio.nombre,
+          areaCodigo: cambio.areaCodigo,
+        });
+      case "enfoque":
+        return apiClient.post<{ mensaje: string }>(E.ENFOQUES, { nombre: cambio.nombre });
+      case "capacidad":
+        return apiClient.post<{ mensaje: string }>(E.CAPACIDADES_DE(cambio.padreId), {
+          nombre: cambio.nombre,
+        });
+      case "valor":
+        return apiClient.post<{ mensaje: string }>(E.VALORES_DE(cambio.padreId), {
+          nombre: cambio.nombre,
+        });
+      case "estado":
+        return apiClient.patch<{ mensaje: string }>(E.ELEMENTO[cambio.nivel](cambio.id), {
+          activo: cambio.activo,
+        });
+    }
+  };
+  return pedir(enviar(), "No se pudo guardar en el catálogo curricular.");
+};
+
 // ─── Supervisión ───
 export const getPanelSupervision = (fecha?: string) =>
   pedir(
     apiClient.get<PanelSupervision>(E.SUPERVISION, { params: { fecha } }),
     "Error al cargar las planificaciones del día.",
+  );
+
+/** El documento visto por quien supervisa: la ruta del docente solo la abre su autor. */
+export const getDocumentoSupervision = (id: string) =>
+  pedir(
+    apiClient.get<DocumentoSesion>(E.SUPERVISION_DOCUMENTO(id)),
+    "Error al cargar el documento de la sesión.",
   );
 
 export const getPlanificacionSupervision = (id: string) =>

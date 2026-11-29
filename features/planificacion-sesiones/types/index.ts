@@ -102,6 +102,8 @@ export interface Planificacion {
   proposito: string | null;
   evidencia: string | null;
   criterios: string[];
+  criteriosDescripcion: string[];
+  finalidad: string | null;
   instrumentoCodigo: string | null;
   competenciasTransversales: TransversalPlanificada[];
   enfoques: EnfoquePlanificado[];
@@ -137,7 +139,10 @@ export interface CompetenciaCatalogo {
   tipo: "area" | "transversal";
   nombre: string;
   areaCodigo: string | null;
+  activo: boolean;
+  /** Solo las activas, para ofrecerlas. */
   capacidades: string[];
+  todasLasCapacidades: ElementoCurricular[];
 }
 
 export interface DesempenoCatalogo {
@@ -148,15 +153,24 @@ export interface DesempenoCatalogo {
   texto: string;
 }
 
+/** Se da de baja sin borrar (RF-026). */
+export interface ElementoCurricular {
+  id: string;
+  nombre: string;
+  activo: boolean;
+}
+
 export interface ValorEnfoque {
   id: string;
   nombre: string;
+  activo: boolean;
   acciones: string[];
 }
 
 export interface EnfoqueCatalogo {
   id: string;
   nombre: string;
+  activo: boolean;
   valores: ValorEnfoque[];
 }
 
@@ -164,6 +178,8 @@ export interface OpcionCatalogo {
   tipo: string;
   codigo: string;
   nombre: string;
+  /** Activa y vigente: se puede elegir (RF-026). */
+  disponible: boolean;
 }
 
 // ─── Payloads ───
@@ -176,6 +192,8 @@ export interface GuardarPlanificacionPayload {
   proposito?: string;
   evidencia?: string;
   criterios?: string[];
+  criteriosDescripcion?: string[];
+  finalidad?: string;
   instrumentoCodigo?: string;
   competencias?: {
     competenciaId: string;
@@ -217,6 +235,8 @@ export interface DocumentoSesion {
   momentos: MomentoPlanificado[];
   mapaVisual: ConceptoMapa[];
   criterios: string[];
+  criteriosDescripcion: string[];
+  finalidad: string | null;
   evidencia: string | null;
   producto: string | null;
   instrumento: string | null;
@@ -281,3 +301,11 @@ export interface ArchivoDescargado {
   blob: Blob;
   nombre: string;
 }
+
+export type CambioCurricular =
+  | { tipo: "competencia"; nombre: string; areaCodigo?: string }
+  | { tipo: "enfoque"; nombre: string }
+  | { tipo: "capacidad" | "valor"; padreId: string; nombre: string }
+  | { tipo: "estado"; nivel: NivelCurricular; id: string; activo: boolean };
+
+export type NivelCurricular = "competencia" | "capacidad" | "enfoque" | "valor";

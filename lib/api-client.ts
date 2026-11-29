@@ -94,6 +94,12 @@ apiClient.interceptors.request.use(async (config) => {
     config.headers[HEADER_ANIO_ACADEMICO] = anioId;
   }
 
+  // Con archivos, el tipo de contenido lo pone el navegador (multipart). Si se deja el
+  // «application/json» por defecto, axios convierte el formulario en texto y los archivos se pierden.
+  if (typeof FormData !== "undefined" && config.data instanceof FormData) {
+    config.headers.delete("Content-Type");
+  }
+
   const metodo = (config.method ?? "get").toLowerCase();
   const url = config.url ?? "";
   const esMutacion =

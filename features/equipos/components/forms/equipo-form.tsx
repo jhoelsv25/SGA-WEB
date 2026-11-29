@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { useConfirmarBaja } from "@/components/common/confirm-dialog";
 import { Spinner } from "@/components/common/spinner";
 import { SelectOption } from "@/components/common/select";
 import {
@@ -20,7 +21,8 @@ import {
   PROPOSITO_EQUIPO_OPTIONS,
   USUARIOS_PERMITIDOS_OPTIONS,
 } from "../../consts";
-import { parseUsuariosPermitidos } from "../../utils";
+import { parseUsuariosPermitidos, siguienteNombreKiosko } from "../../utils";
+import { useEquiposQuery } from "../../hooks";
 import { equipoSchema, type EquipoFormValues } from "../../schemas";
 import type { Equipo, UsuarioPermitido } from "../../types";
 
@@ -38,6 +40,7 @@ export function EquipoForm({
   isSubmitting = false,
 }: EquipoFormProps) {
   const isEditing = Boolean(initialEquipo);
+  const { pedirBaja, dialogoBaja } = useConfirmarBaja();
 
   const initialUsuarios: UsuarioPermitido[] = initialEquipo?.usuariosPermitidos
     ? parseUsuariosPermitidos(initialEquipo.usuariosPermitidos)
@@ -48,7 +51,7 @@ export function EquipoForm({
     handleSubmit,
     control,
     setValue,
-    formState: { errors },
+    formState: { errors, dirtyFields },
   } = useForm<EquipoFormValues>({
     resolver: zodResolver(equipoSchema),
     defaultValues: {
@@ -61,6 +64,14 @@ export function EquipoForm({
       activo: initialEquipo?.activo ?? true,
     },
   });
+
+  // Al registrar se propone el nombre correlativo; se puede cambiar
+  const { data: equipos } = useEquiposQuery();
+  const nombreEditado = Boolean(dirtyFields.nombre);
+  React.useEffect(() => {
+    if (isEditing || nombreEditado || !equipos) return;
+    setValue("nombre", siguienteNombreKiosko(equipos));
+  }, [isEditing, nombreEditado, equipos, setValue]);
 
   const watchProposito = useWatch({ control, name: "proposito" });
   const watchUsuarios = useWatch({ control, name: "usuariosPermitidos" }) || [];
@@ -100,7 +111,7 @@ export function EquipoForm({
             </Label>
             <Input
               id="nombre"
-              placeholder="Ej. Kiosko Puerta Principal"
+              placeholder="Ej. Kiosko 1"
               {...register("nombre")}
               disabled={isSubmitting}
             />
@@ -232,7 +243,15 @@ export function EquipoForm({
               <Switch
                 id="activo"
                 checked={field.value}
-                onCheckedChange={field.onChange}
+                onCheckedChange={(activo) => {
+                  if (activo || !initialEquipo?.activo) return field.onChange(activo);
+                  pedirBaja({
+                    titulo: `¿Desactivar «${initialEquipo.nombre}»?`,
+                    detalle:
+                      "Al guardar, la pantalla del kiosko dejará de permitir marcaciones de inmediato.",
+                    confirmar: () => field.onChange(false),
+                  });
+                }}
                 disabled={isSubmitting}
               />
             )}
@@ -278,6 +297,7 @@ export function EquipoForm({
           <span>{isEditing ? "Guardar cambios" : "Registrar equipo"}</span>
         </Button>
       </div>
+      {dialogoBaja}
     </form>
   );
 }

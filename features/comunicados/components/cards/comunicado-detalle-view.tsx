@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { formatDate } from "@/lib/formatters/date";
+import { formatDate, parseFechaApi } from "@/lib/formatters/date";
 import { useAvanceLecturaQuery } from "../../hooks";
 import {
   COMUNICADO_DIRIGIDO_LABELS,
@@ -103,8 +103,8 @@ export function ComunicadoDetalleView({
               <HugeiconsIcon icon={Calendar03Icon} className="size-4" />
               <span>
                 {comunicado.publicadoEn
-                  ? `Publicado: ${new Date(comunicado.publicadoEn).toLocaleString("es-PE")}`
-                  : `Creado: ${new Date(comunicado.creadoEn).toLocaleString("es-PE")}`}
+                  ? `Publicado: ${parseFechaApi(comunicado.publicadoEn)?.toLocaleString("es-PE")}`
+                  : `Creado: ${parseFechaApi(comunicado.creadoEn)?.toLocaleString("es-PE")}`}
               </span>
             </div>
           </div>

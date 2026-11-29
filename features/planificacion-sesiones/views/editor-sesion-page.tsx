@@ -1,18 +1,15 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { File02Icon } from "@hugeicons/core-free-icons";
 import { PageHeader } from "@/components/common/page-header";
 import { PageState } from "@/components/common/page-state";
-import { StatusBadge } from "@/components/common/status-badge";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { toast } from "@/lib/toast";
 import { descargarDocx, descargarPdf } from "../api";
-import { ANCLAS_HOJA, HojaSesionEditable } from "../components";
-import { ESTADOS_PLANIFICACION, MENU_PLANIFICACION_SESIONES } from "../consts";
+import { BarraSesion, HojaSesionEditable } from "../components";
+import { MENU_PLANIFICACION_SESIONES } from "../consts";
 import {
   useDocumento,
   useGuardarPlanificacion,
@@ -22,6 +19,7 @@ import {
   usePredeterminados,
   useSemana,
 } from "../hooks";
+import { useMenuPlegado } from "../hooks/use-menu-plegado";
 import type { Bloque, GuardarPlanificacionPayload, Planificacion, Predeterminados } from "../types";
 import {
   aPayload,
@@ -42,6 +40,7 @@ interface Props {
 const AUTOGUARDADO_MS = 4000;
 
 export function EditorSesionPage({ id, horarioId, fecha }: Props) {
+  useMenuPlegado(); // la hoja necesita todo el ancho (RF-024 V3)
   const existente = usePlanificacion(id);
   const semana = useSemana(id ? undefined : fecha);
   const opciones = useOpciones();
@@ -53,7 +52,7 @@ export function EditorSesionPage({ id, horarioId, fecha }: Props) {
     <div className="animate-in fade-in-50 mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-2 duration-300">
       <PageHeader
         title="Planificar mi sesión"
-        description="Llene la hoja tal como saldrá en Word. Se guarda sola y, cuando esté lista, la descarga."
+        description="Llene la hoja tal como saldrá en Word. Publíquela para que la dirección haga el seguimiento."
         icon={File02Icon}
         breadcrumbs={[
           { label: "Inicio", href: "/admin/dashboard" },
@@ -114,7 +113,8 @@ function Formulario({
   const { data: opciones = [] } = useOpciones();
   // Datos que llena el sistema (lema, institución, bimestre, fechas).
   const documento = useDocumento(plan?.id);
-  const ultimoGuardado = React.useRef(JSON.stringify(f));
+  const [ultimoGuardado, setUltimoGuardado] = React.useState(() => JSON.stringify(f));
+  const [confirmarBorrador, setConfirmarBorrador] = React.useState(false);
   const [guardadoEn, setGuardadoEn] = React.useState<Date | null>(null);
 
   const bloque = plan?.bloque ?? nuevo?.bloque;
@@ -148,11 +148,11 @@ function Formulario({
   React.useEffect(() => {
     if (!plan || plan.estado !== "borrador" || !f.titulo.trim()) return;
     const actual = JSON.stringify(f);
-    if (actual === ultimoGuardado.current) return;
+    if (actual === ultimoGuardado) return;
     const t = setTimeout(() => {
       autoguardar.mutate(limpiarPayload(f), {
         onSuccess: (r) => {
-          ultimoGuardado.current = actual;
+          setUltimoGuardado(actual);
           setPlan(r.planificacion);
           setGuardadoEn(new Date());
         },
@@ -161,24 +161,32 @@ function Formulario({
     return () => clearTimeout(t);
   }, [f, plan]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function onGuardar() {
+  /** Al publicar se guarda en silencio: el único aviso es el de la publicación. */
+  async function onGuardar(alPublicar = false) {
     if (!f.titulo.trim()) {
       toast.error("Escriba el título de la sesión.");
       return undefined;
     }
-    const r = await guardar.mutateAsync(limpiarPayload(f));
-    ultimoGuardado.current = JSON.stringify(f);
+    const r = await (alPublicar ? autoguardar : guardar)
+      .mutateAsync(limpiarPayload(f))
+      .catch((e: Error) => {
+        // El guardado con aviso ya muestra su error; el silencioso no
+        if (alPublicar) toast.error(e.message);
+        return undefined;
+      });
+    if (!r) return undefined;
+    setUltimoGuardado(JSON.stringify(f));
     setGuardadoEn(new Date());
     setPlan(r.planificacion);
     if (!plan) router.replace(`${MENU_PLANIFICACION_SESIONES}/editor?id=${r.planificacion.id}`);
     return r.planificacion;
   }
 
-  async function onLista() {
-    const guardada = await onGuardar();
+  async function onPublicar() {
+    const guardada = await onGuardar(true);
     if (guardada) {
-      const r = await lista.mutateAsync(guardada.id);
-      setPlan(r.planificacion);
+      const r = await lista.mutateAsync(guardada.id).catch(() => undefined);
+      if (r) setPlan(r.planificacion);
     }
   }
 
@@ -188,8 +196,8 @@ function Formulario({
     guardarArchivo(a.blob, a.nombre);
   }
 
-  const estado = ESTADOS_PLANIFICACION[plan?.estado ?? "borrador"];
-  const esLista = plan?.estado === "lista" || plan?.estado === "ejecutada";
+  const publicada = plan?.estado === "lista" || plan?.estado === "ejecutada";
+  const hayCambios = JSON.stringify(f) !== ultimoGuardado;
 
   const usarDesempenosComoCriterios = () => {
     const textos = (f.competencias ?? []).flatMap((c) => c.desempenos.map((d) => d.texto));
@@ -214,7 +222,34 @@ function Formulario({
   };
 
   return (
-    <div className="space-y-4 pb-36 sm:pb-28">
+    <div className="space-y-3">
+      <BarraSesion
+        estado={plan?.estado ?? "borrador"}
+        hechas={hechas}
+        total={secciones.length}
+        falta={publicada ? undefined : faltan[0]}
+        guardadoEn={guardadoEn}
+        sinPublicar={publicada && hayCambios}
+        ocupada={guardar.isPending || autoguardar.isPending || lista.isPending}
+        onGuardar={
+          solo || (publicada && !hayCambios)
+            ? undefined
+            : () => (publicada ? setConfirmarBorrador(true) : void onGuardar())
+        }
+        onPublicar={solo || (publicada && !hayCambios) ? undefined : () => void onPublicar()}
+        onDescargar={publicada ? (tipo) => void bajar(tipo) : undefined}
+      />
+      <ConfirmDialog
+        open={confirmarBorrador}
+        onOpenChange={setConfirmarBorrador}
+        variant="warning"
+        title="¿Guardar como borrador?"
+        description="La sesión dejará de estar publicada hasta que la vuelva a publicar."
+        confirmText="Guardar borrador"
+        onConfirm={async () => {
+          await onGuardar();
+        }}
+      />
       {plan && plan.comentarios.length > 0 && (
         <section className="border-warning/40 bg-warning/10 rounded-2xl border p-4 text-sm">
           <h2 className="font-semibold">Comentarios de la subdirección</h2>
@@ -257,77 +292,6 @@ function Formulario({
           onRepartirTiempo={repartirTiempo}
         />
       )}
-
-      {/* Barra fija: progreso y acciones siempre a la mano */}
-      <div className="bg-background border-border fixed inset-x-0 bottom-0 z-30 border-t px-4 py-3 md:left-[var(--sidebar-width,0px)]">
-        <div className="mx-auto flex max-w-5xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 space-y-1.5 sm:w-64">
-            <div className="flex items-center gap-2 text-sm">
-              <StatusBadge tone={estado.tono}>{estado.etiqueta}</StatusBadge>
-              <span className="font-medium">
-                {hechas} de {secciones.length} partes listas
-              </span>
-            </div>
-            <Progress value={hechas} max={secciones.length} aria-label="Avance de la sesión" />
-            <p className="text-muted-foreground truncate text-xs" role="status">
-              {guardadoEn
-                ? `Guardado a las ${guardadoEn.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" })}`
-                : plan?.estado === "borrador"
-                  ? "Se guarda sola mientras escribe"
-                  : ""}
-              {faltan[0] && !esLista && (
-                <>
-                  {" · Falta: "}
-                  <a
-                    href={`#${ANCLAS_HOJA[faltan[0].clave]}`}
-                    className="text-foreground underline underline-offset-2"
-                  >
-                    {faltan[0].etiqueta}
-                  </a>
-                </>
-              )}
-            </p>
-          </div>
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button asChild variant="outline" className="rounded-full">
-              <Link href={MENU_PLANIFICACION_SESIONES}>Volver</Link>
-            </Button>
-            {!solo && (
-              <Button
-                variant="outline"
-                className="rounded-full"
-                disabled={guardar.isPending}
-                onClick={() => void onGuardar()}
-              >
-                Guardar
-              </Button>
-            )}
-            {!solo && !esLista && (
-              <Button
-                className="rounded-full"
-                disabled={guardar.isPending || lista.isPending}
-                onClick={() => void onLista()}
-              >
-                Ya está lista
-              </Button>
-            )}
-            {esLista && (
-              <>
-                <Button className="rounded-full" onClick={() => void bajar("docx")}>
-                  Descargar en Word
-                </Button>
-                <Button
-                  variant="outline"
-                  className="rounded-full"
-                  onClick={() => void bajar("pdf")}
-                >
-                  PDF
-                </Button>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
