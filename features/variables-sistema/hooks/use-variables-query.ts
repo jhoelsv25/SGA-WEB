@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/lib/toast";
 import { ApiClientError } from "@/lib/api-client";
-import { getVariableHistorial, getVariables, updateVariable } from "../api";
+import { getVariableHistorial, getVariables, updatePesosNota, updateVariable } from "../api";
 import type { UpdateVariablePayload } from "../types";
 
 export const variableKeys = {
@@ -45,6 +45,25 @@ export function useUpdateVariableMutation() {
       } else {
         toast.error("Ocurrió un error inesperado al actualizar la variable.");
       }
+    },
+  });
+}
+
+export function useUpdatePesosNotaMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: updatePesosNota,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: variableKeys.all });
+      toast.success("Los datos se guardaron correctamente.");
+    },
+    onError: (error: unknown) => {
+      toast.error(
+        error instanceof ApiClientError
+          ? error.message
+          : "Ocurrió un error inesperado al guardar los pesos.",
+      );
     },
   });
 }

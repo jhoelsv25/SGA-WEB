@@ -40,6 +40,7 @@ import {
   ActividadRecursoModal,
   type RecursoActividadTarget,
 } from "../modals/actividad-recurso-modal";
+import { ETIQUETA_ESTADO_ENTREGA, ETIQUETA_ESTADO_TAREA } from "../../consts";
 import type { Tarea, TipoTarea, Unidad } from "../../types";
 
 const TIPOS_FILTRO = [
@@ -302,7 +303,7 @@ export function TareasTab({
                                   : "danger"
                             }
                           >
-                            {tarea.estado.toUpperCase()}
+                            {ETIQUETA_ESTADO_TAREA[tarea.estado] ?? tarea.estado}
                           </StatusBadge>
                         ) : miEntrega ? (
                           <StatusBadge
@@ -318,7 +319,9 @@ export function TareasTab({
                               ? `Calificada (${miEntrega.nota ?? 0}/20)`
                               : miEntrega.estado === "devuelta"
                                 ? "Devuelta para corrección"
-                                : "Entregada"}
+                                : miEntrega.estado === "entregada"
+                                  ? "Entregada"
+                                  : ETIQUETA_ESTADO_ENTREGA[miEntrega.estado]}
                           </StatusBadge>
                         ) : esVencida ? (
                           <StatusBadge tone="danger">Vencida</StatusBadge>
@@ -486,10 +489,17 @@ export function TareasTab({
                             <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} />
                             Ver retroalimentación
                           </>
+                        ) : miEntrega?.estado === "en_progreso" ? (
+                          <>
+                            <HugeiconsIcon icon={FileEditIcon} size={16} />
+                            Continuar evaluación
+                          </>
                         ) : miEntrega ? (
                           <>
                             <HugeiconsIcon icon={FileEditIcon} size={16} />
-                            Modificar entrega
+                            {tarea.tipo === "cuestionario" || tarea.tipo === "examen"
+                              ? "Ver intento"
+                              : "Modificar entrega"}
                           </>
                         ) : (
                           <>

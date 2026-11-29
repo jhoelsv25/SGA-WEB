@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/common/empty-state";
 import { PageState } from "@/components/common/page-state";
 import { formatDate } from "@/lib/formatters/date";
 import { useMisNotas } from "../../hooks";
+import { ETIQUETA_ESTADO_ENTREGA } from "../../consts";
 import type { CursoNotasEstudiante, TareaEstudianteNota } from "../../types";
 
 export function MisNotasTab({
@@ -104,7 +105,7 @@ export function MisNotasTab({
                                   : "neutral"
                           }
                         >
-                          {t.estadoEntrega.toUpperCase()}
+                          {ETIQUETA_ESTADO_ENTREGA[t.estadoEntrega] ?? t.estadoEntrega}
                         </StatusBadge>
                         <span className="min-w-16 text-right font-mono text-sm font-bold">
                           {t.nota !== null && t.nota !== undefined

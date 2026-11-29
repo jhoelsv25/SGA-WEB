@@ -59,3 +59,21 @@ export function esTipoEnlace(tipo: TipoMaterial): boolean {
 
 export * from "./interaccion.consts";
 export * from "./paletas-cursos.consts";
+
+export const ETIQUETA_ESTADO_ENTREGA: Record<string, string> = {
+  en_progreso: "En progreso",
+  borrador: "Borrador",
+  entregada: "Entregada",
+  calificada: "Calificada",
+  devuelta: "Devuelta",
+  sin_entregar: "Sin entregar",
+};
+
+export const ETIQUETA_ESTADO_TAREA: Record<string, string> = {
+  borrador: "Borrador",
+  publicada: "Publicada",
+  cerrada: "Cerrada",
+};
+
+/** Espera sin cambios antes de guardar las respuestas de un intento en curso. */
+export const ESPERA_AUTOGUARDADO_MS = 2000;

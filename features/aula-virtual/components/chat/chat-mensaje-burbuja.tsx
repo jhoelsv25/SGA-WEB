@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/common/status-badge";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { urlDeArchivo } from "../../api";
-import { formatearHora } from "../../utils";
+import { formatearHora, nombreDeAdjunto } from "../../utils";
 import type { MensajeChat } from "../../types";
 import type { OcultarContenidoTarget } from "../modals/ocultar-contenido-modal";
 
@@ -65,7 +65,7 @@ export function ChatMensajeBurbuja({
           >
             <HugeiconsIcon icon={Attachment01Icon} size={14} className="shrink-0" />
             <span className="flex-1 truncate text-[11px] font-medium">
-              {mensaje.adjuntoUrl.split("/").pop() || "Archivo adjunto"}
+              {nombreDeAdjunto(mensaje.adjuntoUrl)}
             </span>
             <Button
               asChild

@@ -1,5 +1,5 @@
 import { apiClient } from "@/lib/api-client";
-import type { UpdateVariablePayload, VariableSistema } from "../types";
+import type { PesosNotaPayload, UpdateVariablePayload, VariableSistema } from "../types";
 
 export async function getVariables(modulo?: string): Promise<VariableSistema[]> {
   const params = modulo ? { modulo } : undefined;
@@ -29,5 +29,10 @@ export async function updateVariable(
     `/variables-sistema/${encodeURIComponent(codigo)}`,
     payload,
   );
+  return response.data;
+}
+
+export async function updatePesosNota(payload: PesosNotaPayload): Promise<VariableSistema[]> {
+  const response = await apiClient.put<VariableSistema[]>("/variables-sistema/pesos-nota", payload);
   return response.data;
 }

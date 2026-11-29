@@ -22,7 +22,7 @@ import { Spinner } from "@/components/common/spinner";
 import { toast } from "@/lib/toast";
 import { urlDeArchivo } from "../../../api";
 import { MENSAJES_VALIDACION } from "../../../consts";
-import { sePuedeEditar, esTamanoValido, formatearFechaHora } from "../../../utils";
+import { sePuedeEditar, esTamanoValido, formatearFechaHora, nombreDeAdjunto } from "../../../utils";
 import { useEditarPublicacionMuro, useFijarPublicacionMuro } from "../../../hooks";
 import type { PublicacionMuro } from "../../../types";
 import type { OcultarContenidoTarget } from "../../modals/ocultar-contenido-modal";
@@ -312,7 +312,7 @@ export function PublicacionCard({
             <div className="bg-muted/40 flex items-center gap-2 rounded-lg border p-2.5 text-sm">
               <HugeiconsIcon icon={Attachment01Icon} size={18} className="text-primary shrink-0" />
               <div className="min-w-0 flex-1 truncate text-xs font-medium">
-                {pub.adjuntoUrl.split("/").pop() || "Archivo adjunto"}
+                {nombreDeAdjunto(pub.adjuntoUrl)}
               </div>
               <Button asChild variant="outline" size="sm" className="h-7 gap-1 px-2.5 text-xs">
                 <a href={urlDeArchivo(pub.adjuntoUrl)} target="_blank" rel="noreferrer">

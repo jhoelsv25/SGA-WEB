@@ -94,6 +94,7 @@ export interface MutacionMaterial {
 }
 
 export interface SolicitudCambio {
+  puedeResolver: boolean;
   id: string;
   materialId: string;
   materialTitulo: string;

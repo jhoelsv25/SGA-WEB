@@ -35,7 +35,12 @@ import {
 } from "../modals/ocultar-contenido-modal";
 
 import { ACCEPT_ADJUNTO_INTERACCION, MENSAJES_VALIDACION } from "../../consts";
-import { esFormatoAdjuntoValido, esTamanoValido, formatearHora } from "../../utils";
+import {
+  esFormatoAdjuntoValido,
+  esTamanoValido,
+  formatearHora,
+  nombreDeAdjunto,
+} from "../../utils";
 
 export function ChatTab({
   cursoSeccionId,
@@ -225,7 +230,7 @@ export function ChatTab({
                       >
                         <HugeiconsIcon icon={Attachment01Icon} size={15} className="shrink-0" />
                         <span className="flex-1 truncate text-[11px] font-medium">
-                          {m.adjuntoUrl.split("/").pop() || "Archivo adjunto"}
+                          {nombreDeAdjunto(m.adjuntoUrl)}
                         </span>
                         <Button
                           asChild

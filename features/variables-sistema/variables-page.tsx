@@ -13,6 +13,8 @@ import { useUpdateVariableMutation, useVariablesQuery } from "./hooks";
 import { VariablesGroupedList } from "./components/variables-grouped-list";
 import { EditVariableModal } from "./components/modals/edit-variable-modal";
 import { HistorialVariableModal } from "./components/modals/historial-variable-modal";
+import { PesosNotaModal } from "./components/modals/pesos-nota-modal";
+import { PREFIJO_PESO_NOTA } from "./consts";
 import type { VariableSistema } from "./types";
 
 export function VariablesPage() {
@@ -34,9 +36,14 @@ export function VariablesPage() {
 
   const [editModalOpen, setEditModalOpen] = React.useState(false);
   const [historialModalOpen, setHistorialModalOpen] = React.useState(false);
+  const [pesosModalOpen, setPesosModalOpen] = React.useState(false);
   const [selectedVariable, setSelectedVariable] = React.useState<VariableSistema | null>(null);
 
   const handleEdit = (variable: VariableSistema) => {
+    if (variable.codigo.startsWith(PREFIJO_PESO_NOTA)) {
+      setPesosModalOpen(true);
+      return;
+    }
     setSelectedVariable(variable);
     setEditModalOpen(true);
   };
@@ -134,6 +141,8 @@ export function VariablesPage() {
         onSubmit={handleUpdateSubmit}
         isSubmitting={updateMutation.isPending}
       />
+
+      {pesosModalOpen && <PesosNotaModal open onOpenChange={setPesosModalOpen} />}
 
       <HistorialVariableModal
         open={historialModalOpen}

@@ -66,3 +66,12 @@ export function formatearBimestre(nombre: string | null | undefined): string {
   if (/bimestre/i.test(trim)) return trim;
   return `${trim} Bimestre`;
 }
+
+/** El servidor guarda el archivo con un nombre interno: se muestra su tipo, no ese nombre. */
+export function nombreDeAdjunto(url: string): string {
+  if (/^https?:\/\//i.test(url)) return url;
+  const extension = url.split(".").pop() ?? "";
+  return extension && extension.length <= 5
+    ? `Archivo adjunto (${extension.toUpperCase()})`
+    : "Archivo adjunto";
+}

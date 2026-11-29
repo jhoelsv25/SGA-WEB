@@ -23,3 +23,7 @@ export interface UpdateVariablePayload {
   valor: string;
   motivoCambio: string;
 }
+
+export type TipoPesoNota = "examen" | "cuestionario" | "trabajo" | "proyecto";
+
+export type PesosNotaPayload = Record<TipoPesoNota, number> & { motivoCambio: string };
