@@ -4,8 +4,14 @@ node_modules
 .github
 .agents
 .vscode
+.claude
+TAREAS
 *.log
 .env
 .env.*
 !.env.example
+AGENTS.md
+CLAUDE.md
+README.md
+package-lock.json
 
