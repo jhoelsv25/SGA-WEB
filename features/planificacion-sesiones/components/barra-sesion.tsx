@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { SparklesIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { StatusBadge } from "@/components/common/status-badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -19,6 +21,7 @@ export function BarraSesion({
   guardadoEn,
   sinPublicar,
   ocupada,
+  onAsistirIa,
   onGuardar,
   onPublicar,
   onDescargar,
@@ -30,6 +33,7 @@ export function BarraSesion({
   guardadoEn: Date | null;
   sinPublicar: boolean;
   ocupada: boolean;
+  onAsistirIa?: () => void;
   onGuardar?: () => void;
   onPublicar?: () => void;
   onDescargar?: (tipo: "pdf" | "docx") => void;
@@ -69,6 +73,18 @@ export function BarraSesion({
         <Button asChild variant="ghost" size="sm" className="rounded-full">
           <Link href={MENU_PLANIFICACION_SESIONES}>Volver</Link>
         </Button>
+        {onAsistirIa && (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="gap-1.5 rounded-full"
+            disabled={ocupada}
+            onClick={onAsistirIa}
+          >
+            <HugeiconsIcon icon={SparklesIcon} className="size-3.5" />
+            Asistente IA
+          </Button>
+        )}
         {onGuardar && (
           <Button
             variant="outline"

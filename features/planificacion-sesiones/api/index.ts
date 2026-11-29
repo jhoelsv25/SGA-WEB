@@ -3,6 +3,7 @@ import { PLANIFICACION_ENDPOINTS as E } from "../consts";
 import type {
   Area,
   ArchivoDescargado,
+  AsistirIaPayload,
   CambioCurricular,
   CompetenciaCatalogo,
   ComentarioPlanificacion,
@@ -17,6 +18,7 @@ import type {
   PanelSupervision,
   Predeterminados,
   Planificacion,
+  RespuestaAsistirIa,
   RespuestaPlanificacion,
   Semana,
 } from "../types";
@@ -31,6 +33,18 @@ async function pedir<T>(promesa: Promise<{ data: T }>, porDefecto: string): Prom
 }
 
 // ─── Docente ───
+export const getEstadoIaPlanificacion = () =>
+  pedir(
+    apiClient.get<{ habilitada: boolean }>(E.IA_ESTADO),
+    "Error al verificar la disponibilidad del asistente de IA.",
+  );
+
+export const asistirPlanificacionIa = (payload: AsistirIaPayload) =>
+  pedir(
+    apiClient.post<RespuestaAsistirIa>(E.ASISTIR_IA, payload, { timeout: 90_000 }),
+    "No se pudo generar el borrador con IA.",
+  );
+
 export const getSemana = (fecha?: string) =>
   pedir(apiClient.get<Semana>(E.SEMANA, { params: { fecha } }), "Error al cargar su semana.");
 

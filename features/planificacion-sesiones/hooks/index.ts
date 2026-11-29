@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "@/features/auth";
 import { toast } from "@/lib/toast";
 import {
+  asistirPlanificacionIa,
   comentarPlanificacion,
   copiarPlanificacion,
   crearDesempeno,
@@ -14,6 +15,7 @@ import {
   getDocumento,
   getDocumentoSupervision,
   getEnfoques,
+  getEstadoIaPlanificacion,
   getHistorial,
   getHistorialSupervision,
   getOpciones,
@@ -27,7 +29,12 @@ import {
   registrarHorasReales,
   cambiarCatalogoCurricular,
 } from "../api";
-import type { FiltroHistorial, GuardarPlanificacionPayload, HorasRealesPayload } from "../types";
+import type {
+  AsistirIaPayload,
+  FiltroHistorial,
+  GuardarPlanificacionPayload,
+  HorasRealesPayload,
+} from "../types";
 
 export const planKeys = {
   all: ["planificacion-sesiones"] as const,
@@ -41,6 +48,27 @@ export const planKeys = {
 
 export function useSemana(fecha?: string) {
   return useQuery({ queryKey: planKeys.semana(fecha), queryFn: () => getSemana(fecha) });
+}
+
+export function useEstadoIaPlanificacion() {
+  return useQuery({
+    queryKey: [...planKeys.all, "ia-estado"] as const,
+    queryFn: getEstadoIaPlanificacion,
+    staleTime: 300_000,
+    retry: false,
+  });
+}
+
+export function useAsistirPlanificacionIa() {
+  return useMutation({
+    mutationFn: (payload: AsistirIaPayload) => asistirPlanificacionIa(payload),
+    onSuccess: (r) => {
+      toast.success(r.mensaje);
+    },
+    onError: (e: Error) => {
+      toast.error(e.message);
+    },
+  });
 }
 
 export function usePlanificacion(id?: string) {
