@@ -22,7 +22,7 @@ export function KioskoEntradaCodigo({
   deshabilitado = false,
   esModoPin = false,
   etiqueta = "Código de Estudiante o DNI",
-  placeholder = "Digite su código o pase su tarjeta...",
+  placeholder = "Digite",
 }: KioskoEntradaCodigoProps) {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     // El código es numérico; la verificación admite cualquier carácter salvo espacios.

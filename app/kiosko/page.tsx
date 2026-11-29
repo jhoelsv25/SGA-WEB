@@ -541,10 +541,7 @@ function KioskoContent() {
               const usuarios = parseUsuariosPermitidos(equipo.usuariosPermitidos);
               return (
                 <>
-                  <p className="text-muted-foreground text-xs leading-relaxed sm:text-sm">
-                    Estudiantes y personal autorizado: Digite su código en el teclado, use el
-                    teclado físico o pase su tarjeta de identificación por el lector.
-                  </p>
+                  <p className="text-muted-foreground text-sm">Digite su código.</p>
 
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {usuarios.map((u) => (
@@ -604,9 +601,7 @@ function KioskoContent() {
                     ? "PIN o verificación"
                     : "Código o DNI"
               }
-              placeholder={
-                paso === "pin" ? "•".repeat(longitudSegundoDato) : "Digite o pase su tarjeta..."
-              }
+              placeholder={paso === "pin" ? "•".repeat(longitudSegundoDato) : "Digite"}
             />
 
             {/* Teclado numérico táctil ergonómico */}

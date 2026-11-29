@@ -170,7 +170,7 @@ export function JustificacionesSesionPage() {
                       </p>
                       <p className="text-muted-foreground text-xs">
                         {s.justificacion?.solicitadaEn
-                          ? `Solicitada el ${formatDate(s.justificacion.solicitadaEn.slice(0, 10))} · `
+                          ? `Solicitada el ${formatDate(s.justificacion.solicitadaEn)} · `
                           : ""}
                         {s.antiguedadDias} {s.antiguedadDias === 1 ? "día hábil" : "días hábiles"}{" "}
                         sin respuesta

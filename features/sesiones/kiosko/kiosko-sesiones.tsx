@@ -237,8 +237,7 @@ export function KioskoSesiones({ equipo }: KioskoSesionesProps) {
               Firma de sesiones de clase
             </h2>
             <p className="text-muted-foreground text-sm">
-              Ingrese su código y su verificación (o su carné o DNI y PIN). Elija la sesión, escriba
-              el tema y firme el ingreso; al terminar la clase, firme la salida.
+              Digite su código. Elija su clase y firme el ingreso; al terminar, firme la salida.
             </p>
           </div>
         </div>
@@ -287,9 +286,7 @@ export function KioskoSesiones({ equipo }: KioskoSesionesProps) {
                         ? "PIN o verificación"
                         : "Código de docente o DNI"
                   }
-                  placeholder={
-                    paso === "pin" ? "•".repeat(longitudSegundoDato) : "Digite o pase su carné..."
-                  }
+                  placeholder={paso === "pin" ? "•".repeat(longitudSegundoDato) : "Digite"}
                 />
                 <KioskoTeclado
                   key={identificado ? "verificacion" : paso}
