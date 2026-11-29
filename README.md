@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SGA-WEB — Frontend del Sistema de Gestión Académica
 
-## Getting Started
+Aplicación web del **Sistema de Gestión Académica (SGA)**, construida con **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS v4** y **shadcn/ui**.
 
-First, run the development server:
+## Stack principal
+
+- **Framework**: Next.js 16 (salida `standalone` para Docker) + React 19
+- **UI y estilos**: Tailwind CSS v4, shadcn/ui, Radix UI, Hugeicons, Motion, Recharts
+- **Estado servidor y tablas**: TanStack Query v5 + TanStack Table v8 (paginación por cursor)
+- **Formularios y validación**: React Hook Form + Zod v4
+- **Comunicación con API**: Axios (cookies HttpOnly + header `x-anio-academico-id`) y `socket.io-client` para tiempo real
+
+## Requisitos previos
+
+- **Bun 1.3+** (gestor configurado en `packageManager`)
+- Backend `sga-api` en ejecución
+
+## Instalación y configuración local
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+bun install
+cp .env.example .env.local
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Configura en `.env.local` la URL del backend:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```env
+NEXT_PUBLIC_API_URL=http://localhost:3000/api
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Comandos principales
 
-## Learn More
+```bash
+# Servidor de desarrollo (puerto 3001)
+bun run dev
 
-To learn more about Next.js, take a look at the following resources:
+# Build de producción
+bun run build
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# Ejecutar build de producción
+bun run start
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+# Verificación de tipos, linter y formato
+bun run typecheck
+bun run lint
+bun run lint:fix
+bun run format
+```
 
-## Deploy on Vercel
+## Estructura del proyecto
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```text
+sga-web/
+├── app/                   # Rutas Next.js App Router (layouts, páginas y grupos de rutas)
+├── features/              # Módulos de negocio (components, hooks, services, types, schemas)
+├── components/            # Componentes UI reutilizables (shadcn/ui, DataTable, layouts)
+├── providers/             # Contextos globales (QueryClient, tema, sesión, año lectivo)
+├── hooks/                 # Hooks compartidos
+├── lib/                   # Cliente HTTP (Axios), utilidades y helpers
+├── config/                # Configuración de navegación y constantes globales
+└── public/                # Recursos estáticos públicos
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Despliegue en producción
+
+El despliegue con Docker se gestiona desde la raíz del monorepo (`../docker-compose.yml` y `../deploy.sh`):
+
+```bash
+./deploy.sh web   # Reconstruir y desplegar solo el frontend
+./deploy.sh all   # Desplegar todo el stack
+```
