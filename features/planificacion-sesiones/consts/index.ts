@@ -32,6 +32,8 @@ export const ESTADOS_PLANIFICACION = {
 
 export const PLANIFICACION_ENDPOINTS = {
   BASE: "/planificacion-sesiones",
+  IA_ESTADO: "/planificacion-sesiones/ia/estado",
+  ASISTIR_IA: "/planificacion-sesiones/asistir-ia",
   SEMANA: "/planificacion-sesiones/semana",
   HISTORIAL: "/planificacion-sesiones/historial",
   SUPERVISION_HISTORIAL: "/supervision-planificaciones/historial",

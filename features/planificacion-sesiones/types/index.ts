@@ -309,3 +309,45 @@ export type CambioCurricular =
   | { tipo: "estado"; nivel: NivelCurricular; id: string; activo: boolean };
 
 export type NivelCurricular = "competencia" | "capacidad" | "enfoque" | "valor";
+
+// ─── Asistente IA ───
+export type ModoAplicacionIa = "solo_vacios" | "reemplazar";
+
+export interface AsistirIaPayload {
+  horarioId: string;
+  tema: string;
+  competenciaId?: string;
+  indicaciones?: string;
+}
+
+export interface SugerenciaPlanificacionIa {
+  titulo: string;
+  proposito: string;
+  competencias: {
+    competenciaId: string;
+    capacidades: string[];
+    desempenos: { desempenoId?: string; texto: string }[];
+    campoTematico: string;
+  }[];
+  enfoques: EnfoquePlanificado[];
+  competenciasTransversales: TransversalPlanificada[];
+  momentos: { momento: Momento; actividades: string; minutos: number }[];
+  mapaVisual: ConceptoMapa[];
+  criterios: string[];
+  criteriosDescripcion: string[];
+  finalidad: string;
+  evidencia: string;
+  producto: string;
+  instrumentoCodigo?: string;
+  acuerdos: string[];
+  materiales: {
+    recursos: string[];
+    comunidad: string[];
+  };
+}
+
+export interface RespuestaAsistirIa {
+  sugerencia: SugerenciaPlanificacionIa;
+  modelo: string;
+  mensaje: string;
+}

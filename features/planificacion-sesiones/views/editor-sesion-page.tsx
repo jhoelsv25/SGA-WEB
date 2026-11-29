@@ -8,10 +8,11 @@ import { PageState } from "@/components/common/page-state";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { toast } from "@/lib/toast";
 import { descargarDocx, descargarPdf } from "../api";
-import { BarraSesion, HojaSesionEditable } from "../components";
+import { BarraSesion, HojaSesionEditable, ModalAsistenteIa } from "../components";
 import { MENU_PLANIFICACION_SESIONES } from "../consts";
 import {
   useDocumento,
+  useEstadoIaPlanificacion,
   useGuardarPlanificacion,
   useMarcarLista,
   useOpciones,
@@ -20,7 +21,14 @@ import {
   useSemana,
 } from "../hooks";
 import { useMenuPlegado } from "../hooks/use-menu-plegado";
-import type { Bloque, GuardarPlanificacionPayload, Planificacion, Predeterminados } from "../types";
+import type {
+  Bloque,
+  GuardarPlanificacionPayload,
+  ModoAplicacionIa,
+  Planificacion,
+  Predeterminados,
+  SugerenciaPlanificacionIa,
+} from "../types";
 import {
   aPayload,
   estadoSecciones,
@@ -115,7 +123,9 @@ function Formulario({
   const documento = useDocumento(plan?.id);
   const [ultimoGuardado, setUltimoGuardado] = React.useState(() => JSON.stringify(f));
   const [confirmarBorrador, setConfirmarBorrador] = React.useState(false);
+  const [modalIaAbierto, setModalIaAbierto] = React.useState(false);
   const [guardadoEn, setGuardadoEn] = React.useState<Date | null>(null);
+  const { data: estadoIa } = useEstadoIaPlanificacion();
 
   const bloque = plan?.bloque ?? nuevo?.bloque;
   const solo = plan?.estado === "ejecutada";
@@ -221,6 +231,109 @@ function Formulario({
     });
   };
 
+  const tieneContenidoPrevio = Boolean(
+    f.titulo.trim() ||
+    f.proposito?.trim() ||
+    f.evidencia?.trim() ||
+    (f.momentos ?? []).some((m) => m.actividades?.trim()),
+  );
+
+  const aplicarSugerenciaIa = (
+    sugerencia: SugerenciaPlanificacionIa,
+    modo: ModoAplicacionIa,
+    seccionesAdicionales: string[],
+  ) => {
+    setF((actual) => {
+      const vacio = (texto?: string | null) => !texto || !texto.trim();
+      const reemplazar = modo === "reemplazar";
+      const elegirTexto = (previo: string | undefined, nuevo: string) =>
+        reemplazar || vacio(previo) ? nuevo : previo;
+
+      const competenciasActuales = (actual.competencias ?? []).filter((c) => c.competenciaId);
+      const competencias =
+        reemplazar || competenciasActuales.length === 0
+          ? sugerencia.competencias
+          : actual.competencias;
+
+      const enfoques =
+        reemplazar || (actual.enfoques ?? []).length === 0 ? sugerencia.enfoques : actual.enfoques;
+
+      const competenciasTransversales =
+        reemplazar || (actual.competenciasTransversales ?? []).length === 0
+          ? sugerencia.competenciasTransversales
+          : actual.competenciasTransversales;
+
+      const momentos = (["inicio", "desarrollo", "cierre"] as const).map((codigo) => {
+        const previo = actual.momentos?.find((m) => m.momento === codigo);
+        const sugerido = sugerencia.momentos.find((m) => m.momento === codigo);
+        return {
+          momento: codigo,
+          actividades:
+            reemplazar || vacio(previo?.actividades)
+              ? (sugerido?.actividades ?? previo?.actividades)
+              : previo?.actividades,
+          minutos:
+            reemplazar || !previo?.minutos
+              ? (sugerido?.minutos ?? previo?.minutos)
+              : previo?.minutos,
+        };
+      });
+
+      const mapaVisual =
+        reemplazar || (actual.mapaVisual ?? []).length === 0
+          ? sugerencia.mapaVisual
+          : actual.mapaVisual;
+
+      const sinCriterios = (actual.criterios ?? []).filter((c) => c.trim()).length === 0;
+      const criterios = reemplazar || sinCriterios ? sugerencia.criterios : actual.criterios;
+      const criteriosDescripcion =
+        reemplazar || sinCriterios ? sugerencia.criteriosDescripcion : actual.criteriosDescripcion;
+
+      const acuerdos =
+        reemplazar || (actual.acuerdos ?? []).length === 0 ? sugerencia.acuerdos : actual.acuerdos;
+
+      const recursosPrevios = [
+        ...(actual.materiales?.impresos ?? []),
+        ...(actual.materiales?.manipulativos ?? []),
+        ...(actual.materiales?.digitales ?? []),
+        ...(actual.materiales?.recursos ?? []),
+      ].filter((x) => x.trim());
+      const comunidadPrevia = (actual.materiales?.comunidad ?? []).filter((x) => x.trim());
+
+      return {
+        ...actual,
+        titulo: elegirTexto(actual.titulo, sugerencia.titulo) ?? sugerencia.titulo,
+        proposito: elegirTexto(actual.proposito, sugerencia.proposito),
+        competencias,
+        enfoques,
+        competenciasTransversales,
+        momentos,
+        mapaVisual,
+        criterios,
+        criteriosDescripcion,
+        finalidad: elegirTexto(actual.finalidad, sugerencia.finalidad),
+        evidencia: elegirTexto(actual.evidencia, sugerencia.evidencia),
+        producto: elegirTexto(actual.producto, sugerencia.producto),
+        instrumentoCodigo:
+          reemplazar || !actual.instrumentoCodigo
+            ? sugerencia.instrumentoCodigo
+            : actual.instrumentoCodigo,
+        acuerdos,
+        seccionesAdicionales,
+        materiales: {
+          recursos:
+            reemplazar || recursosPrevios.length === 0
+              ? sugerencia.materiales.recursos
+              : recursosPrevios,
+          comunidad:
+            reemplazar || comunidadPrevia.length === 0
+              ? sugerencia.materiales.comunidad
+              : comunidadPrevia,
+        },
+      };
+    });
+  };
+
   return (
     <div className="space-y-3">
       <BarraSesion
@@ -231,6 +344,7 @@ function Formulario({
         guardadoEn={guardadoEn}
         sinPublicar={publicada && hayCambios}
         ocupada={guardar.isPending || autoguardar.isPending || lista.isPending}
+        onAsistirIa={!solo && estadoIa?.habilitada ? () => setModalIaAbierto(true) : undefined}
         onGuardar={
           solo || (publicada && !hayCambios)
             ? undefined
@@ -239,6 +353,20 @@ function Formulario({
         onPublicar={solo || (publicada && !hayCambios) ? undefined : () => void onPublicar()}
         onDescargar={publicada ? (tipo) => void bajar(tipo) : undefined}
       />
+      {bloque && (
+        <ModalAsistenteIa
+          open={modalIaAbierto}
+          onOpenChange={setModalIaAbierto}
+          bloque={bloque}
+          minutosBloque={minutos}
+          otrasSecciones={otrasSecciones}
+          seccionesSeleccionadasIniciales={f.seccionesAdicionales ?? []}
+          temaInicial={f.competencias?.[0]?.campoTematico || f.titulo || undefined}
+          competenciaInicialId={f.competencias?.[0]?.competenciaId || undefined}
+          tieneContenidoPrevio={tieneContenidoPrevio}
+          onAplicar={aplicarSugerenciaIa}
+        />
+      )}
       <ConfirmDialog
         open={confirmarBorrador}
         onOpenChange={setConfirmarBorrador}
