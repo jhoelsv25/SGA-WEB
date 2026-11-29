@@ -38,9 +38,12 @@ export function useChatSocket(cursoSeccionId: string) {
         reconnectionDelay: 1000,
       });
 
+      const recargarHistorial = () =>
+        void queryClient.invalidateQueries({ queryKey: aulaKeys.chat(cursoSeccionId) });
+
       nuevoSocket.on("connect", () => {
-        // Unirse a la sala del curso específico
-        nuevoSocket.emit("unirse_sala", { cursoSeccionId });
+        // Unirse a la sala del curso y recuperar lo enviado mientras no había conexión
+        nuevoSocket.emit("unirse_sala", { cursoSeccionId }, recargarHistorial);
       });
 
       // Escuchar mensajes entrantes en tiempo real
@@ -64,10 +67,13 @@ export function useChatSocket(cursoSeccionId: string) {
       nuevoSocket.on(
         "chat:mensaje_moderado",
         ({ id, vigente }: { id: string; vigente: boolean }) => {
-          queryClient.setQueryData<MensajeChat[]>(aulaKeys.chat(cursoSeccionId), (anteriores) => {
-            if (!anteriores) return [];
-            return anteriores.map((m) => (m.id === id ? { ...m, vigente } : m));
-          });
+          if (vigente) {
+            recargarHistorial();
+            return;
+          }
+          queryClient.setQueryData<MensajeChat[]>(aulaKeys.chat(cursoSeccionId), (anteriores) =>
+            anteriores?.filter((m) => m.id !== id),
+          );
         },
       );
 

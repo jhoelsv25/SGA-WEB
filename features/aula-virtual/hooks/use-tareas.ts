@@ -22,7 +22,7 @@ import {
   iniciarIntento,
   publicarTarea,
 } from "../api";
-import type { CalificarEntregaPayload, CrearTareaPayload } from "../types";
+import type { CalificarEntregaPayload, CrearTareaPayload, Tarea } from "../types";
 import { aulaKeys } from "./query-keys";
 import { useMutacionAula } from "./use-aula-virtual";
 
@@ -104,6 +104,7 @@ export function useIniciarIntento() {
 }
 
 export function useGuardarProgreso() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({
       tareaId,
@@ -112,6 +113,18 @@ export function useGuardarProgreso() {
       tareaId: string;
       respuestas: Record<string, unknown>;
     }) => guardarProgreso(tareaId, respuestas),
+    // Si se corta la conexión, reintenta en cuanto vuelve.
+    retry: 3,
+    // Al reabrir el intento deben verse las respuestas ya guardadas.
+    onSuccess: (_resultado, { tareaId, respuestas }) => {
+      queryClient.setQueriesData<Tarea>(
+        { queryKey: [...aulaKeys.all, "tarea", tareaId] },
+        (tarea) =>
+          tarea?.miEntrega?.estado === "en_progreso"
+            ? { ...tarea, miEntrega: { ...tarea.miEntrega, respuestas } }
+            : tarea,
+      );
+    },
   });
 }
 

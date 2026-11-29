@@ -29,7 +29,9 @@ export function aFormData(
 
 /** Los archivos se sirven desde el API (`/uploads/...`), sin el prefijo `/api`. */
 export function urlDeArchivo(url: string): string {
-  if (url.startsWith("http")) return url;
+  if (/^https?:\/\//i.test(url)) return url;
+  // Cualquier otra cosa que no sea una ruta del servidor no se convierte en dirección.
+  if (!url.startsWith("/") || url.startsWith("//")) return "#";
   return `${API_BASE_URL.replace(/\/api\/?$/, "")}${url}`;
 }
 

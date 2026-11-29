@@ -16,6 +16,7 @@ import { StatusBadge } from "@/components/common/status-badge";
 import { formatDate } from "@/lib/formatters/date";
 import { useEntregasDeTarea } from "../../hooks";
 import { CalificarEntregaModal } from "./calificar-entrega-modal";
+import { ETIQUETA_ESTADO_ENTREGA } from "../../consts";
 import type { Entrega, Tarea } from "../../types";
 
 export function EntregasTareaModal({
@@ -86,7 +87,7 @@ export function EntregasTareaModal({
                                 : "neutral"
                           }
                         >
-                          {ent.estado.toUpperCase()}
+                          {ETIQUETA_ESTADO_ENTREGA[ent.estado] ?? ent.estado}
                         </StatusBadge>
                       </div>
                       <p className="text-muted-foreground text-xs">

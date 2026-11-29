@@ -133,7 +133,7 @@ export function SolicitudesCambioFechaPage() {
         header: () => <div className="text-right">Acciones</div>,
         cell: ({ row }) => {
           const sol = row.original;
-          if (sol.estado !== "solicitada") return null;
+          if (!sol.puedeResolver) return null;
 
           return (
             <div className="flex justify-end gap-1.5">

@@ -21,6 +21,7 @@ import { StatusBadge } from "@/components/common/status-badge";
 import { toast } from "@/lib/toast";
 import { useEntregarTarea, useGuardarProgreso, useIniciarIntento } from "../../hooks";
 import { urlDeArchivo } from "../../api";
+import { ESPERA_AUTOGUARDADO_MS, ETIQUETA_ESTADO_ENTREGA } from "../../consts";
 import type { Tarea } from "../../types";
 
 export interface ResolverTareaFormProps {
@@ -40,7 +41,7 @@ export function ResolverTareaForm({
 }: ResolverTareaFormProps) {
   const entregar = useEntregarTarea();
   const iniciar = useIniciarIntento();
-  const guardarProgreso = useGuardarProgreso();
+  const { mutate: guardarProgreso } = useGuardarProgreso();
 
   const miEntrega = tarea.miEntrega;
   const esEvaluacion = tarea.tipo === "cuestionario" || tarea.tipo === "examen";
@@ -58,11 +59,25 @@ export function ResolverTareaForm({
     return {};
   });
   const [tiempoRestanteSegundos, setTiempoRestanteSegundos] = React.useState<number | null>(null);
-  const [intentoActivoId] = React.useState<string | null>(
-    miEntrega && miEntrega.estado === "en_progreso" ? miEntrega.id : null,
-  );
+  const intentoActivoId = miEntrega?.estado === "en_progreso" ? miEntrega.id : null;
+  const porGuardarRef = React.useRef<Record<string, string | string[]> | null>(null);
+  const tiempoEnviadoRef = React.useRef(false);
 
-  const handleEnviarEvaluacion = async (_tiempoAgotado: boolean = false) => {
+  const responder = (preguntaId: string, valor: string | string[]) => {
+    const nuevas = { ...respuestas, [preguntaId]: valor };
+    porGuardarRef.current = nuevas;
+    setRespuestas(nuevas);
+  };
+
+  const guardarPendiente = React.useCallback(() => {
+    const pendientes = porGuardarRef.current;
+    if (!pendientes) return;
+    porGuardarRef.current = null;
+    guardarProgreso({ tareaId: tarea.id, respuestas: pendientes });
+  }, [guardarProgreso, tarea.id]);
+
+  const handleEnviarEvaluacion = async () => {
+    porGuardarRef.current = null;
     try {
       await entregar.mutateAsync({
         tareaId: tarea.id,
@@ -71,7 +86,8 @@ export function ResolverTareaForm({
       refetchDetalle?.();
       onSuccess?.();
     } catch {
-      // Error manejado en hook
+      // Error manejado en hook: las respuestas vuelven a quedar por guardar
+      porGuardarRef.current = respuestas;
     }
   };
 
@@ -98,9 +114,10 @@ export function ResolverTareaForm({
     const actualizarReloj = () => {
       const restante = Math.max(0, Math.floor((finMs - Date.now()) / 1000));
       setTiempoRestanteSegundos(restante);
-      if (restante <= 0) {
-        // Tiempo agotado: autocompletar entrega (CP-RF016-20)
-        void handleEnviarEvaluacionRef.current(true);
+      if (restante <= 0 && !tiempoEnviadoRef.current) {
+        // Tiempo agotado: se envía una sola vez con lo marcado (CP-RF016-20)
+        tiempoEnviadoRef.current = true;
+        void handleEnviarEvaluacionRef.current();
       }
     };
 
@@ -112,18 +129,13 @@ export function ResolverTareaForm({
     };
   }, [esEvaluacion, tarea.limiteTiempoMinutos, miEntrega?.estado, miEntrega?.iniciadoEn]);
 
-  // Autoguardado de respuestas cada 30 segundos (CP-RF016-21)
+  // Autoguardado poco después de cada cambio y al cerrar la ventana (CP-RF016-21)
   React.useEffect(() => {
-    if (intentoActivoId && Object.keys(respuestas).length > 0) {
-      const timer = setTimeout(() => {
-        guardarProgreso.mutate({
-          tareaId: tarea.id,
-          respuestas: respuestas as Record<string, unknown>,
-        });
-      }, 30000);
-      return () => clearTimeout(timer);
-    }
-  }, [respuestas, intentoActivoId, tarea.id, guardarProgreso]);
+    const timer = setTimeout(guardarPendiente, ESPERA_AUTOGUARDADO_MS);
+    return () => clearTimeout(timer);
+  }, [respuestas, guardarPendiente]);
+
+  React.useEffect(() => guardarPendiente, [guardarPendiente]);
 
   const ahora = new Date().toISOString();
   const pasoFechaLimite = ahora > tarea.fechaLimite;
@@ -183,7 +195,7 @@ export function ResolverTareaForm({
                     : "neutral"
               }
             >
-              {miEntrega.estado.toUpperCase()}
+              {ETIQUETA_ESTADO_ENTREGA[miEntrega.estado] ?? miEntrega.estado}
             </StatusBadge>
           )}
         </div>
@@ -208,7 +220,9 @@ export function ResolverTareaForm({
                 Calificación de la Entrega
               </h4>
               <p className="text-xs text-emerald-700 dark:text-emerald-400">
-                Revisada por el docente
+                {miEntrega.calificadaPorId
+                  ? "Revisada por el docente"
+                  : "Calificada automáticamente"}
               </p>
             </div>
             <div className="text-right">
@@ -265,7 +279,11 @@ export function ResolverTareaForm({
                 <div className="bg-background flex items-center justify-between rounded-lg border p-2.5">
                   <span className="truncate font-medium">{miEntrega.enlaceUrl}</span>
                   <Button asChild variant="outline" size="sm" className="h-7 text-xs">
-                    <Link href={miEntrega.enlaceUrl} target="_blank" rel="noopener noreferrer">
+                    <Link
+                      href={urlDeArchivo(miEntrega.enlaceUrl)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
                       Abrir enlace
                     </Link>
                   </Button>
@@ -561,12 +579,7 @@ export function ResolverTareaForm({
                               type="radio"
                               name={`preg-${pregId}`}
                               checked={respActual === opt.id}
-                              onChange={() =>
-                                setRespuestas((prev) => ({
-                                  ...prev,
-                                  [pregId]: opt.id!,
-                                }))
-                              }
+                              onChange={() => responder(pregId, opt.id!)}
                               className="accent-primary"
                             />
                             <span>{opt.texto}</span>
@@ -596,10 +609,7 @@ export function ResolverTareaForm({
                                   const nuevas = e.target.checked
                                     ? [...marcadas, opt.id!]
                                     : marcadas.filter((id) => id !== opt.id);
-                                  setRespuestas((prev) => ({
-                                    ...prev,
-                                    [pregId]: nuevas,
-                                  }));
+                                  responder(pregId, nuevas);
                                 }}
                                 className="accent-primary"
                               />
@@ -614,12 +624,7 @@ export function ResolverTareaForm({
                       <div className="pt-2">
                         <Textarea
                           value={(respActual as string) || ""}
-                          onChange={(e) =>
-                            setRespuestas((prev) => ({
-                              ...prev,
-                              [pregId]: e.target.value,
-                            }))
-                          }
+                          onChange={(e) => responder(pregId, e.target.value)}
                           placeholder="Escriba su respuesta..."
                           rows={2}
                           className="resize-y text-xs"
@@ -658,7 +663,7 @@ export function ResolverTareaForm({
           <Button
             type="button"
             id="btn-finalizar-intento"
-            onClick={() => void handleEnviarEvaluacion(false)}
+            onClick={() => void handleEnviarEvaluacion()}
             disabled={entregar.isPending}
             className="gap-2 bg-emerald-600 text-white hover:bg-emerald-700"
           >

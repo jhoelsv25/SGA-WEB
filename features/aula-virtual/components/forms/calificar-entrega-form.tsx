@@ -19,6 +19,7 @@ import { StatusBadge } from "@/components/common/status-badge";
 import { toast } from "@/lib/toast";
 import { useCalificarEntrega } from "../../hooks";
 import { urlDeArchivo } from "../../api";
+import { ETIQUETA_ESTADO_ENTREGA } from "../../consts";
 import type { Entrega, Tarea } from "../../types";
 
 export interface CalificarEntregaFormProps {
@@ -119,7 +120,7 @@ export function CalificarEntregaForm({
       <div className="flex items-center gap-2">
         {entrega.esTardia && <StatusBadge tone="warning">Tardía</StatusBadge>}
         <StatusBadge tone={entrega.estado === "calificada" ? "success" : "neutral"}>
-          {entrega.estado.toUpperCase()}
+          {ETIQUETA_ESTADO_ENTREGA[entrega.estado] ?? entrega.estado}
         </StatusBadge>
       </div>
 
@@ -152,7 +153,11 @@ export function CalificarEntregaForm({
               <span className="truncate text-xs font-medium">{entrega.enlaceUrl}</span>
             </div>
             <Button asChild size="sm" variant="outline" className="h-8 gap-1 text-xs">
-              <Link href={entrega.enlaceUrl} target="_blank">
+              <Link
+                href={urlDeArchivo(entrega.enlaceUrl)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 Abrir enlace
               </Link>
             </Button>

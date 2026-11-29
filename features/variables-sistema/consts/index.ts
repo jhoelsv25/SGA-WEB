@@ -1,4 +1,5 @@
 import type { IconSvgElement } from "@hugeicons/react";
+import type { TipoPesoNota } from "../types";
 import {
   ShieldCheckIcon,
   Audit01Icon,
@@ -57,3 +58,13 @@ export const MODULO_CONFIG: Record<string, ModuloInfo> = {
     icon: UserGroupIcon,
   },
 };
+
+/** Los pesos de la nota comparten prefijo y se editan juntos porque deben sumar 100 %. */
+export const PREFIJO_PESO_NOTA = "nota.peso_";
+
+export const PESOS_NOTA: { tipo: TipoPesoNota; etiqueta: string }[] = [
+  { tipo: "examen", etiqueta: "Examen" },
+  { tipo: "cuestionario", etiqueta: "Cuestionario" },
+  { tipo: "trabajo", etiqueta: "Trabajo" },
+  { tipo: "proyecto", etiqueta: "Proyecto" },
+];
