@@ -1,5 +1,10 @@
 import { apiClient } from "@/lib/api-client";
-import type { DatosRegistroMarcacion, ResultadoMarcacion, ResultadoResolucion } from "../types";
+import type {
+  DatosRegistroMarcacion,
+  IdentificacionClave,
+  ResultadoMarcacion,
+  ResultadoResolucion,
+} from "../types";
 import type { EstadoMarcacion } from "../types";
 
 /**
@@ -34,6 +39,19 @@ const ESTADO_POR_RESULTADO: Record<
   salida_anticipada: "salida_anticipada",
   fuera_de_turno: "fuera_de_horario",
 };
+
+/** Muestra de quién es un código de marcado (solo en un kiosko autorizado). */
+export async function identificarCodigo(
+  codigo: string,
+  tokenEquipo: string,
+): Promise<IdentificacionClave> {
+  const respuesta = await apiClient.post<IdentificacionClave>(
+    "/marcaciones/kiosko/identificar",
+    { codigo: codigo.trim() },
+    { headers: { "x-kiosk-token": tokenEquipo } },
+  );
+  return respuesta.data;
+}
 
 /**
  * Contrato tipado del servicio de marcación para el terminal Kiosko.

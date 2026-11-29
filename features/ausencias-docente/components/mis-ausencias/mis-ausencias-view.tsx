@@ -1,8 +1,8 @@
 "use client";
 
+import { AccesoNoPermitido } from "@/components/common/acceso-no-permitido";
 import * as React from "react";
-import { CheckmarkCircle02Icon, Clock01Icon, LockIcon } from "@hugeicons/core-free-icons";
-import { EmptyState } from "@/components/common/empty-state";
+import { CheckmarkCircle02Icon, Clock01Icon } from "@hugeicons/core-free-icons";
 import { PageHeader } from "@/components/common/page-header";
 import { PageState } from "@/components/common/page-state";
 import { useMisAusencias, usePuedeVerMisAusencias } from "../../hooks";
@@ -57,11 +57,7 @@ export function MisAusenciasView() {
           icon={Clock01Icon}
           breadcrumbs={[{ label: "Inicio", href: "/admin/dashboard" }, { label: "Mis ausencias" }]}
         />
-        <EmptyState
-          title="Acceso no permitido"
-          description="Su rol no tiene acceso a esta opción. Esta sección está reservada para docentes con sesiones asignadas."
-          icon={LockIcon}
-        />
+        <AccesoNoPermitido detalle="Esta sección está reservada para docentes con sesiones asignadas." />
       </div>
     );
   }

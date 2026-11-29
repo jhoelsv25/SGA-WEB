@@ -169,7 +169,7 @@ export function EstudianteDetalleView({ estudianteId }: EstudianteDetalleViewPro
       nombreCompleto: p.nombreCompleto,
       codigoSiagie: estudiante.codigo,
       codigoCredencial: nuevaCred.codigo,
-      pin: nuevaCred.pin || "----",
+      pin: nuevaCred.pin ?? "Sin cambios",
     });
     setCredentialsModalOpen(true);
     void refetch();

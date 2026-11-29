@@ -62,13 +62,14 @@ export async function obtenerDetalleConsolidado(
 
 export async function obtenerMiSeguimiento(
   periodoId: string,
-): Promise<DetalleDocenteConsolidadoResponse> {
+): Promise<DetalleDocenteConsolidadoResponse | null> {
   try {
-    const { data } = await apiClient.get<DetalleDocenteConsolidadoResponse>(
+    const { data } = await apiClient.get<DetalleDocenteConsolidadoResponse | "">(
       CONSOLIDADO_DOCENTE_ENDPOINTS.MI_SEGUIMIENTO,
       { params: { periodoId } },
     );
-    return data;
+    // Sin consolidado generado el servidor responde vacío.
+    return data || null;
   } catch (error) {
     handleApiError(error, "Error al obtener el seguimiento de sus horas.");
   }

@@ -49,10 +49,7 @@ export const guardarPlanificacion = (payload: GuardarPlanificacionPayload) =>
   );
 
 export const marcarLista = (id: string) =>
-  pedir(
-    apiClient.post<RespuestaPlanificacion>(E.LISTA(id)),
-    "No se pudo marcar la planificación como lista.",
-  );
+  pedir(apiClient.post<RespuestaPlanificacion>(E.LISTA(id)), "No se pudo publicar la sesión.");
 
 export const copiarPlanificacion = (id: string, destinos: { horarioId: string; fecha: string }[]) =>
   pedir(
@@ -132,6 +129,13 @@ export const getPanelSupervision = (fecha?: string) =>
   pedir(
     apiClient.get<PanelSupervision>(E.SUPERVISION, { params: { fecha } }),
     "Error al cargar las planificaciones del día.",
+  );
+
+/** El documento visto por quien supervisa: la ruta del docente solo la abre su autor. */
+export const getDocumentoSupervision = (id: string) =>
+  pedir(
+    apiClient.get<DocumentoSesion>(E.SUPERVISION_DOCUMENTO(id)),
+    "Error al cargar el documento de la sesión.",
   );
 
 export const getPlanificacionSupervision = (id: string) =>

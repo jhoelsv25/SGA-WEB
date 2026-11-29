@@ -1,5 +1,6 @@
 "use client";
 
+import { parseFechaApi } from "@/lib/formatters/date";
 import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -82,7 +83,7 @@ export function HistorialCriticoModal({ persona, open, onOpenChange }: Historial
                   <div className="flex flex-col justify-between gap-1.5 border-b pb-2.5 sm:flex-row sm:items-center">
                     <div className="text-foreground flex items-center gap-2 text-xs font-semibold">
                       <HugeiconsIcon icon={Clock01Icon} className="text-primary h-3.5 w-3.5" />
-                      <span>{new Date(item.fechaHora).toLocaleString("es-PE")}</span>
+                      <span>{parseFechaApi(item.fechaHora)?.toLocaleString("es-PE")}</span>
                       {item.direccionIp && (
                         <span className="text-muted-foreground font-mono text-[11px] font-normal">
                           (IP: {item.direccionIp})

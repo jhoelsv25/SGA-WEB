@@ -20,7 +20,8 @@ import {
   PROPOSITO_EQUIPO_OPTIONS,
   USUARIOS_PERMITIDOS_OPTIONS,
 } from "../../consts";
-import { parseUsuariosPermitidos } from "../../utils";
+import { parseUsuariosPermitidos, siguienteNombreKiosko } from "../../utils";
+import { useEquiposQuery } from "../../hooks";
 import { equipoSchema, type EquipoFormValues } from "../../schemas";
 import type { Equipo, UsuarioPermitido } from "../../types";
 
@@ -48,7 +49,7 @@ export function EquipoForm({
     handleSubmit,
     control,
     setValue,
-    formState: { errors },
+    formState: { errors, dirtyFields },
   } = useForm<EquipoFormValues>({
     resolver: zodResolver(equipoSchema),
     defaultValues: {
@@ -61,6 +62,14 @@ export function EquipoForm({
       activo: initialEquipo?.activo ?? true,
     },
   });
+
+  // Al registrar se propone el nombre correlativo; se puede cambiar
+  const { data: equipos } = useEquiposQuery();
+  const nombreEditado = Boolean(dirtyFields.nombre);
+  React.useEffect(() => {
+    if (isEditing || nombreEditado || !equipos) return;
+    setValue("nombre", siguienteNombreKiosko(equipos));
+  }, [isEditing, nombreEditado, equipos, setValue]);
 
   const watchProposito = useWatch({ control, name: "proposito" });
   const watchUsuarios = useWatch({ control, name: "usuariosPermitidos" }) || [];
@@ -100,7 +109,7 @@ export function EquipoForm({
             </Label>
             <Input
               id="nombre"
-              placeholder="Ej. Kiosko Puerta Principal"
+              placeholder="Ej. Kiosko 1"
               {...register("nombre")}
               disabled={isSubmitting}
             />

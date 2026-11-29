@@ -13,20 +13,25 @@ import {
 import { DataTable } from "@/components/common/data-table";
 import { PageHeader } from "@/components/common/page-header";
 import { PageState } from "@/components/common/page-state";
+import { SelectOption } from "@/components/common/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { usePuedeGestionarAusencias } from "@/features/ausencias-docente/hooks";
 import { RegistrarAusenciaModal } from "@/features/ausencias-docente/components/registro";
 import { ModalHorasReales } from "@/features/planificacion-sesiones";
-import { ModalReemplazo } from "./components";
+import { ModalContingencia, ModalReemplazo, useContingenciaDisponible } from "./components";
 import { getSesionesHoyColumns } from "./views";
 import { usePanelSesionesHoy, usePuedeGestionarSesiones } from "./hooks";
 import type { Sesion, SesionPanel } from "./types";
+
+const TODAS = "todas";
 
 export function SesionesHoyPage() {
   const { data, isLoading, isError, error, refetch, isFetching } = usePanelSesionesHoy();
   const puedeGestionar = usePuedeGestionarSesiones();
   const puedeGestionarAusencias = usePuedeGestionarAusencias();
+  const puedeFirmarContingencia = useContingenciaDisponible();
+  const [aFirmar, setAFirmar] = React.useState<Sesion | null>(null);
   const [aReemplazar, setAReemplazar] = React.useState<Sesion | null>(null);
   const [aRegistrarAusencia, setARegistrarAusencia] = React.useState<Sesion | null>(null);
   const [aHorasReales, setAHorasReales] = React.useState<Sesion | null>(null);
@@ -36,6 +41,9 @@ export function SesionesHoyPage() {
   const [filtroEstado, setFiltroEstado] = React.useState<
     "todas" | "alertas" | "firmadas" | "pendientes"
   >("todas");
+
+  const [filtroSeccion, setFiltroSeccion] = React.useState(TODAS);
+  const [filtroDocente, setFiltroDocente] = React.useState(TODAS);
 
   const handleReemplazo = React.useCallback((sesion: SesionPanel) => {
     setAReemplazar(sesion);
@@ -53,8 +61,16 @@ export function SesionesHoyPage() {
         onReemplazo: handleReemplazo,
         onRegistrarAusencia: handleRegistrarAusencia,
         onHorasReales: setAHorasReales,
+        puedeFirmarContingencia,
+        onContingencia: setAFirmar,
       }),
-    [puedeGestionar, puedeGestionarAusencias, handleReemplazo, handleRegistrarAusencia],
+    [
+      puedeGestionar,
+      puedeGestionarAusencias,
+      puedeFirmarContingencia,
+      handleReemplazo,
+      handleRegistrarAusencia,
+    ],
   );
 
   // Cálculos de métricas ejecutivas
@@ -70,6 +86,24 @@ export function SesionesHoyPage() {
 
     return { total, alertas, alertasSesiones, firmadas, pendientes };
   }, [data]);
+
+  const opciones = React.useMemo(() => {
+    const unicas = (valores: string[]) =>
+      [...new Set(valores)]
+        .sort((a, b) => a.localeCompare(b, "es", { numeric: true }))
+        .map((v) => ({ value: v, label: v }));
+    const sesiones = data?.sesiones ?? [];
+    return {
+      secciones: unicas(sesiones.map((s) => s.seccionNombre)),
+      docentes: unicas(sesiones.map((s) => s.docenteNombre)),
+    };
+  }, [data?.sesiones]);
+
+  const hayFiltros =
+    Boolean(busqueda) ||
+    filtroEstado !== "todas" ||
+    filtroSeccion !== TODAS ||
+    filtroDocente !== TODAS;
 
   // Filtrado reactivo de sesiones
   const sesionesFiltradas = React.useMemo(() => {
@@ -90,9 +124,14 @@ export function SesionesHoyPage() {
         matchEstado = s.estado === "pendiente" && !s.alerta;
       }
 
-      return matchBusqueda && matchEstado;
+      return (
+        matchBusqueda &&
+        matchEstado &&
+        (filtroSeccion === TODAS || s.seccionNombre === filtroSeccion) &&
+        (filtroDocente === TODAS || s.docenteNombre === filtroDocente)
+      );
     });
-  }, [data?.sesiones, busqueda, filtroEstado]);
+  }, [data?.sesiones, busqueda, filtroEstado, filtroSeccion, filtroDocente]);
 
   return (
     <div className="animate-in fade-in-50 flex flex-col gap-6 duration-300">
@@ -287,26 +326,46 @@ export function SesionesHoyPage() {
               </div>
             </div>
 
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <SelectOption
+                className="sm:w-56"
+                options={[{ value: TODAS, label: "Todas las secciones" }, ...opciones.secciones]}
+                value={filtroSeccion}
+                onSelect={setFiltroSeccion}
+              />
+              <SelectOption
+                className="sm:w-80"
+                options={[{ value: TODAS, label: "Todos los docentes" }, ...opciones.docentes]}
+                value={filtroDocente}
+                onSelect={setFiltroDocente}
+              />
+            </div>
+
             {/* Tabla de Sesiones */}
             <DataTable
+              // Al cambiar un filtro se vuelve a la primera página
+              key={[busqueda, filtroEstado, filtroSeccion, filtroDocente].join("|")}
               columns={columns}
               data={sesionesFiltradas}
-              pagination={false}
+              conservarPagina
               caption="Supervisión en vivo de sesiones de clase del día"
               emptyState={{
-                title:
-                  busqueda || filtroEstado !== "todas"
-                    ? "No se encontraron sesiones"
-                    : "No hay sesiones programadas hoy",
-                description:
-                  busqueda || filtroEstado !== "todas"
-                    ? "Prueba cambiando el término de búsqueda o el filtro seleccionado."
-                    : "Puede ser un día sin clases, vacaciones o aún no hay horarios con docente.",
+                title: hayFiltros
+                  ? "No se encontraron sesiones"
+                  : "No hay sesiones programadas hoy",
+                description: hayFiltros
+                  ? "Prueba cambiando el término de búsqueda o el filtro seleccionado."
+                  : "Puede ser un día sin clases, vacaciones o aún no hay horarios con docente.",
               }}
             />
           </div>
         )}
       </PageState>
+
+      <ModalContingencia
+        sesion={aFirmar}
+        onOpenChange={(abierto) => !abierto && setAFirmar(null)}
+      />
 
       <ModalReemplazo
         sesion={aReemplazar}

@@ -4,6 +4,8 @@ import type {
   CredencialesKiosko,
   DetalleSolicitudJustificacion,
   FiltrosBandejaJustificaciones,
+  FiltrosHistorialJustificaciones,
+  ResolucionJustificacion,
   MensajeSesion,
   MiJornadaHoy,
   MisSesiones,
@@ -175,14 +177,38 @@ export async function corregirTema(id: string, tema: string): Promise<Sesion> {
   }
 }
 
+export async function getHistorialJustificaciones(
+  filtros: FiltrosHistorialJustificaciones = {},
+): Promise<ResolucionJustificacion[]> {
+  try {
+    const { data } = await apiClient.get<ResolucionJustificacion[]>(
+      SESIONES_ENDPOINTS.HISTORIAL_JUSTIFICACIONES,
+      { params: filtros },
+    );
+    return data;
+  } catch (error) {
+    handleApiError(error, "Error al cargar el historial de justificaciones.");
+  }
+}
+
 export async function solicitarJustificacion(
   id: string,
   payload: SolicitudJustificacionPayload,
 ): Promise<MensajeSesion> {
+  const { archivo, ...campos } = payload;
+  let cuerpo: FormData | typeof campos = campos;
+  if (archivo) {
+    const formulario = new FormData();
+    Object.entries(campos).forEach(([clave, valor]) => {
+      if (valor) formulario.append(clave, valor);
+    });
+    formulario.append("archivo", archivo);
+    cuerpo = formulario;
+  }
   try {
     const { data } = await apiClient.post<MensajeSesion>(
       SESIONES_ENDPOINTS.SOLICITAR_JUSTIFICACION(id),
-      payload,
+      cuerpo,
     );
     return data;
   } catch (error) {

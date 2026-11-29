@@ -13,7 +13,6 @@ interface GetDocenteColumnsOptions {
   onPrintCarne?: (docente: Docente) => void;
   onReemitirCredencial?: (docente: Docente) => void;
   onVerHistorial?: (docente: Docente) => void;
-  onCambiarPin?: (docente: Docente) => void;
   onCodigoBiometrico?: (docente: Docente) => void;
 }
 
@@ -23,7 +22,6 @@ export function getDocenteColumns({
   onPrintCarne,
   onReemitirCredencial,
   onVerHistorial,
-  onCambiarPin,
   onCodigoBiometrico,
 }: GetDocenteColumnsOptions): ColumnDef<Docente>[] {
   return [
@@ -167,7 +165,6 @@ export function getDocenteColumns({
           onPrintCarne={onPrintCarne}
           onReemitirCredencial={onReemitirCredencial}
           onVerHistorial={onVerHistorial}
-          onCambiarPin={onCambiarPin}
           onCodigoBiometrico={onCodigoBiometrico}
         />
       ),

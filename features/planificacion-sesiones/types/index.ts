@@ -102,6 +102,8 @@ export interface Planificacion {
   proposito: string | null;
   evidencia: string | null;
   criterios: string[];
+  criteriosDescripcion: string[];
+  finalidad: string | null;
   instrumentoCodigo: string | null;
   competenciasTransversales: TransversalPlanificada[];
   enfoques: EnfoquePlanificado[];
@@ -176,6 +178,8 @@ export interface GuardarPlanificacionPayload {
   proposito?: string;
   evidencia?: string;
   criterios?: string[];
+  criteriosDescripcion?: string[];
+  finalidad?: string;
   instrumentoCodigo?: string;
   competencias?: {
     competenciaId: string;
@@ -217,6 +221,8 @@ export interface DocumentoSesion {
   momentos: MomentoPlanificado[];
   mapaVisual: ConceptoMapa[];
   criterios: string[];
+  criteriosDescripcion: string[];
+  finalidad: string | null;
   evidencia: string | null;
   producto: string | null;
   instrumento: string | null;

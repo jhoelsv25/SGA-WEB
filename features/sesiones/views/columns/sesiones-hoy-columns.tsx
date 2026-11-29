@@ -3,11 +3,15 @@
 import * as React from "react";
 import Link from "next/link";
 import type { ColumnDef } from "@tanstack/react-table";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { UserRemove01Icon } from "@hugeicons/core-free-icons";
+import {
+  Clock01Icon,
+  SignatureIcon,
+  UserRemove01Icon,
+  UserSwitchIcon,
+} from "@hugeicons/core-free-icons";
 import { DataTableColumnHeader } from "@/components/common/data-table/data-table-column-header";
 import { StatusBadge } from "@/components/common/status-badge";
-import { Button } from "@/components/ui/button";
+import { TableRowActions, type RowActionCustomItem } from "@/components/common/row-actions";
 import { EstadoSesionBadge, HorasFirmadas } from "../../components/estado-sesion";
 import type { SesionPanel } from "../../types";
 
@@ -17,6 +21,8 @@ export interface SesionesHoyColumnsOptions {
   onReemplazo: (sesion: SesionPanel) => void;
   onRegistrarAusencia: (sesion: SesionPanel) => void;
   onHorasReales: (sesion: SesionPanel) => void;
+  puedeFirmarContingencia: boolean;
+  onContingencia: (sesion: SesionPanel) => void;
 }
 
 export function getSesionesHoyColumns({
@@ -25,6 +31,8 @@ export function getSesionesHoyColumns({
   onReemplazo,
   onRegistrarAusencia,
   onHorasReales,
+  puedeFirmarContingencia,
+  onContingencia,
 }: SesionesHoyColumnsOptions): ColumnDef<SesionPanel>[] {
   return [
     {
@@ -134,51 +142,47 @@ export function getSesionesHoyColumns({
     },
     {
       id: "acciones",
-      header: "",
+      header: () => <span className="sr-only">Acciones</span>,
       cell: ({ row }) => {
         const s = row.original;
-        const habilitarReemplazo = puedeGestionar && !s.horaIngreso;
-        const habilitarAusencia = puedeGestionarAusencias && s.horaIngreso === null;
-
-        if (!habilitarReemplazo && !habilitarAusencia && !puedeGestionar) return null;
+        const sinIngreso = !s.horaIngreso;
+        const items: RowActionCustomItem[] = [
+          ...(puedeFirmarContingencia && ["pendiente", "en_curso"].includes(s.estado)
+            ? [
+                {
+                  label: sinIngreso ? "Firmar ingreso" : "Firmar salida",
+                  icon: SignatureIcon,
+                  onClick: () => onContingencia(s),
+                },
+              ]
+            : []),
+          // RF-012: se registra con la firma hecha o en el horario de clase; la API valida el tramo
+          ...(puedeGestionarAusencias
+            ? [
+                {
+                  label: "Registrar ausencia",
+                  icon: UserRemove01Icon,
+                  variant: "destructive" as const,
+                  onClick: () => onRegistrarAusencia(s),
+                },
+              ]
+            : []),
+          ...(puedeGestionar
+            ? [{ label: "Horas en aula", icon: Clock01Icon, onClick: () => onHorasReales(s) }]
+            : []),
+          ...(puedeGestionar && sinIngreso
+            ? [{ label: "Reemplazo", icon: UserSwitchIcon, onClick: () => onReemplazo(s) }]
+            : []),
+        ];
+        if (items.length === 0) return null;
 
         return (
-          <div className="flex flex-wrap items-center justify-end gap-1.5">
-            {habilitarAusencia && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="border-destructive/30 text-destructive hover:bg-destructive/10 min-h-9 gap-1.5"
-                onClick={() => onRegistrarAusencia(s)}
-                aria-label={`Registrar ausencia docente en sesión de ${s.seccionNombre}`}
-              >
-                <HugeiconsIcon icon={UserRemove01Icon} className="size-3.5" aria-hidden="true" />
-                <span>Registrar ausencia</span>
-              </Button>
-            )}
-            {puedeGestionar && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="min-h-9"
-                onClick={() => onHorasReales(s)}
-              >
-                Horas en aula
-              </Button>
-            )}
-            {habilitarReemplazo && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="min-h-9"
-                onClick={() => onReemplazo(s)}
-              >
-                Reemplazo
-              </Button>
-            )}
+          <div className="flex justify-end">
+            <TableRowActions
+              header={{ title: s.seccionNombre, subtitle: s.cursoNombre }}
+              items={items}
+              triggerAriaLabel={`Acciones de ${s.cursoNombre}, ${s.seccionNombre}, ${s.horaInicio}`}
+            />
           </div>
         );
       },

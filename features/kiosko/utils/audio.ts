@@ -1,3 +1,4 @@
+import { ApiClientError } from "@/lib/api-client";
 import { nombreParaVoz } from "./formato";
 import type { EstadoMarcacion, ResultadoMarcacion } from "../types";
 
@@ -200,6 +201,20 @@ export function locutarConNombre(
   locutar(nombre ? `${nombre}. ${frase}` : frase, sonidoHabilitado);
 }
 
+/** Lo que se dice cuando la persona intenta marcar algo que ya está registrado en el turno. */
+export const FRASE_YA_MARCADO = "Ya marcó en este turno.";
+
+/**
+ * Dice en voz alta los rechazos que la persona debe oír: clave bloqueada, con el tiempo que falta
+ * (423), y marca o firma ya registrada (409).
+ */
+export function locutarRechazo(error: unknown, sonidoHabilitado = true, nombre = ""): void {
+  if (!(error instanceof ApiClientError)) return;
+  if (error.statusCode !== 423 && error.statusCode !== 409) return;
+  const frase = error.statusCode === 409 ? `${FRASE_YA_MARCADO} ${error.message}` : error.message;
+  locutarConNombre(nombre, frase, sonidoHabilitado);
+}
+
 const FRASE_POR_ESTADO: Partial<Record<EstadoMarcacion, string>> = {
   tardanza: ", con tardanza",
   salida_anticipada: ", antes de la hora",
@@ -208,7 +223,7 @@ const FRASE_POR_ESTADO: Partial<Record<EstadoMarcacion, string>> = {
 
 /** Lo que dice el kiosko de asistencia después del nombre. */
 export function fraseDeVoz(resultado: Pick<ResultadoMarcacion, "tipo" | "estado">): string {
-  if (resultado.estado === "ya_marco") return "No se registró una nueva marca.";
+  if (resultado.estado === "ya_marco") return FRASE_YA_MARCADO;
   const base = resultado.tipo === "salida" ? "Salida registrada" : "Entrada registrada";
   return `${base}${FRASE_POR_ESTADO[resultado.estado] ?? ""}.`;
 }

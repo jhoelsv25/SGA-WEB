@@ -10,6 +10,7 @@ import {
   asignarReemplazo,
   corregirTema,
   getDetalleJustificacion,
+  getHistorialJustificaciones,
   firmarIngresoWeb,
   firmarSalidaWeb,
   getJustificacionesSolicitadas,
@@ -24,6 +25,7 @@ import {
 import { INTERVALO_PANEL_SESIONES_MS, MENU_JUSTIFICACIONES_SESION } from "../consts";
 import type {
   FiltrosBandejaJustificaciones,
+  FiltrosHistorialJustificaciones,
   MensajeSesion,
   SolicitudJustificacionPayload,
 } from "../types";
@@ -36,6 +38,8 @@ export const sesionesKeys = {
     [...sesionesKeys.all, anioId ?? "vigente", "justificaciones", filtros ?? {}] as const,
   detalleJustificacion: (anioId: string | undefined, id: string) =>
     [...sesionesKeys.all, anioId ?? "vigente", "justificacion", id] as const,
+  historial: (anioId: string | undefined, filtros: FiltrosHistorialJustificaciones) =>
+    [...sesionesKeys.all, anioId ?? "vigente", "historial-justificaciones", filtros] as const,
   motivos: () => [...sesionesKeys.all, "motivos-justificacion"] as const,
   mias: (anioId: string | undefined, desde: string, hasta: string) =>
     [...sesionesKeys.all, anioId ?? "vigente", "mis-sesiones", desde, hasta] as const,
@@ -66,6 +70,14 @@ export function useJustificacionesSolicitadas(filtros: FiltrosBandejaJustificaci
 }
 
 /** Detalle de una solicitud con el contador de permisos personales del año. */
+export function useHistorialJustificaciones(filtros: FiltrosHistorialJustificaciones) {
+  const { anio } = useAnioLectivo();
+  return useQuery({
+    queryKey: sesionesKeys.historial(anio?.id, filtros),
+    queryFn: () => getHistorialJustificaciones(filtros),
+  });
+}
+
 export function useDetalleJustificacion(id?: string) {
   const { anio } = useAnioLectivo();
   return useQuery({

@@ -13,16 +13,23 @@ import {
   LONGITUD_PIN_DEFECTO,
   TIEMPO_AUTO_CIERRE_AVISO_MS,
   TIEMPO_AUTO_LIMPIEZA_ERROR_MS,
+  esCodigoDeMarcado,
+  identificarCodigo,
   kioskoAudio,
+  locutar,
   locutarConNombre,
+  locutarRechazo,
+  FRASE_YA_MARCADO,
+  nombreCompletoParaVoz,
   useConexionRed,
   useInactividad,
   useRelojDigital,
   type AvisoKiosko,
+  type IdentificacionClave,
 } from "@/features/kiosko";
 import type { ValidarEquipoResponse } from "@/features/equipos/types";
 import { firmarIngreso, firmarSalida, sesionesEnKiosko } from "../api";
-import type { CredencialesKiosko, SesionesKiosko } from "../types";
+import type { CredencialesKiosko, Sesion, SesionesKiosko } from "../types";
 import { ListaSesionesKiosko } from "./lista-sesiones-kiosko";
 
 const SIN_CONEXION = "Sin conexión. No se registró la firma; intente nuevamente.";
@@ -31,6 +38,10 @@ interface KioskoSesionesProps {
   token: string;
   equipo: NonNullable<ValidarEquipoResponse["equipo"]>;
 }
+
+/** La clase ya tiene ingreso y salida: no queda nada que firmar. */
+const yaFirmada = (sesion: Sesion | undefined) =>
+  sesion?.estado === "cumplida" || sesion?.estado === "parcial";
 
 function mensajeDeError(error: unknown, enLinea: boolean): string {
   if (!enLinea) return SIN_CONEXION;
@@ -48,6 +59,9 @@ export function KioskoSesiones({ token, equipo }: KioskoSesionesProps) {
   const [elegidaId, setElegidaId] = React.useState<string | null>(null);
   const [tema, setTema] = React.useState("");
   const [procesando, setProcesando] = React.useState(false);
+  // RF-010 V9: presente cuando se ingresó un código de marcado
+  const [identificado, setIdentificado] = React.useState<IdentificacionClave | null>(null);
+  const longitudSegundoDato = identificado?.longitudVerificacion ?? LONGITUD_PIN_DEFECTO;
   const [aviso, setAviso] = React.useState<AvisoKiosko | null>(null);
   const credenciales = React.useRef<CredencialesKiosko | null>(null);
   const inputRef = React.useRef<HTMLInputElement | null>(null);
@@ -69,6 +83,7 @@ export function KioskoSesiones({ token, equipo }: KioskoSesionesProps) {
     setPaso("codigo");
     setCodigo("");
     setPin("");
+    setIdentificado(null);
     setDatos(null);
     setElegidaId(null);
     setTema("");
@@ -84,25 +99,55 @@ export function KioskoSesiones({ token, equipo }: KioskoSesionesProps) {
   const avisarError = React.useCallback(
     (error: unknown) => {
       kioskoAudio.reproducirError(sonido);
+      locutarRechazo(error, sonido, datos?.docenteNombre);
       mostrarAviso(
         { tipo: "error", titulo: "No se registró", mensaje: mensajeDeError(error, estaEnLinea) },
         TIEMPO_AUTO_LIMPIEZA_ERROR_MS,
       );
     },
-    [estaEnLinea, mostrarAviso, sonido],
+    [datos?.docenteNombre, estaEnLinea, mostrarAviso, sonido],
   );
 
   useInactividad({ activo: paso !== "codigo" || Boolean(codigo), onInactividad: reiniciar });
+
+  /** Con código de marcado el nombre ya se dijo: después solo se confirma. */
+  const decir = (nombre: string, frase: string) =>
+    identificado ? locutar(frase, sonido) : locutarConNombre(nombre, frase, sonido);
+
+  /** Del código se pasa al segundo dato; un código de marcado muestra antes de quién es. */
+  const continuar = async (codigoIngresado: string) => {
+    if (!esCodigoDeMarcado(codigoIngresado)) {
+      setPaso("pin");
+      return;
+    }
+    setProcesando(true);
+    try {
+      const quien = await identificarCodigo(codigoIngresado, token);
+      setIdentificado(quien);
+      setPaso("pin");
+      locutar(nombreCompletoParaVoz(quien.nombreCompleto), sonido);
+    } catch (error) {
+      avisarError(error);
+      reiniciar();
+    } finally {
+      setProcesando(false);
+      enfocar();
+    }
+  };
 
   const identificar = async (pinCompleto: string) => {
     const cred = { codigo: codigo.trim(), pin: pinCompleto };
     setProcesando(true);
     try {
       const respuesta = await sesionesEnKiosko(token, cred);
-      locutarConNombre(
+      const destacada = respuesta.sesiones.find((s) => s.id === respuesta.destacadaId);
+      decir(
         respuesta.docenteNombre,
-        respuesta.sesiones.length === 0 ? (respuesta.mensaje ?? "") : "Elija su clase.",
-        sonido,
+        respuesta.sesiones.length === 0
+          ? (respuesta.mensaje ?? "")
+          : yaFirmada(destacada)
+            ? FRASE_YA_MARCADO
+            : "Elija su clase.",
       );
       if (respuesta.sesiones.length === 0) {
         mostrarAviso(
@@ -134,10 +179,9 @@ export function KioskoSesiones({ token, equipo }: KioskoSesionesProps) {
           ? await firmarIngreso(token, elegidaId, { ...cred, tema })
           : await firmarSalida(token, elegidaId, cred);
       kioskoAudio.reproducirExito(sonido);
-      locutarConNombre(
+      decir(
         datos?.docenteNombre ?? "",
-        tipo === "ingreso" ? "Ingreso firmado." : "Salida firmada.",
-        sonido,
+        tipo === "ingreso" ? "Sesión marcada. Ingreso firmado." : "Sesión marcada. Salida firmada.",
       );
       mostrarAviso(
         {
@@ -160,17 +204,17 @@ export function KioskoSesiones({ token, equipo }: KioskoSesionesProps) {
     if (paso === "codigo") {
       const recortado = valor.slice(0, LONGITUD_CODIGO_MAXIMA);
       setCodigo(recortado);
-      if (recortado.length === LONGITUD_CODIGO_DEFECTO) setPaso("pin");
+      if (recortado.length === LONGITUD_CODIGO_DEFECTO) void continuar(recortado);
     } else if (paso === "pin") {
-      const recortado = valor.slice(0, LONGITUD_PIN_DEFECTO);
+      const recortado = valor.slice(0, longitudSegundoDato);
       setPin(recortado);
-      if (recortado.length === LONGITUD_PIN_DEFECTO) void identificar(recortado);
+      if (recortado.length === longitudSegundoDato) void identificar(recortado);
     }
   };
 
   const enviarEntrada = () => {
-    if (paso === "codigo" && codigo.length >= 3) setPaso("pin");
-    else if (paso === "pin" && pin.length === LONGITUD_PIN_DEFECTO) void identificar(pin);
+    if (paso === "codigo" && codigo.length >= 3) void continuar(codigo);
+    else if (paso === "pin" && pin.length >= 1) void identificar(pin);
     enfocar();
   };
 
@@ -194,8 +238,8 @@ export function KioskoSesiones({ token, equipo }: KioskoSesionesProps) {
               Firma de sesiones de clase
             </h2>
             <p className="text-muted-foreground text-sm">
-              Ingrese su código o DNI y su PIN. Elija la sesión, escriba el tema y firme el ingreso;
-              al terminar la clase, firme la salida.
+              Ingrese su código y su verificación (o su carné o DNI y PIN). Elija la sesión, escriba
+              el tema y firme el ingreso; al terminar la clase, firme la salida.
             </p>
           </div>
         </div>
@@ -207,7 +251,12 @@ export function KioskoSesiones({ token, equipo }: KioskoSesionesProps) {
                 docenteNombre={datos.docenteNombre}
                 sesiones={datos.sesiones}
                 elegidaId={elegidaId}
-                onElegir={setElegidaId}
+                onElegir={(id) => {
+                  setElegidaId(id);
+                  if (yaFirmada(datos.sesiones.find((s) => s.id === id))) {
+                    locutarConNombre(datos.docenteNombre, FRASE_YA_MARCADO, sonido);
+                  }
+                }}
                 tema={tema}
                 onTema={setTema}
                 procesando={procesando}
@@ -217,6 +266,14 @@ export function KioskoSesiones({ token, equipo }: KioskoSesionesProps) {
               />
             ) : (
               <>
+                {paso === "pin" && identificado && (
+                  <div className="border-primary/20 bg-primary/10 text-primary rounded-2xl border px-4 py-2 text-center">
+                    <p className="text-base font-black">{identificado.nombreCompleto}</p>
+                    <p className="text-muted-foreground text-sm font-semibold">
+                      {identificado.funcion}
+                    </p>
+                  </div>
+                )}
                 <KioskoEntradaCodigo
                   valor={valor}
                   onCambiar={cambiarEntrada}
@@ -224,10 +281,21 @@ export function KioskoSesiones({ token, equipo }: KioskoSesionesProps) {
                   inputRef={inputRef}
                   deshabilitado={procesando}
                   esModoPin={paso === "pin"}
-                  etiqueta={paso === "pin" ? "PIN de seguridad" : "Código de docente o DNI"}
-                  placeholder={paso === "pin" ? "••••" : "Digite o pase su carné..."}
+                  etiqueta={
+                    identificado
+                      ? "Verificación"
+                      : paso === "pin"
+                        ? "PIN o verificación"
+                        : "Código de docente o DNI"
+                  }
+                  placeholder={
+                    paso === "pin" ? "•".repeat(longitudSegundoDato) : "Digite o pase su carné..."
+                  }
                 />
                 <KioskoTeclado
+                  key={identificado ? "verificacion" : paso}
+                  conLetras={paso === "pin"}
+                  letrasAlInicio={Boolean(identificado)}
                   onPulsarNumero={(d) => cambiarEntrada(valor + d)}
                   onBorrarTodo={() => (paso === "pin" ? setPin("") : setCodigo(""))}
                   onBorrarUltimo={() =>
@@ -237,9 +305,7 @@ export function KioskoSesiones({ token, equipo }: KioskoSesionesProps) {
                   }
                   onEnviar={enviarEntrada}
                   deshabilitado={procesando}
-                  puedeEnviar={
-                    paso === "pin" ? pin.length === LONGITUD_PIN_DEFECTO : codigo.length >= 3
-                  }
+                  puedeEnviar={paso === "pin" ? pin.length >= 1 : codigo.length >= 3}
                   textoBoton={
                     procesando
                       ? "Verificando..."

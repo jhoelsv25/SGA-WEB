@@ -179,6 +179,7 @@ export function CalendarioDelMes({
             eventos={visibles}
             onAbrirDia={abrirDia}
             onAbrirEvento={abrirEvento}
+            onRegistrarDia={puedeRegistrar ? onSeleccionarDia : undefined}
           />
         </div>
       </div>

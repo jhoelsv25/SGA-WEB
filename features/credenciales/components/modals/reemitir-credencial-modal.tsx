@@ -57,8 +57,8 @@ export function ReemitirCredencialModal({
     onSuccess?.(data);
   });
 
-  const onSubmit = async (values: ReemitirCredencialFormValues) => {
-    await reemitirMutation.mutateAsync({
+  const onSubmit = (values: ReemitirCredencialFormValues) => {
+    reemitirMutation.mutate({
       personaId,
       motivo: values.motivo.trim(),
     });
@@ -69,7 +69,7 @@ export function ReemitirCredencialModal({
       open={open}
       onOpenChange={onOpenChange}
       title="Anular y Emitir Nueva Credencial (Carné Perdido)"
-      description="La credencial anterior dejará de funcionar en los kioskos escolares y se generará un nuevo código y PIN."
+      description="La credencial anterior dejará de funcionar en los kioskos escolares y se generará un código nuevo. El PIN se conserva."
       icon={Alert02Icon}
       size="md"
     >
@@ -90,8 +90,8 @@ export function ReemitirCredencialModal({
         <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300">
           <HugeiconsIcon icon={Alert02Icon} className="mt-0.5 h-4 w-4 shrink-0" />
           <p>
-            Al confirmar, el código y PIN anteriores se anulan de forma irreversible y quedan
-            registrados en la bitácora de auditoría.
+            Al confirmar, el carné anterior se anula de forma irreversible y queda registrado en la
+            bitácora de auditoría. El PIN no cambia.
           </p>
         </div>
 

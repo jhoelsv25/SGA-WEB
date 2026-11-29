@@ -29,7 +29,9 @@ export function AulaTabsNav({
   return (
     <div className="border-border/70 flex flex-col gap-3 border-b pb-0 sm:flex-row sm:items-center sm:justify-between">
       {/* Lista de pestañas horizontales limpias estilo Google Classroom */}
-      <TabsList className="flex h-auto w-full scrollbar-none items-center justify-start gap-1 overflow-x-auto bg-transparent p-0 sm:w-auto">
+      {/* El alto debe seguir a las pestañas: con el alto fijo de la lista, la barra se
+          desplazaba hacia arriba al usar la rueda. */}
+      <TabsList className="flex w-full scrollbar-none items-center justify-start gap-1 overflow-x-auto overflow-y-hidden bg-transparent p-0 pb-px group-data-horizontal/tabs:h-auto *:after:hidden sm:w-auto">
         {/* Pestaña: Materiales */}
         <TabsTrigger
           value="materiales"

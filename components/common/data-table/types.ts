@@ -42,6 +42,8 @@ export interface DataTableProps<TData, TValue> {
   searchPlaceholder?: string;
   toolbarActions?: ReactNode;
   pagination?: DataTablePaginationProps | boolean;
+  /** Listas que se actualizan solas: no volver a la primera página al cambiar los datos. */
+  conservarPagina?: boolean;
   cursorPagination?: CursorPaginationProps;
   className?: string;
 

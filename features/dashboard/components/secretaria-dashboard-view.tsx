@@ -1,5 +1,6 @@
 "use client";
 
+import { parseFechaApi } from "@/lib/formatters/date";
 import * as React from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -221,7 +222,7 @@ export function SecretariaDashboardView({ data }: SecretariaDashboardViewProps) 
                 >
                   <p className="text-foreground line-clamp-1 text-xs font-semibold">{c.titulo}</p>
                   <p className="text-muted-foreground mt-1 text-[11px]">
-                    {new Date(c.publicadoEn).toLocaleDateString("es-PE", {
+                    {parseFechaApi(c.publicadoEn)?.toLocaleDateString("es-PE", {
                       day: "numeric",
                       month: "short",
                       year: "numeric",

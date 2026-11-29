@@ -7,6 +7,13 @@ export const MENU_MIS_SESIONES = "/admin/mis-sesiones";
 /** Código del motivo «Otro»: exige observación (RF-011 V3). */
 export const MOTIVO_OTRO = "otro";
 
+/** Archivo de la justificación (RF-011 V7); la API vuelve a validarlo. */
+export const JUSTIFICACION_ARCHIVO = {
+  maxBytes: 10 * 1024 * 1024,
+  extensiones: [".pdf", ".jpg", ".jpeg", ".png", ".doc", ".docx"],
+  mensaje: "Adjunte un PDF, una imagen o un documento Word menor de 10 MB.",
+} as const;
+
 export const INTERVALO_PANEL_SESIONES_MS = 30_000;
 
 export const SESIONES_ENDPOINTS = {
@@ -14,6 +21,7 @@ export const SESIONES_ENDPOINTS = {
   HOY: "/sesiones-clase/hoy",
   JUSTIFICACIONES: "/sesiones-clase/justificaciones",
   MOTIVOS_JUSTIFICACION: "/sesiones-clase/justificaciones/motivos",
+  HISTORIAL_JUSTIFICACIONES: "/sesiones-clase/justificaciones/historial",
   DETALLE_JUSTIFICACION: (id: string) => `/sesiones-clase/justificaciones/${id}`,
   MIS_SESIONES: "/sesiones-clase/mis-sesiones",
   MI_JORNADA_HOY: "/sesiones-clase/mi-jornada-hoy",

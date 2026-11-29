@@ -1,14 +1,13 @@
 "use client";
 
+import { parseFechaApi } from "@/lib/formatters/date";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSincronizacionesReloj } from "../hooks";
 
 function formatearFecha(iso: string): string {
-  const fecha = new Date(iso);
-  return Number.isNaN(fecha.getTime())
-    ? "—"
-    : fecha.toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" });
+  const fecha = parseFechaApi(iso);
+  return !fecha ? "—" : fecha.toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" });
 }
 
 export function UltimaSincronizacionView() {

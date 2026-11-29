@@ -79,6 +79,7 @@ export function DataTable<TData, TValue>({
   emptyState,
   mobileCard,
   caption,
+  conservarPagina = false,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
@@ -109,7 +110,15 @@ export function DataTable<TData, TValue>({
     getPaginationRowModel: isOffsetPaginationActive ? getPaginationRowModel() : undefined,
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
+    ...(conservarPagina && { autoResetPageIndex: false }),
   });
+
+  // Si la lista se acorta, la página actual no puede quedar fuera de ella
+  const paginas = isOffsetPaginationActive ? table.getPageCount() : 0;
+  const pagina = table.getState().pagination.pageIndex;
+  React.useEffect(() => {
+    if (conservarPagina && paginas > 0 && pagina >= paginas) table.setPageIndex(paginas - 1);
+  }, [conservarPagina, paginas, pagina, table]);
 
   const isFiltered = Boolean(
     hasActiveFilters ??

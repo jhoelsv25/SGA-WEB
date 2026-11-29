@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { ShieldCheckIcon } from "@hugeicons/core-free-icons";
+import { RefreshIcon, ShieldCheckIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { PageHeader } from "@/components/common/page-header";
 import { SelectOption } from "@/components/common/select";
 import { StatusBadge } from "@/components/common/status-badge";
@@ -25,7 +26,8 @@ import type { SolicitudKiosko } from "./types";
 
 export function AprobacionDispositivosPage() {
   const solicitudes = useSolicitudesKioskoQuery();
-  const { data: equipos = [] } = useEquiposQuery();
+  const equiposQuery = useEquiposQuery();
+  const equipos = equiposQuery.data ?? [];
   const resolver = useResolverSolicitudKioskoMutation();
 
   const [porAprobar, setPorAprobar] = React.useState<SolicitudKiosko | null>(null);
@@ -36,6 +38,12 @@ export function AprobacionDispositivosPage() {
     .map((e) => ({ value: e.id, label: `${e.nombre} (${e.ubicacion})` }));
   const equipoElegido = equipos.find((e) => e.id === equipoId);
   const filas = solicitudes.data ?? [];
+  const actualizando = solicitudes.isFetching || equiposQuery.isFetching;
+
+  const actualizar = () => {
+    void solicitudes.refetch();
+    void equiposQuery.refetch();
+  };
 
   const abrir = (solicitud: SolicitudKiosko) => {
     setEquipoId("");
@@ -58,6 +66,16 @@ export function AprobacionDispositivosPage() {
           { label: "Kiosko" },
           { label: "Aprobación de dispositivos" },
         ]}
+        actions={
+          <Button variant="outline" onClick={actualizar} disabled={actualizando} className="gap-2">
+            <HugeiconsIcon
+              icon={RefreshIcon}
+              className={actualizando ? "size-4 animate-spin" : "size-4"}
+              aria-hidden="true"
+            />
+            {actualizando ? "Actualizando…" : "Actualizar"}
+          </Button>
+        }
       />
 
       {solicitudes.isLoading ? (
@@ -80,14 +98,17 @@ export function AprobacionDispositivosPage() {
             return (
               <li key={s.id} className="flex flex-wrap items-center gap-3 p-4">
                 <div className="min-w-0 flex-1">
-                  <p className="text-foreground font-mono text-base font-bold">{s.codigo}</p>
+                  <p className="text-foreground text-base font-bold">
+                    {s.equipoNombre ?? "Kiosko por aprobar"}
+                  </p>
+                  <p className="text-muted-foreground text-xs">
+                    Código de verificación:{" "}
+                    <span className="text-foreground font-mono font-semibold">{s.codigo}</span>
+                  </p>
                   <p className="text-muted-foreground text-xs">
                     Solicitado: {formatDateTime(s.solicitadoEn)} • Última conexión:{" "}
                     {formatDateTime(s.ultimaConsultaEn)}
                   </p>
-                  {s.equipoNombre && (
-                    <p className="text-muted-foreground text-xs">Kiosko: {s.equipoNombre}</p>
-                  )}
                 </div>
                 <StatusBadge tone={meta?.tone ?? "neutral"} dot size="sm">
                   {meta?.label ?? "Desconocido"}

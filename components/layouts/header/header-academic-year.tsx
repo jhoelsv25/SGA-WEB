@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useSidebar } from "@/components/ui/sidebar";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Calendar03Icon } from "@hugeicons/core-free-icons";
 import { SelectOption } from "@/components/common/select";
@@ -72,6 +73,8 @@ function ResumenAnio({ anio }: { anio: AnioAcademico }) {
 export function HeaderAcademicYearSelect() {
   const esAdmin = useEsAdministrador();
   const { anio, anios, cargando, seleccionar } = useAnioLectivo();
+  // En celular la etiqueta es corta para que el resto de la cabecera quepa
+  const { isMobile } = useSidebar();
   const referencia = anioDeReferencia(anios);
   const opciones = React.useMemo(
     () =>
@@ -85,13 +88,13 @@ export function HeaderAcademicYearSelect() {
         })
         .map((item) => ({
           value: item.id,
-          label: `Año académico ${item.anio}`,
+          label: isMobile ? `Año ${item.anio}` : `Año académico ${item.anio}`,
           description: descripcionDeOpcion(item, referencia),
           disabled: !sePuedeElegir(item, referencia),
           group: grupoDe(item, referencia),
           icon: <HugeiconsIcon icon={Calendar03Icon} className="text-primary size-3.5" />,
         })),
-    [anios, referencia],
+    [anios, referencia, isMobile],
   );
 
   if (cargando) {
@@ -128,7 +131,7 @@ export function HeaderAcademicYearSelect() {
       searchPlaceholder="Buscar año académico..."
       emptyMessage="No hay años académicos."
       // En color primario sólido: es el contexto de todo lo que se ve y debe notarse.
-      className="border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground hover:border-primary dark:border-primary dark:bg-primary dark:hover:bg-primary/90 aria-expanded:bg-primary aria-expanded:text-primary-foreground dark:aria-expanded:bg-primary [&_span.text-muted-foreground]:text-primary-foreground/85 [&_svg]:text-primary-foreground h-11 min-h-11 w-auto max-w-44 min-w-28 shrink rounded-2xl px-2 py-1 text-xs font-semibold shadow-none sm:h-auto sm:min-h-8 sm:max-w-64 sm:min-w-44 sm:px-2.5 [&_span>span.text-muted-foreground]:hidden sm:[&_span>span.text-muted-foreground]:block [&_svg]:opacity-100"
+      className="border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground hover:border-primary dark:border-primary dark:bg-primary dark:hover:bg-primary/90 aria-expanded:bg-primary aria-expanded:text-primary-foreground dark:aria-expanded:bg-primary [&_span.text-muted-foreground]:text-primary-foreground/85 [&_svg]:text-primary-foreground h-11 min-h-11 w-auto max-w-44 min-w-24 shrink rounded-2xl px-2 py-1 text-xs font-semibold shadow-none sm:h-auto sm:min-h-8 sm:max-w-42 sm:min-w-36 sm:px-2.5 lg:max-w-64 lg:min-w-44 [&_span>span.text-muted-foreground]:hidden sm:[&_span>span.text-muted-foreground]:block [&_svg]:opacity-100"
     />
   );
 }

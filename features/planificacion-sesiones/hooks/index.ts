@@ -12,6 +12,7 @@ import {
   getCompetencias,
   getDesempenos,
   getDocumento,
+  getDocumentoSupervision,
   getEnfoques,
   getHistorial,
   getHistorialSupervision,
@@ -63,6 +64,13 @@ export function useDocumento(id?: string, habilitado = true) {
     queryKey: planKeys.documento(id ?? ""),
     queryFn: () => getDocumento(id as string),
     enabled: Boolean(id) && habilitado,
+  });
+}
+
+export function useDocumentoSupervision(id: string) {
+  return useQuery({
+    queryKey: [...planKeys.documento(id), "supervision"],
+    queryFn: () => getDocumentoSupervision(id),
   });
 }
 

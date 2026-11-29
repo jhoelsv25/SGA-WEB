@@ -1,5 +1,6 @@
 "use client";
 
+import { parseFechaApi } from "@/lib/formatters/date";
 import * as React from "react";
 import {
   Award01Icon,
@@ -40,7 +41,7 @@ export function IncidenciaCard({
 
   // Verificar si está dentro de la ventana de 24 horas para corrección
   const editable = React.useMemo(() => {
-    const creada = new Date(incidencia.creadoEn).getTime();
+    const creada = parseFechaApi(incidencia.creadoEn)?.getTime() ?? NaN;
     const horasTranscurridas = (currentTimestamp - creada) / (1000 * 60 * 60);
     const esAutor = currentUserId ? incidencia.registradoPorId === currentUserId : true;
     return horasTranscurridas <= 24 && esAutor;

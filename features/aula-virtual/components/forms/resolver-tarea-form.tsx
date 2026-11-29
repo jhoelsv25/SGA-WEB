@@ -1,5 +1,6 @@
 "use client";
 
+import { parseFechaApi } from "@/lib/formatters/date";
 import * as React from "react";
 import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -90,7 +91,7 @@ export function ResolverTareaForm({
       return;
     }
 
-    const inicioMs = new Date(miEntrega.iniciadoEn).getTime();
+    const inicioMs = parseFechaApi(miEntrega.iniciadoEn)?.getTime() ?? Date.now();
     const limiteMs = tarea.limiteTiempoMinutos * 60 * 1000;
     const finMs = inicioMs + limiteMs;
 

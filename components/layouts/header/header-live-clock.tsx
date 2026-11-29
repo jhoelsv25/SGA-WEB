@@ -25,7 +25,7 @@ export function HeaderLiveClock() {
 
   return (
     <div
-      className="text-muted-foreground/80 hidden items-center gap-1.5 px-2 text-xs select-none md:flex"
+      className="text-muted-foreground/80 hidden items-center gap-1.5 px-2 text-xs select-none lg:flex"
       title="Hora local del sistema"
     >
       <HugeiconsIcon icon={Clock01Icon} className="text-muted-foreground/70 size-3.5 shrink-0" />

@@ -26,7 +26,7 @@ export const MOMENTOS = [
 export const ESTADOS_PLANIFICACION = {
   sin_planificar: { etiqueta: "Sin planificar", tono: "neutral" },
   borrador: { etiqueta: "Borrador", tono: "warning" },
-  lista: { etiqueta: "Lista", tono: "success" },
+  lista: { etiqueta: "Publicada", tono: "success" },
   ejecutada: { etiqueta: "Ejecutada", tono: "info" },
 } as const;
 
@@ -35,6 +35,7 @@ export const PLANIFICACION_ENDPOINTS = {
   SEMANA: "/planificacion-sesiones/semana",
   HISTORIAL: "/planificacion-sesiones/historial",
   SUPERVISION_HISTORIAL: "/supervision-planificaciones/historial",
+  SUPERVISION_DOCUMENTO: (id: string) => `/supervision-planificaciones/${id}/documento`,
   POR_ID: (id: string) => `/planificacion-sesiones/${id}`,
   LISTA: (id: string) => `/planificacion-sesiones/${id}/lista`,
   COPIAR: (id: string) => `/planificacion-sesiones/${id}/copiar`,

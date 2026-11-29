@@ -9,9 +9,15 @@ import { SelectOption } from "@/components/common/select";
 import { Spinner } from "@/components/common/spinner";
 import { StatusBadge } from "@/components/common/status-badge";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSession } from "@/features/auth";
 import { formatDate } from "@/lib/formatters/date";
-import { DetalleSolicitud, ModalTexto } from "./components";
+import {
+  DetalleSolicitud,
+  EnlacesJustificacion,
+  HistorialJustificaciones,
+  ModalTexto,
+} from "./components";
 import {
   esConfirmacionDeTope,
   useAprobarJustificacion,
@@ -69,7 +75,7 @@ export function JustificacionesSesionPage() {
     <div className="animate-in fade-in-50 flex flex-col gap-6 duration-300">
       <PageHeader
         title="Justificaciones de sesiones"
-        description="Sesiones no cumplidas cuya justificación pidió el docente, de la más antigua a la más reciente."
+        description="Revise las solicitudes pendientes, de la más antigua a la más reciente, y consulte las ya resueltas."
         icon={CheckmarkCircle02Icon}
         breadcrumbs={[
           { label: "Inicio", href: "/admin/dashboard" },
@@ -77,150 +83,156 @@ export function JustificacionesSesionPage() {
         ]}
       />
 
-      <div className="border-border/80 bg-card flex flex-col gap-3 rounded-2xl border p-3.5 shadow-xs sm:flex-row sm:items-center">
-        <div className="w-full sm:max-w-xs">
-          <SelectOption
-            options={[
-              { value: TODOS, label: "Todos los motivos" },
-              ...motivos.map((m) => ({ value: m.codigo, label: m.etiqueta })),
-            ]}
-            value={motivo}
-            onSelect={setMotivo}
-            placeholder="Motivo"
-          />
-        </div>
-        <button
-          type="button"
-          aria-pressed={soloVencidas}
-          onClick={() => setSoloVencidas((v) => !v)}
-          className={`min-h-10 rounded-xl border px-3 text-xs font-semibold transition-all ${
-            soloVencidas
-              ? "border-destructive/40 bg-destructive/10 text-destructive"
-              : "border-border/80 text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          Solo vencidas
-        </button>
-        {hayFiltros && (
-          <Button
-            type="button"
-            variant="ghost"
-            className="min-h-10 text-xs"
-            onClick={() => {
-              setMotivo(TODOS);
-              setSoloVencidas(false);
+      <Tabs defaultValue="pendientes" className="gap-3">
+        <TabsList>
+          <TabsTrigger value="pendientes">Por revisar</TabsTrigger>
+          <TabsTrigger value="historial">Historial</TabsTrigger>
+        </TabsList>
+        <TabsContent value="pendientes" className="flex flex-col gap-3">
+          <div className="border-border/80 bg-card flex flex-col gap-3 rounded-2xl border p-3.5 shadow-xs sm:flex-row sm:items-center">
+            <div className="w-full sm:max-w-xs">
+              <SelectOption
+                options={[
+                  { value: TODOS, label: "Todos los motivos" },
+                  ...motivos.map((m) => ({ value: m.codigo, label: m.etiqueta })),
+                ]}
+                value={motivo}
+                onSelect={setMotivo}
+                placeholder="Motivo"
+              />
+            </div>
+            <button
+              type="button"
+              aria-pressed={soloVencidas}
+              onClick={() => setSoloVencidas((v) => !v)}
+              className={`min-h-10 rounded-xl border px-3 text-xs font-semibold transition-all ${
+                soloVencidas
+                  ? "border-destructive/40 bg-destructive/10 text-destructive"
+                  : "border-border/80 text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Solo vencidas
+            </button>
+            {hayFiltros && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="min-h-10 text-xs"
+                onClick={() => {
+                  setMotivo(TODOS);
+                  setSoloVencidas(false);
+                }}
+              >
+                Quitar filtros
+              </Button>
+            )}
+          </div>
+
+          <PageState
+            isLoading={isLoading}
+            isError={isError}
+            error={error}
+            onRetry={() => void refetch()}
+            errorTitle="No se pudieron cargar las justificaciones"
+            isEmpty={data.length === 0}
+            empty={{
+              title: hayFiltros
+                ? "Ninguna solicitud cumple los filtros"
+                : "No hay justificaciones por revisar",
+              description: hayFiltros
+                ? "Pruebe quitando algún filtro."
+                : "Cuando un docente solicite una, aparecerá aquí.",
+              icon: CheckmarkCircle02Icon,
             }}
           >
-            Quitar filtros
-          </Button>
-        )}
-      </div>
-
-      <PageState
-        isLoading={isLoading}
-        isError={isError}
-        error={error}
-        onRetry={() => void refetch()}
-        errorTitle="No se pudieron cargar las justificaciones"
-        isEmpty={data.length === 0}
-        empty={{
-          title: hayFiltros
-            ? "Ninguna solicitud cumple los filtros"
-            : "No hay justificaciones por revisar",
-          description: hayFiltros
-            ? "Pruebe quitando algún filtro."
-            : "Cuando un docente solicite una, aparecerá aquí.",
-          icon: CheckmarkCircle02Icon,
-        }}
-      >
-        <ul className="space-y-3">
-          {data.map((s) => (
-            <li key={s.id} className="border-border/60 bg-card rounded-2xl border p-4 shadow-xs">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-semibold">{s.docenteNombre}</p>
-                    {s.vencida && (
-                      <StatusBadge tone="danger" size="sm">
-                        Vencida
-                      </StatusBadge>
-                    )}
-                  </div>
-                  <p className="text-muted-foreground text-sm">
-                    {formatDate(s.fecha)} · {s.horaInicio}–{s.horaFin} · {s.cursoNombre} ·{" "}
-                    {s.seccionNombre}
-                  </p>
-                  <p className="text-sm">
-                    <span className="font-medium">Motivo:</span> {s.justificacion?.motivo}
-                  </p>
-                  <p className="text-muted-foreground text-xs">
-                    {s.justificacion?.solicitadaEn
-                      ? `Solicitada el ${formatDate(s.justificacion.solicitadaEn.slice(0, 10))} · `
-                      : ""}
-                    {s.antiguedadDias} {s.antiguedadDias === 1 ? "día hábil" : "días hábiles"} sin
-                    respuesta
-                  </p>
-                  {s.justificacion?.documentoUrl ? (
-                    <a
-                      href={s.justificacion.documentoUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-primary text-sm font-medium underline"
-                    >
-                      Ver documento
-                    </a>
-                  ) : (
-                    <p className="text-muted-foreground text-xs">Sin documento adjunto</p>
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="min-h-10 text-xs"
-                    aria-expanded={verDetalle === s.id}
-                    onClick={() => setVerDetalle((actual) => (actual === s.id ? null : s.id))}
-                  >
-                    {verDetalle === s.id ? "Ocultar detalle" : "Ver detalle"}
-                  </Button>
-                  {puedeResolver ? (
-                    <>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="min-h-10"
-                        onClick={() => setARechazar(s)}
-                      >
-                        Rechazar
-                      </Button>
-                      <Button
-                        type="button"
-                        className="min-h-10 gap-2"
-                        disabled={aprobar.isPending}
-                        onClick={() => aprobarSolicitud(s)}
-                      >
-                        {aprobar.isPending && aprobar.variables?.id === s.id && (
-                          <Spinner className="size-4" />
+            <ul className="space-y-3">
+              {data.map((s) => (
+                <li
+                  key={s.id}
+                  className="border-border/60 bg-card rounded-2xl border p-4 shadow-xs"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-semibold">{s.docenteNombre}</p>
+                        {s.vencida && (
+                          <StatusBadge tone="danger" size="sm">
+                            Vencida
+                          </StatusBadge>
                         )}
-                        Aprobar
+                      </div>
+                      <p className="text-muted-foreground text-sm">
+                        {formatDate(s.fecha)} · {s.horaInicio}–{s.horaFin} · {s.cursoNombre} ·{" "}
+                        {s.seccionNombre}
+                      </p>
+                      <p className="text-sm">
+                        <span className="font-medium">Motivo:</span> {s.justificacion?.motivo}
+                      </p>
+                      <p className="text-muted-foreground text-xs">
+                        {s.justificacion?.solicitadaEn
+                          ? `Solicitada el ${formatDate(s.justificacion.solicitadaEn.slice(0, 10))} · `
+                          : ""}
+                        {s.antiguedadDias} {s.antiguedadDias === 1 ? "día hábil" : "días hábiles"}{" "}
+                        sin respuesta
+                      </p>
+                      <EnlacesJustificacion
+                        documentoUrl={s.justificacion?.documentoUrl}
+                        archivoUrl={s.justificacion?.archivoUrl}
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="min-h-10 text-xs"
+                        aria-expanded={verDetalle === s.id}
+                        onClick={() => setVerDetalle((actual) => (actual === s.id ? null : s.id))}
+                      >
+                        {verDetalle === s.id ? "Ocultar detalle" : "Ver detalle"}
                       </Button>
-                    </>
-                  ) : (
-                    <p className="text-muted-foreground self-center text-xs">
-                      Solo consulta: la resuelve el Subdirector.
-                    </p>
+                      {puedeResolver ? (
+                        <>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="min-h-10"
+                            onClick={() => setARechazar(s)}
+                          >
+                            Rechazar
+                          </Button>
+                          <Button
+                            type="button"
+                            className="min-h-10 gap-2"
+                            disabled={aprobar.isPending}
+                            onClick={() => aprobarSolicitud(s)}
+                          >
+                            {aprobar.isPending && aprobar.variables?.id === s.id && (
+                              <Spinner className="size-4" />
+                            )}
+                            Aprobar
+                          </Button>
+                        </>
+                      ) : (
+                        <p className="text-muted-foreground self-center text-xs">
+                          Solo consulta: la resuelve el Subdirector.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  {verDetalle === s.id && (
+                    <div className="mt-3">
+                      <DetalleSolicitud id={s.id} />
+                    </div>
                   )}
-                </div>
-              </div>
-              {verDetalle === s.id && (
-                <div className="mt-3">
-                  <DetalleSolicitud id={s.id} />
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      </PageState>
+                </li>
+              ))}
+            </ul>
+          </PageState>
+        </TabsContent>
+        <TabsContent value="historial">
+          <HistorialJustificaciones />
+        </TabsContent>
+      </Tabs>
 
       <ConfirmDialog
         open={Boolean(aConfirmar)}

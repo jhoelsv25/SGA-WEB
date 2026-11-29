@@ -1,8 +1,8 @@
 "use client";
 
+import { AccesoNoPermitido } from "@/components/common/acceso-no-permitido";
 import * as React from "react";
-import { AlertCircleIcon, Clock01Icon } from "@hugeicons/core-free-icons";
-import { EmptyState } from "@/components/common/empty-state";
+import { Clock01Icon } from "@hugeicons/core-free-icons";
 import { ListToolbar } from "@/components/common/list-toolbar";
 import { PageHeader } from "@/components/common/page-header";
 import { useAnioLectivo } from "@/features/anio-escolar/anio-lectivo-context";
@@ -122,11 +122,7 @@ export function AusenciasSupervisionVista() {
             { label: "Ausencias docentes" },
           ]}
         />
-        <EmptyState
-          title="Acceso restringido"
-          description="No cuenta con los permisos necesarios para supervisar ausencias docentes."
-          icon={AlertCircleIcon}
-        />
+        <AccesoNoPermitido detalle="Su rol no puede supervisar las ausencias docentes." />
       </div>
     );
   }

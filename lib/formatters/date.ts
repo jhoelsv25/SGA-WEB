@@ -10,7 +10,11 @@ import {
 } from "date-fns";
 import { es } from "date-fns/locale";
 
-function toValidDate(value: Date | string | number | null | undefined): Date | null {
+/**
+ * Convierte un valor de la API en fecha. Úsalo en vez de `new Date(valor)`: las marcas de tiempo
+ * sin zona llegan en UTC y `new Date` las leería como hora local (5 horas de diferencia en Lima).
+ */
+export function parseFechaApi(value: Date | string | number | null | undefined): Date | null {
   if (!value) return null;
   if (value instanceof Date) return isValid(value) ? value : null;
   if (typeof value === "number") {
@@ -39,7 +43,7 @@ export function formatDate(
   pattern = "dd/MM/yyyy",
   fallback = "-",
 ): string {
-  const validDate = toValidDate(date);
+  const validDate = parseFechaApi(date);
   if (!validDate) return fallback;
   return format(validDate, pattern, { locale: es });
 }
@@ -75,7 +79,7 @@ export function formatRelativeTime(
   date: Date | string | number | null | undefined,
   fallback = "-",
 ): string {
-  const validDate = toValidDate(date);
+  const validDate = parseFechaApi(date);
   if (!validDate) return fallback;
   return formatDistanceToNow(validDate, { addSuffix: true, locale: es });
 }
@@ -89,7 +93,7 @@ export function formatChatMessageTime(
   options: { use12Hour?: boolean; fallback?: string } = {},
 ): string {
   const { use12Hour = true, fallback = "" } = options;
-  const validDate = toValidDate(date);
+  const validDate = parseFechaApi(date);
   if (!validDate) return fallback;
 
   return format(validDate, use12Hour ? "hh:mm a" : "HH:mm", { locale: es });
@@ -106,7 +110,7 @@ export function formatChatConversationTime(
   date: Date | string | number | null | undefined,
   fallback = "",
 ): string {
-  const validDate = toValidDate(date);
+  const validDate = parseFechaApi(date);
   if (!validDate) return fallback;
 
   if (isToday(validDate)) {
@@ -135,7 +139,7 @@ export function formatChatDividerDate(
   date: Date | string | number | null | undefined,
   fallback = "",
 ): string {
-  const validDate = toValidDate(date);
+  const validDate = parseFechaApi(date);
   if (!validDate) return fallback;
 
   if (isToday(validDate)) {
@@ -165,7 +169,7 @@ export function formatLastSeen(
   options: { onlineThresholdMinutes?: number; fallback?: string } = {},
 ): string {
   const { onlineThresholdMinutes = 2, fallback = "Desconectado" } = options;
-  const validDate = toValidDate(date);
+  const validDate = parseFechaApi(date);
   if (!validDate) return fallback;
 
   const now = new Date();

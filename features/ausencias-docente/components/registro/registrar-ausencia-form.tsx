@@ -53,23 +53,25 @@ export function RegistrarAusenciaForm({ sesion, onExito, onCancel }: RegistrarAu
   const horaHasta = useWatch({ control, name: "horaHasta" });
   const motivoSeleccionado = useWatch({ control, name: "motivo" });
 
-  const onSubmit = async (values: EsquemaRegistroAusenciaValores) => {
+  const onSubmit = (values: EsquemaRegistroAusenciaValores) => {
     const metadatosFotos =
       fotos.length > 0 ? JSON.stringify(fotos.map((f) => ({ tomadaEn: f.tomadaEn }))) : undefined;
 
-    await registrarMutation.mutateAsync({
-      datos: {
-        sesionClaseId: sesion.id,
-        horaDesde: values.horaDesde,
-        horaHasta: values.horaHasta,
-        motivo: values.motivo,
-        observacion: values.observacion?.trim() || undefined,
-        metadatosFotos,
+    // El aviso del rechazo lo muestra la mutación; el formulario queda abierto para corregir
+    registrarMutation.mutate(
+      {
+        datos: {
+          sesionClaseId: sesion.id,
+          horaDesde: values.horaDesde,
+          horaHasta: values.horaHasta,
+          motivo: values.motivo,
+          observacion: values.observacion?.trim() || undefined,
+          metadatosFotos,
+        },
+        fotos: fotos.map((f) => f.archivo),
       },
-      fotos: fotos.map((f) => f.archivo),
-    });
-
-    onExito?.();
+      { onSuccess: () => onExito?.() },
+    );
   };
 
   const isPending = registrarMutation.isPending;

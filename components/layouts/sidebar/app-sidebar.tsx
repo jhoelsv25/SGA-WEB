@@ -4,7 +4,6 @@ import * as React from "react";
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarHeader,
   SidebarRail,
   useSidebar,
@@ -15,12 +14,10 @@ import { NavMain } from "./nav-main";
 import { SidebarMenuFiltro } from "./sidebar-menu-filtro";
 import { useMenuSecciones } from "./use-menu-secciones";
 import { filtrarMenu } from "./filtrar-menu";
-import { HeaderUserMenu } from "../header/header-user-menu";
-import type { UserProfileData } from "./nav-user";
 
-export type AppSidebarProps = React.ComponentProps<typeof Sidebar> & { user?: UserProfileData };
+export type AppSidebarProps = React.ComponentProps<typeof Sidebar>;
 
-export function AppSidebar({ user, ...props }: AppSidebarProps) {
+export function AppSidebar(props: AppSidebarProps) {
   const sections = useMenuSecciones();
   const { state, isMobile } = useSidebar();
   const contraida = state === "collapsed" && !isMobile;
@@ -71,11 +68,6 @@ export function AppSidebar({ user, ...props }: AppSidebarProps) {
           <BarraDesplazamiento lista={lista} />
         </div>
       </div>
-
-      {/* Pie: usuario de la sesión y sus opciones */}
-      <SidebarFooter className="border-sidebar-border border-t p-2 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-2.5">
-        <HeaderUserMenu user={user} />
-      </SidebarFooter>
 
       {/* Riel colapsable interactivo */}
       <SidebarRail />
