@@ -19,13 +19,13 @@ FROM dependencies AS builder
 
 COPY . .
 
-# Argumento para la URL de la API en tiempo de compilación (Next.js inyecta NEXT_PUBLIC_* en el cliente)
 ARG NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
 
-RUN bun run build
+RUN --mount=type=cache,id=nextjs,target=/app/.next/cache \
+    bun run build
 
 # ==========================================
 # Etapa 3: Imagen de Producción (Runner)
