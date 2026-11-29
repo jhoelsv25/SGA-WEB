@@ -1,5 +1,6 @@
 import type { NavItem, NavSection } from "./types";
 import { adminNavigation } from "./admin";
+import { RUTAS_TABLAS } from "./tablas-sistema";
 
 /** Ruta de inicio del panel; todo rol la ve. */
 export const RUTA_INICIO = "/admin/dashboard";
@@ -68,6 +69,7 @@ export const RUTAS_CON_PAGINA: ReadonlySet<string> = new Set([
   "/admin/indicadores",
   "/admin/mis-indicadores",
   "/admin/reportes",
+  ...RUTAS_TABLAS,
 ]);
 
 interface OpcionesMenu {

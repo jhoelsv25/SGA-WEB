@@ -19,7 +19,12 @@ import { Input } from "@/components/ui/input";
 import { usePuedeGestionarAusencias } from "@/features/ausencias-docente/hooks";
 import { RegistrarAusenciaModal } from "@/features/ausencias-docente/components/registro";
 import { ModalHorasReales } from "@/features/planificacion-sesiones";
-import { ModalContingencia, ModalReemplazo, useContingenciaDisponible } from "./components";
+import {
+  ModalContingencia,
+  ModalReemplazo,
+  SalidasSinFirma,
+  useContingenciaDisponible,
+} from "./components";
 import { getSesionesHoyColumns } from "./views";
 import { usePanelSesionesHoy, usePuedeGestionarSesiones } from "./hooks";
 import type { Sesion, SesionPanel } from "./types";
@@ -361,6 +366,8 @@ export function SesionesHoyPage() {
           </div>
         )}
       </PageState>
+
+      <SalidasSinFirma />
 
       <ModalContingencia
         sesion={aFirmar}

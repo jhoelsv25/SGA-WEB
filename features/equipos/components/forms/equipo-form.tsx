@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { useConfirmarBaja } from "@/components/common/confirm-dialog";
 import { Spinner } from "@/components/common/spinner";
 import { SelectOption } from "@/components/common/select";
 import {
@@ -39,6 +40,7 @@ export function EquipoForm({
   isSubmitting = false,
 }: EquipoFormProps) {
   const isEditing = Boolean(initialEquipo);
+  const { pedirBaja, dialogoBaja } = useConfirmarBaja();
 
   const initialUsuarios: UsuarioPermitido[] = initialEquipo?.usuariosPermitidos
     ? parseUsuariosPermitidos(initialEquipo.usuariosPermitidos)
@@ -241,7 +243,15 @@ export function EquipoForm({
               <Switch
                 id="activo"
                 checked={field.value}
-                onCheckedChange={field.onChange}
+                onCheckedChange={(activo) => {
+                  if (activo || !initialEquipo?.activo) return field.onChange(activo);
+                  pedirBaja({
+                    titulo: `¿Desactivar «${initialEquipo.nombre}»?`,
+                    detalle:
+                      "Al guardar, la pantalla del kiosko dejará de permitir marcaciones de inmediato.",
+                    confirmar: () => field.onChange(false),
+                  });
+                }}
                 disabled={isSubmitting}
               />
             )}
@@ -287,6 +297,7 @@ export function EquipoForm({
           <span>{isEditing ? "Guardar cambios" : "Registrar equipo"}</span>
         </Button>
       </div>
+      {dialogoBaja}
     </form>
   );
 }

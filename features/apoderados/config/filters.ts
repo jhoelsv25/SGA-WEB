@@ -10,14 +10,7 @@ export const apoderadoFilterDefs: readonly ListFilterDef[] = [
     type: "select",
     key: "gradoInstruccion",
     label: "Instrucción",
-    options: [
-      { label: "Todos los niveles", value: "all" },
-      { label: "Universitaria", value: "universitaria" },
-      { label: "Técnica", value: "tecnica" },
-      { label: "Secundaria", value: "secundaria" },
-      { label: "Primaria", value: "primaria" },
-      { label: "Posgrado", value: "posgrado" },
-      { label: "Sin estudios", value: "sin_estudios" },
-    ],
+    // Las opciones salen de la tabla del sistema (RF-026)
+    options: [{ label: "Todos los niveles", value: "all" }],
   },
 ] as const;

@@ -1,27 +1,5 @@
 import { z } from "zod";
 
-const gradoInstruccionEnum = z.enum([
-  "sin_estudios",
-  "primaria",
-  "secundaria",
-  "tecnica",
-  "universitaria",
-  "posgrado",
-]);
-
-const parentescoEnum = z.enum([
-  "padre",
-  "madre",
-  "abuelo",
-  "abuela",
-  "hermano",
-  "hermana",
-  "tio",
-  "tia",
-  "tutor_legal",
-  "otro",
-]);
-
 const nuevaPersonaSchema = z.object({
   tipoDocumento: z.enum(["dni", "carne_extranjeria", "pasaporte", "partida_nacimiento"]),
   numeroDocumento: z.string().min(3, "Mínimo 3 caracteres").max(20, "Máximo 20 caracteres"),
@@ -45,9 +23,9 @@ export const createApoderadoSchema = z
     ocupacion: z.string().max(100).optional().or(z.literal("")),
     centroLaboral: z.string().max(150).optional().or(z.literal("")),
     telefonoLaboral: z.string().max(20).optional().or(z.literal("")),
-    gradoInstruccion: gradoInstruccionEnum.optional().or(z.literal("")),
+    gradoInstruccion: z.string().optional(),
     estudianteId: z.string().optional(),
-    parentesco: parentescoEnum.optional().or(z.literal("")),
+    parentesco: z.string().optional(),
     esPrincipal: z.boolean(),
     viveConEstudiante: z.boolean(),
     autorizadoRecoger: z.boolean(),
@@ -64,7 +42,7 @@ export const updateApoderadoSchema = z.object({
   ocupacion: z.string().max(100).optional().or(z.literal("")),
   centroLaboral: z.string().max(150).optional().or(z.literal("")),
   telefonoLaboral: z.string().max(20).optional().or(z.literal("")),
-  gradoInstruccion: gradoInstruccionEnum.optional().or(z.literal("")),
+  gradoInstruccion: z.string().optional(),
 });
 
 export type UpdateApoderadoFormValues = z.infer<typeof updateApoderadoSchema>;
@@ -72,7 +50,7 @@ export type UpdateApoderadoFormValues = z.infer<typeof updateApoderadoSchema>;
 export const vincularApoderadoSchema = z.object({
   estudianteId: z.string().min(1, "Debe seleccionar un estudiante"),
   apoderadoId: z.string().min(1, "Debe seleccionar un apoderado"),
-  parentesco: parentescoEnum,
+  parentesco: z.string().min(1, "Elija el parentesco."),
   esPrincipal: z.boolean(),
   viveConEstudiante: z.boolean(),
   autorizadoRecoger: z.boolean(),

@@ -8,8 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { SelectOption } from "@/components/common/select";
 import { Spinner } from "@/components/common/spinner";
 import { useActualizarIncidenciaMutation } from "../../hooks";
-import { OPCIONES_GRAVEDAD } from "../../constants";
 import type { GravedadFalta, IncidenciaItem } from "../../types";
+import { useCatalogo } from "@/features/catalogos";
 
 export interface EditarIncidenciaFormProps {
   incidencia: IncidenciaItem;
@@ -23,6 +23,7 @@ export function EditarIncidenciaForm({
   onSuccess,
 }: EditarIncidenciaFormProps) {
   const [categoria, setCategoria] = React.useState(incidencia.categoria);
+  const gravedades = useCatalogo("gravedad_falta");
   const [gravedad, setGravedad] = React.useState<GravedadFalta>(incidencia.gravedad ?? "leve");
   const [descripcion, setDescripcion] = React.useState(incidencia.descripcion);
   const [lugar, setLugar] = React.useState(incidencia.lugar ?? "");
@@ -71,7 +72,7 @@ export function EditarIncidenciaForm({
             <SelectOption
               value={gravedad}
               onSelect={(val: GravedadFalta) => setGravedad(val)}
-              options={OPCIONES_GRAVEDAD}
+              options={gravedades.opciones(incidencia.gravedad)}
               placeholder="Seleccionar gravedad..."
               disabled={editarMutation.isPending}
             />

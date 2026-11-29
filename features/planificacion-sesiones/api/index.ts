@@ -3,6 +3,7 @@ import { PLANIFICACION_ENDPOINTS as E } from "../consts";
 import type {
   Area,
   ArchivoDescargado,
+  CambioCurricular,
   CompetenciaCatalogo,
   ComentarioPlanificacion,
   DesempenoCatalogo,
@@ -123,6 +124,34 @@ export const editarDesempeno = (id: string, texto: string) =>
     apiClient.patch<DesempenoCatalogo>(E.DESEMPENO(id), { texto }),
     "No se pudo corregir el desempeño.",
   );
+
+/** Altas y bajas del catálogo curricular (RF-026, HU3). */
+export const cambiarCatalogoCurricular = (cambio: CambioCurricular) => {
+  const enviar = () => {
+    switch (cambio.tipo) {
+      case "competencia":
+        return apiClient.post<{ mensaje: string }>(E.COMPETENCIAS, {
+          nombre: cambio.nombre,
+          areaCodigo: cambio.areaCodigo,
+        });
+      case "enfoque":
+        return apiClient.post<{ mensaje: string }>(E.ENFOQUES, { nombre: cambio.nombre });
+      case "capacidad":
+        return apiClient.post<{ mensaje: string }>(E.CAPACIDADES_DE(cambio.padreId), {
+          nombre: cambio.nombre,
+        });
+      case "valor":
+        return apiClient.post<{ mensaje: string }>(E.VALORES_DE(cambio.padreId), {
+          nombre: cambio.nombre,
+        });
+      case "estado":
+        return apiClient.patch<{ mensaje: string }>(E.ELEMENTO[cambio.nivel](cambio.id), {
+          activo: cambio.activo,
+        });
+    }
+  };
+  return pedir(enviar(), "No se pudo guardar en el catálogo curricular.");
+};
 
 // ─── Supervisión ───
 export const getPanelSupervision = (fecha?: string) =>

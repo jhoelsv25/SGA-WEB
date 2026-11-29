@@ -23,6 +23,7 @@ import {
   useSolicitudesKioskoQuery,
 } from "./hooks";
 import type { SolicitudKiosko } from "./types";
+import { nombreDeSolicitud } from "./utils";
 
 export function AprobacionDispositivosPage() {
   const solicitudes = useSolicitudesKioskoQuery();
@@ -59,7 +60,7 @@ export function AprobacionDispositivosPage() {
     <div className="animate-in fade-in-50 space-y-6 duration-300">
       <PageHeader
         title="Aprobación de dispositivos"
-        description="Compare el código con el que muestra la pantalla del kiosko antes de aprobar."
+        description="Apruebe el kiosko por el número que muestra su pantalla."
         icon={ShieldCheckIcon}
         breadcrumbs={[
           { label: "Inicio", href: "/admin/dashboard" },
@@ -98,8 +99,9 @@ export function AprobacionDispositivosPage() {
             return (
               <li key={s.id} className="flex flex-wrap items-center gap-3 p-4">
                 <div className="min-w-0 flex-1">
-                  <p className="text-foreground text-base font-bold">
-                    {s.equipoNombre ?? "Kiosko por aprobar"}
+                  <p className="text-foreground text-lg font-bold">{nombreDeSolicitud(s.numero)}</p>
+                  <p className="text-foreground text-sm">
+                    {s.equipoNombre ? `Asignado a: ${s.equipoNombre}` : "Sin asignar"}
                   </p>
                   <p className="text-muted-foreground text-xs">
                     Código de verificación:{" "}
@@ -140,10 +142,10 @@ export function AprobacionDispositivosPage() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Aprobar {porAprobar?.codigo}</DialogTitle>
+            <DialogTitle>Aprobar {porAprobar && nombreDeSolicitud(porAprobar.numero)}</DialogTitle>
             <DialogDescription>
-              Elija a qué kiosko corresponde. Si no está en la lista, regístrelo primero en Equipos
-              autorizados.
+              Código de verificación: {porAprobar?.codigo}. Elija a qué kiosko corresponde. Si no
+              está en la lista, regístrelo primero en Equipos autorizados.
             </DialogDescription>
           </DialogHeader>
           <SelectOption

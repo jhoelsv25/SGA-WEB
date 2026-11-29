@@ -26,14 +26,7 @@ import type {
   Persona,
   TipoDocumento,
 } from "../../../personas/types/personas.types";
-
-const contratoOptions: { value: TipoContrato; label: string }[] = [
-  { value: "nombrado", label: "Nombrado" },
-  { value: "contratado", label: "Contratado" },
-  { value: "destacado", label: "Destacado" },
-  { value: "encargado", label: "Encargado" },
-  { value: "practicante", label: "Practicante" },
-];
+import { useCatalogo } from "@/features/catalogos";
 
 const jornadaOptions: { value: string; label: string }[] = [
   { value: "20", label: "20 horas pedagógicas" },
@@ -76,6 +69,7 @@ export function CreateDocenteForm({
   const [motivoBaja, setMotivoBaja] = React.useState("");
   const [errorMotivoBaja, setErrorMotivoBaja] = React.useState<string | null>(null);
 
+  const condiciones = useCatalogo("condicion_docente");
   const {
     register,
     handleSubmit,
@@ -433,7 +427,7 @@ export function CreateDocenteForm({
                   name="tipoContrato"
                   render={({ field }) => (
                     <SelectOption
-                      options={contratoOptions}
+                      options={condiciones.opciones()}
                       value={field.value}
                       onSelect={(val) => field.onChange(val as TipoContrato)}
                       placeholder="Seleccionar contrato..."

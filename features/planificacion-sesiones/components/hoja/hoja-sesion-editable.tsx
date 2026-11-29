@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { PlusSignIcon } from "@hugeicons/core-free-icons";
-import { DOCUMENTO_SESION as M, fechaDocumento, MOMENTOS } from "../../consts";
+import { DOCUMENTO_SESION as M, fechaDocumento, MOMENTOS, CODIGO_LISTA_COTEJO } from "../../consts";
 import { useCompetencias, useDesempenos, useEnfoques } from "../../hooks";
 import type {
   Bloque,
@@ -16,7 +16,7 @@ import type {
   OpcionCatalogo,
   TransversalPlanificada,
 } from "../../types";
-import { rangoFechas, sumaMinutos } from "../../utils";
+import { rangoFechas, sumaMinutos, ofrecidos, sinRepetir } from "../../utils";
 import {
   AccionHoja,
   AyudaHoja,
@@ -375,7 +375,9 @@ export function HojaSesionEditable({
           <CeldaHoja>
             <SelectorHoja
               etiqueta="Instrumento de evaluación"
-              opciones={instrumentos.map((o) => ({ valor: o.codigo, texto: o.nombre }))}
+              opciones={instrumentos
+                .filter((o) => o.disponible || o.codigo === f.instrumentoCodigo)
+                .map((o) => ({ valor: o.codigo, texto: o.nombre }))}
               seleccion={f.instrumentoCodigo ? [f.instrumentoCodigo] : []}
               disabled={solo}
               onCambio={([v]) => poner({ instrumentoCodigo: v })}
@@ -431,7 +433,7 @@ export function HojaSesionEditable({
         roles={M.firmas.roles}
         nombres={[docente, f.coordinador]}
       />
-      {/lista de cotejo/i.test(instrumento?.nombre ?? "") && (
+      {f.instrumentoCodigo === CODIGO_LISTA_COTEJO && (
         <AnexoListaCotejo
           finalidad={f.finalidad ?? ""}
           criterios={criterios}
@@ -475,7 +477,10 @@ function FilaCompetencia({
       <CeldaHoja>
         <SelectorHoja
           etiqueta={`Competencia ${n}`}
-          opciones={opciones.map((o) => ({ valor: o.id, texto: o.nombre }))}
+          opciones={ofrecidos(opciones, (o) => o.id === valor.competenciaId).map((o) => ({
+            valor: o.id,
+            texto: o.nombre,
+          }))}
           seleccion={valor.competenciaId ? [valor.competenciaId] : []}
           disabled={solo}
           className="pr-5"
@@ -491,7 +496,10 @@ function FilaCompetencia({
         <SelectorHoja
           multiple
           etiqueta={`Capacidades de la competencia ${n}`}
-          opciones={(competencia?.capacidades ?? []).map((c) => ({ valor: c, texto: c }))}
+          opciones={sinRepetir(competencia?.capacidades ?? [], valor.capacidades).map((c) => ({
+            valor: c,
+            texto: c,
+          }))}
           seleccion={valor.capacidades}
           disabled={solo || !competencia}
           vacioLista="Primero elija la competencia."
@@ -594,7 +602,10 @@ function TablaTransversales({
                 <SelectorHoja
                   multiple
                   etiqueta={`Capacidades de ${nombre}`}
-                  opciones={(c?.capacidades ?? []).map((x) => ({ valor: x, texto: x }))}
+                  opciones={sinRepetir(c?.capacidades ?? [], t.capacidades).map((x) => ({
+                    valor: x,
+                    texto: x,
+                  }))}
                   seleccion={t.capacidades}
                   disabled={solo}
                   onCambio={(capacidades) => poner(t.competenciaId, { capacidades })}
@@ -623,7 +634,9 @@ function TablaTransversales({
         <SelectorHoja
           multiple
           etiqueta="Competencias transversales que trabaja (opcional)"
-          opciones={catalogo.map((c) => ({ valor: c.id, texto: c.nombre }))}
+          opciones={ofrecidos(catalogo, (c) => valor.some((t) => t.competenciaId === c.id)).map(
+            (c) => ({ valor: c.id, texto: c.nombre }),
+          )}
           seleccion={valor.map((t) => t.competenciaId)}
           className="mt-[2pt] w-auto"
           onCambio={(ids) =>
@@ -683,7 +696,9 @@ function TablaEnfoques({
                 <SelectorHoja
                   multiple
                   etiqueta={`Valores de ${nombre}`}
-                  opciones={(c?.valores ?? []).map((v) => ({ valor: v.nombre, texto: v.nombre }))}
+                  opciones={ofrecidos(c?.valores ?? [], (v) => e.valores.includes(v.nombre)).map(
+                    (v) => ({ valor: v.nombre, texto: v.nombre }),
+                  )}
                   seleccion={e.valores}
                   disabled={solo}
                   onCambio={(valores) => {
@@ -741,7 +756,9 @@ function TablaEnfoques({
         <SelectorHoja
           multiple
           etiqueta="Enfoques transversales que trabaja (opcional)"
-          opciones={catalogo.map((e) => ({ valor: e.id, texto: e.nombre }))}
+          opciones={ofrecidos(catalogo, (c) => valor.some((e) => e.enfoqueId === c.id)).map(
+            (e) => ({ valor: e.id, texto: e.nombre }),
+          )}
           seleccion={valor.map((e) => e.enfoqueId)}
           className="mt-[2pt] w-auto"
           onCambio={(ids) =>

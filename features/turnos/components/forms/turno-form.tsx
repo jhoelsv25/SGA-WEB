@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
+import { useConfirmarBaja } from "@/components/common/confirm-dialog";
 import { Spinner } from "@/components/common/spinner";
 import { SelectOption } from "@/components/common/select";
 import { DIAS_SEMANA, DIAS_LABORABLES_DEFAULT } from "../../consts";
@@ -42,6 +43,7 @@ export function TurnoForm({
   isSubmitting = false,
 }: TurnoFormProps) {
   const isEditing = Boolean(initialTurno);
+  const { pedirBaja, dialogoBaja } = useConfirmarBaja();
 
   const {
     register,
@@ -299,7 +301,16 @@ export function TurnoForm({
                 <Switch
                   id="activo"
                   checked={field.value}
-                  onCheckedChange={field.onChange}
+                  onCheckedChange={(activo) => {
+                    if (activo || !(initialTurno?.id && initialTurno.activo))
+                      return field.onChange(activo);
+                    pedirBaja({
+                      titulo: "¿Desactivar este turno?",
+                      detalle:
+                        "Al guardar, las marcaciones se registrarán sin cómputo de tardanzas.",
+                      confirmar: () => field.onChange(false),
+                    });
+                  }}
                   disabled={isSubmitting}
                 />
               )}
@@ -401,6 +412,7 @@ export function TurnoForm({
           <span>Guardar turno</span>
         </Button>
       </div>
+      {dialogoBaja}
     </form>
   );
 }

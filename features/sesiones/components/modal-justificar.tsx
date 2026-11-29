@@ -90,7 +90,9 @@ function Formulario({
       <div className="space-y-1.5">
         <Label className="text-sm font-medium">Motivo *</Label>
         <SelectOption
-          options={motivos.map((m) => ({ value: m.codigo, label: m.etiqueta }))}
+          options={motivos
+            .filter((m) => m.disponible)
+            .map((m) => ({ value: m.codigo, label: m.etiqueta }))}
           value={codigo}
           onSelect={(valor) => {
             setCodigo(valor);

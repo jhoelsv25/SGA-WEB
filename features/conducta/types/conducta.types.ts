@@ -1,6 +1,7 @@
 export type TipoIncidencia = "merito" | "falta";
-export type GravedadFalta = "leve" | "grave" | "muy_grave";
-export type TipoObservacion = "academica" | "conductual" | "socioemocional" | "salud" | "familiar";
+/** Códigos de las tablas del sistema (RF-026). */
+export type GravedadFalta = string;
+export type TipoObservacion = string;
 
 export interface IncidenciaItem {
   id: string;

@@ -7,9 +7,17 @@ import { PageState } from "@/components/common/page-state";
 import { SelectOption } from "@/components/common/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  AltaCompetencia,
+  CapacidadesDeCompetencia,
+} from "../components/catalogo/gestion-competencias";
+import { GestionEnfoques } from "../components/catalogo/gestion-enfoques";
 import { useCompetencias, useCrearDesempeno, useDesempenos, useEditarDesempeno } from "../hooks";
 
-/** Dirección corrige o agrega desempeños; las sesiones ya planificadas conservan su texto. */
+/**
+ * Dirección da de alta y de baja competencias, capacidades, enfoques y valores, y corrige o agrega
+ * desempeños. Las sesiones ya planificadas conservan su texto.
+ */
 export function CatalogoCurricularPage() {
   const competencias = useCompetencias();
   const [competenciaId, setCompetenciaId] = React.useState<string>();
@@ -19,12 +27,13 @@ export function CatalogoCurricularPage() {
   const crear = useCrearDesempeno();
   const [editando, setEditando] = React.useState<{ id: string; texto: string } | null>(null);
   const [nuevo, setNuevo] = React.useState("");
+  const elegida = competencias.data?.find((c) => c.id === competenciaId);
 
   return (
     <div className="animate-in fade-in-50 flex flex-col gap-2 duration-300">
       <PageHeader
         title="Catálogo curricular"
-        description="Competencias, capacidades y desempeños del CNEB por grado."
+        description="Competencias, capacidades, desempeños y enfoques transversales."
         icon={Book02Icon}
         breadcrumbs={[
           { label: "Inicio", href: "/admin/dashboard" },
@@ -42,7 +51,7 @@ export function CatalogoCurricularPage() {
             <SelectOption
               options={(competencias.data ?? []).map((c) => ({
                 value: c.id,
-                label: c.nombre,
+                label: c.activo ? c.nombre : `${c.nombre} (de baja)`,
                 group: c.areaCodigo ?? "Transversales",
               }))}
               value={competenciaId}
@@ -64,54 +73,58 @@ export function CatalogoCurricularPage() {
               ))}
             </div>
           </div>
+          <AltaCompetencia />
+          {elegida && <CapacidadesDeCompetencia key={elegida.id} competencia={elegida} />}
           {competenciaId && (
-            <PageState
-              isLoading={desempenos.isLoading}
-              isError={desempenos.isError}
-              error={desempenos.error}
-              onRetry={() => void desempenos.refetch()}
-              isEmpty={desempenos.data?.length === 0}
-              empty={{ title: "Sin desempeños", description: "Puede agregar el primero abajo." }}
-            >
-              <ul className="space-y-2">
-                {desempenos.data?.map((d) => (
-                  <li key={d.id} className="border-border/80 rounded-2xl border p-3 text-sm">
-                    {editando?.id === d.id ? (
-                      <div className="flex gap-2">
-                        <Input
-                          value={editando.texto}
-                          onChange={(e) => setEditando({ id: d.id, texto: e.target.value })}
-                        />
-                        <Button
-                          disabled={!editando.texto.trim() || editar.isPending}
-                          onClick={() =>
-                            editar.mutate(
-                              { id: d.id, texto: editando.texto.trim() },
-                              { onSuccess: () => setEditando(null) },
-                            )
-                          }
-                        >
-                          Guardar
-                        </Button>
-                        <Button variant="ghost" onClick={() => setEditando(null)}>
-                          Cancelar
-                        </Button>
-                      </div>
-                    ) : (
-                      <div className="flex items-start justify-between gap-3">
-                        <span>{d.texto}</span>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setEditando({ id: d.id, texto: d.texto })}
-                        >
-                          Corregir
-                        </Button>
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
+            <>
+              <PageState
+                isLoading={desempenos.isLoading}
+                isError={desempenos.isError}
+                error={desempenos.error}
+                onRetry={() => void desempenos.refetch()}
+                isEmpty={desempenos.data?.length === 0}
+                empty={{ title: "Sin desempeños", description: "Puede agregar el primero abajo." }}
+              >
+                <ul className="space-y-2">
+                  {desempenos.data?.map((d) => (
+                    <li key={d.id} className="border-border/80 rounded-2xl border p-3 text-sm">
+                      {editando?.id === d.id ? (
+                        <div className="flex gap-2">
+                          <Input
+                            value={editando.texto}
+                            onChange={(e) => setEditando({ id: d.id, texto: e.target.value })}
+                          />
+                          <Button
+                            disabled={!editando.texto.trim() || editar.isPending}
+                            onClick={() =>
+                              editar.mutate(
+                                { id: d.id, texto: editando.texto.trim() },
+                                { onSuccess: () => setEditando(null) },
+                              )
+                            }
+                          >
+                            Guardar
+                          </Button>
+                          <Button variant="ghost" onClick={() => setEditando(null)}>
+                            Cancelar
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex items-start justify-between gap-3">
+                          <span>{d.texto}</span>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setEditando({ id: d.id, texto: d.texto })}
+                          >
+                            Corregir
+                          </Button>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </PageState>
               <div className="flex gap-2 pt-2">
                 <Input
                   value={nuevo}
@@ -130,8 +143,9 @@ export function CatalogoCurricularPage() {
                   Agregar
                 </Button>
               </div>
-            </PageState>
+            </>
           )}
+          <GestionEnfoques />
         </div>
       </PageState>
     </div>

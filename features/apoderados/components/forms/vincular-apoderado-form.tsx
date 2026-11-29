@@ -12,20 +12,8 @@ import {
   vincularApoderadoSchema,
   type VincularApoderadoFormValues,
 } from "../../schemas/apoderados.schema";
-import type { Apoderado, Parentesco } from "../../types/apoderados.types";
-
-const parentescoOptions: { value: Parentesco; label: string }[] = [
-  { value: "madre", label: "Madre" },
-  { value: "padre", label: "Padre" },
-  { value: "tutor_legal", label: "Tutor(a) Legal" },
-  { value: "abuela", label: "Abuela" },
-  { value: "abuelo", label: "Abuelo" },
-  { value: "tia", label: "Tía" },
-  { value: "tio", label: "Tío" },
-  { value: "hermana", label: "Hermana mayor" },
-  { value: "hermano", label: "Hermano mayor" },
-  { value: "otro", label: "Otro parentesco / familiar" },
-];
+import type { Apoderado } from "../../types/apoderados.types";
+import { useCatalogo } from "@/features/catalogos";
 
 interface VincularApoderadoFormProps {
   estudianteId: string;
@@ -44,6 +32,7 @@ export function VincularApoderadoForm({
   isLoading = false,
   onCancel,
 }: VincularApoderadoFormProps) {
+  const parentescos = useCatalogo("parentesco");
   const {
     register,
     handleSubmit,
@@ -92,9 +81,9 @@ export function VincularApoderadoForm({
           name="parentesco"
           render={({ field }) => (
             <SelectOption
-              options={parentescoOptions}
+              options={parentescos.opciones()}
               value={field.value || "madre"}
-              onSelect={(val) => field.onChange(val as Parentesco)}
+              onSelect={(val) => field.onChange(val)}
               disabled={isLoading}
             />
           )}

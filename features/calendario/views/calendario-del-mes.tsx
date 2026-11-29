@@ -5,9 +5,9 @@ import { ListToolbar } from "@/components/common/list-toolbar";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { ListFilterController } from "@/components/common/list-toolbar/filters";
 import { calendarioFilterDefs } from "../config";
-import { ETIQUETAS_EVENTO } from "../consts";
-import { CASILLA_EVENTO } from "../consts/colores";
-import { TIPOS_EVENTO, type EventoCalendario } from "../types";
+import { useCatalogo } from "@/features/catalogos";
+import { colorDeEvento } from "../consts/colores";
+import type { EventoCalendario } from "../types";
 import { diasSinClasesDe, filtrarEventos } from "../utils";
 import { PanelDetalle } from "./detalle/panel-detalle";
 import { MiniCalendario } from "./lateral/mini-calendario";
@@ -64,15 +64,20 @@ export function CalendarioDelMes({
 }: CalendarioDelMesProps) {
   const [dia, setDia] = React.useState<string | null>(null);
   const [eventoId, setEventoId] = React.useState<string | null>(null);
+  const tiposDeEvento = useCatalogo("tipo_evento");
 
   // Las casillas cuentan según la búsqueda y el filtro de clases, sin importar lo marcado.
   const sinFiltroTipo = filtrarEventos(eventos, { busqueda, ocultos: [], clases });
   const visibles = filtrarEventos(eventos, { busqueda, ocultos, clases });
   const diasSinClases = diasSinClasesDe(visibles, desde, hasta);
 
-  const marcados = TIPOS_EVENTO.filter((t) => !ocultos.includes(t));
+  // Se listan los tipos disponibles y los que ya usan los eventos del mes
+  const tipos = tiposDeEvento.valores
+    .filter((v) => v.disponible || sinFiltroTipo.some((e) => e.tipo === v.codigo))
+    .map((v) => v.codigo);
+  const marcados = tipos.filter((t) => !ocultos.includes(t));
   const estadoTodos =
-    marcados.length === TIPOS_EVENTO.length ? true : marcados.length ? "indeterminate" : false;
+    marcados.length === tipos.length ? true : marcados.length ? "indeterminate" : false;
   const alternar = (tipo: string) =>
     listFilters.setMultiFilter(
       "ocultar",
@@ -86,14 +91,13 @@ export function CalendarioDelMes({
       total: sinFiltroTipo.length,
       color: "",
       estado: estadoTodos as boolean | "indeterminate",
-      cambiar: () =>
-        listFilters.setMultiFilter("ocultar", estadoTodos === true ? [...TIPOS_EVENTO] : []),
+      cambiar: () => listFilters.setMultiFilter("ocultar", estadoTodos === true ? tipos : []),
     },
-    ...TIPOS_EVENTO.map((t) => ({
+    ...tipos.map((t) => ({
       valor: t,
-      etiqueta: ETIQUETAS_EVENTO[t],
+      etiqueta: tiposDeEvento.etiqueta(t),
       total: sinFiltroTipo.filter((e) => e.tipo === t).length,
-      color: CASILLA_EVENTO[t],
+      color: colorDeEvento(t).casilla,
       estado: !ocultos.includes(t) as boolean | "indeterminate",
       cambiar: () => alternar(t),
     })),

@@ -18,10 +18,11 @@ export function ModalResumenEstudiante({
   onOpenChange,
   matriculaId,
 }: ModalResumenEstudianteProps) {
-  const { data: resumen, isLoading } = useResumenConductaQuery(
-    matriculaId ?? undefined,
-    Boolean(open && matriculaId),
-  );
+  const {
+    data: resumen,
+    isLoading,
+    error,
+  } = useResumenConductaQuery(matriculaId ?? undefined, Boolean(open && matriculaId));
 
   return (
     <Modal
@@ -49,7 +50,7 @@ export function ModalResumenEstudiante({
         </div>
       ) : (
         <div className="text-muted-foreground py-8 text-center text-sm">
-          No se encontró información de conducta para esta matrícula.
+          {error?.message ?? "No se encontró información de conducta para esta matrícula."}
         </div>
       )}
     </Modal>

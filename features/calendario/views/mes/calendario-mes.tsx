@@ -3,7 +3,7 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { PlusSignIcon } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
-import { COLOR_EVENTO, TEXTO_EVENTO } from "../../consts/colores";
+import { colorDeEvento } from "../../consts/colores";
 import type { EventoCalendario } from "../../types";
 import { diasDeLaCuadricula, fechaDeIso, fechaLarga, isoDeFecha } from "../../utils";
 
@@ -117,7 +117,7 @@ export function CalendarioMes({
                   {delDia.slice(0, 3).map((e) => (
                     <span
                       key={e.id}
-                      className={cn("size-1.5 rounded-full", COLOR_EVENTO[e.tipo])}
+                      className={cn("size-1.5 rounded-full", colorDeEvento(e.tipo).fondo)}
                     />
                   ))}
                 </div>
@@ -131,8 +131,8 @@ export function CalendarioMes({
                       title={evento.titulo}
                       className={cn(
                         "focus-visible:ring-foreground pointer-events-auto shrink-0 truncate rounded px-1.5 py-0.5 text-left text-xs font-medium outline-none hover:brightness-110 focus-visible:ring-2 pointer-coarse:py-1.5",
-                        COLOR_EVENTO[evento.tipo],
-                        TEXTO_EVENTO[evento.tipo],
+                        colorDeEvento(evento.tipo).fondo,
+                        colorDeEvento(evento.tipo).texto,
                       )}
                     >
                       {evento.titulo}

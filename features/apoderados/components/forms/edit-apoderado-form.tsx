@@ -13,16 +13,8 @@ import {
   updateApoderadoSchema,
   type UpdateApoderadoFormValues,
 } from "../../schemas/apoderados.schema";
-import type { Apoderado, GradoInstruccion } from "../../types/apoderados.types";
-
-const gradoInstruccionOptions: { value: GradoInstruccion; label: string }[] = [
-  { value: "sin_estudios", label: "Sin estudios" },
-  { value: "primaria", label: "Primaria completa/incompleta" },
-  { value: "secundaria", label: "Secundaria completa/incompleta" },
-  { value: "tecnica", label: "Educación Técnica" },
-  { value: "universitaria", label: "Educación Universitaria" },
-  { value: "posgrado", label: "Posgrado (Maestría / Doctorado)" },
-];
+import type { Apoderado } from "../../types/apoderados.types";
+import { useCatalogo } from "@/features/catalogos";
 
 interface EditApoderadoFormProps {
   apoderado: Apoderado;
@@ -37,6 +29,7 @@ export function EditApoderadoForm({
   isLoading = false,
   onCancel,
 }: EditApoderadoFormProps) {
+  const grados = useCatalogo("grado_instruccion");
   const { register, handleSubmit, control } = useForm<UpdateApoderadoFormValues>({
     resolver: zodResolver(updateApoderadoSchema),
     defaultValues: {
@@ -66,9 +59,9 @@ export function EditApoderadoForm({
             name="gradoInstruccion"
             render={({ field }) => (
               <SelectOption
-                options={gradoInstruccionOptions}
+                options={grados.opciones(apoderado.gradoInstruccion)}
                 value={field.value || "universitaria"}
-                onSelect={(val) => field.onChange(val as GradoInstruccion)}
+                onSelect={(val) => field.onChange(val)}
                 disabled={isLoading}
               />
             )}

@@ -7,7 +7,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { formatDate, formatDateTime } from "@/lib/formatters/date";
-import { ETIQUETAS_MOTIVO_AUSENCIA } from "../../consts";
+import { NombreDeCatalogo } from "@/features/catalogos";
 import type { AusenciaResponseDto } from "../../types";
 import { formatearMinutos } from "../../utils";
 import { EstadoAusenciaBadge } from "./estado-ausencia-badge";
@@ -21,7 +21,6 @@ interface DetalleAusenciaHeaderProps {
  */
 export function DetalleAusenciaHeader({ ausencia }: DetalleAusenciaHeaderProps) {
   const fechaSesion = formatDate(ausencia.sesion.fecha, "dd/MM/yyyy");
-  const etiquetaMotivo = ETIQUETAS_MOTIVO_AUSENCIA[ausencia.motivo] || ausencia.motivo;
 
   return (
     <div className="space-y-4">
@@ -102,7 +101,9 @@ export function DetalleAusenciaHeader({ ausencia }: DetalleAusenciaHeaderProps) 
           </div>
           <p className="text-muted-foreground mt-2 text-xs">
             Motivo observado:{" "}
-            <span className="text-foreground font-semibold">{etiquetaMotivo}</span>
+            <span className="text-foreground font-semibold">
+              <NombreDeCatalogo clave="motivo_ausencia" codigo={ausencia.motivo} />
+            </span>
           </p>
           {ausencia.observacion && (
             <p className="bg-muted/40 text-foreground mt-1.5 rounded-xl p-2 text-xs italic">

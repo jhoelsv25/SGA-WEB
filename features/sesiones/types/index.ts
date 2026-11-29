@@ -73,6 +73,8 @@ export interface PanelSesiones {
 export interface MotivoJustificacion {
   codigo: string;
   etiqueta: string;
+  /** De baja o fuera de vigencia: solo sirve para filtrar y mostrar lo anterior (RF-026). */
+  disponible: boolean;
   requiereDocumento: boolean;
   requiereObservacion: boolean;
   aviso: string | null;

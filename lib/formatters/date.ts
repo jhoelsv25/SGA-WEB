@@ -49,6 +49,23 @@ export function formatDate(
 }
 
 /**
+ * Valor para un `<input type="datetime-local">`: la hora local, sin zona.
+ * Recortar el texto de la API mostraría la hora UTC y cada guardado la correría.
+ */
+export function aValorDateTimeLocal(date: Date | string | number | null | undefined): string {
+  return formatDate(date, "yyyy-MM-dd'T'HH:mm", "");
+}
+
+/**
+ * Fecha "yyyy-MM-dd" en la hora del colegio, restando `diasAtras`. No uses `toISOString()`:
+ * da la fecha UTC y desde las 19:00 de Lima ya es la de mañana.
+ */
+export function fechaEnColegio(diasAtras = 0, ahora: Date = new Date()): string {
+  const instante = new Date(ahora.getTime() - diasAtras * 86_400_000);
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima" }).format(instante);
+}
+
+/**
  * Formatea fecha y hora.
  * Ejemplo: formatDateTime("2026-09-04T10:30:00") -> "04/09/2026 10:30"
  */

@@ -1,9 +1,5 @@
 import { z } from "zod";
-import {
-  MENSAJES_AUSENCIA,
-  MOTIVOS_AUSENCIA,
-  type MotivoAusencia,
-} from "@/features/ausencias-docente/consts";
+import { MENSAJES_AUSENCIA, type MotivoAusencia } from "@/features/ausencias-docente/consts";
 
 export interface HorarioSesionRef {
   horaInicio: string;
@@ -19,9 +15,7 @@ export function crearCorregirAusenciaSchema(horarioSesion?: HorarioSesionRef) {
     .object({
       horaDesde: z.string().min(1, { message: "Indique la hora de inicio." }),
       horaHasta: z.string().min(1, { message: "Indique la hora de fin." }),
-      motivo: z.enum(MOTIVOS_AUSENCIA, {
-        message: "Seleccione un motivo válido.",
-      }),
+      motivo: z.string().min(1, "Seleccione un motivo válido."),
       observacion: z.string().optional().default(""),
       motivoCambio: z
         .string()

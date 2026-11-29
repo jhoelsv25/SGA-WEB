@@ -11,12 +11,10 @@ import { AlertCircleIcon, Award01Icon, Notification01Icon } from "@hugeicons/cor
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useMatriculasQuery } from "@/features/matriculas/hooks";
 import { useCrearIncidenciaMutation } from "../../hooks";
-import {
-  CATEGORIAS_SUGERIDAS_FALTA,
-  CATEGORIAS_SUGERIDAS_MERITO,
-  OPCIONES_GRAVEDAD,
-} from "../../constants";
+import { CATEGORIAS_SUGERIDAS_FALTA, CATEGORIAS_SUGERIDAS_MERITO } from "../../constants";
 import type { GravedadFalta, TipoIncidencia } from "../../types";
+import { useCatalogo } from "@/features/catalogos";
+import { fechaEnColegio } from "@/lib/formatters/date";
 
 export interface CrearIncidenciaFormProps {
   defaultMatriculaId?: string;
@@ -29,12 +27,13 @@ export function CrearIncidenciaForm({
   onCancel,
   onSuccess,
 }: CrearIncidenciaFormProps) {
-  const todayStr = React.useMemo(() => new Date().toISOString().split("T")[0], []);
+  const todayStr = React.useMemo(() => fechaEnColegio(), []);
 
   const [matriculaId, setMatriculaId] = React.useState(defaultMatriculaId ?? "");
   const [fecha, setFecha] = React.useState(todayStr);
   const [tipo, setTipo] = React.useState<TipoIncidencia>("falta");
   const [categoria, setCategoria] = React.useState("");
+  const gravedades = useCatalogo("gravedad_falta");
   const [gravedad, setGravedad] = React.useState<GravedadFalta>("leve");
   const [descripcion, setDescripcion] = React.useState("");
   const [lugar, setLugar] = React.useState("");
@@ -158,7 +157,7 @@ export function CrearIncidenciaForm({
           <div className="space-y-2">
             <Label className="text-sm font-medium">Gravedad</Label>
             <SelectOption
-              options={OPCIONES_GRAVEDAD}
+              options={gravedades.opciones()}
               value={gravedad}
               onSelect={(val) => setGravedad(val)}
               disabled={crearMutation.isPending}

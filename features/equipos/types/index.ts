@@ -63,6 +63,8 @@ export interface ValidarEquipoResponse {
 
 export interface EstadoSolicitudKiosko {
   codigo: string;
+  /** Número visible del equipo, por orden de llegada. */
+  numero: number;
   estado: number;
 }
 

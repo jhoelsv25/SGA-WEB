@@ -13,8 +13,8 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import { ETIQUETAS_EVENTO } from "../../consts";
-import { COLOR_EVENTO } from "../../consts/colores";
+import { useCatalogo } from "@/features/catalogos";
+import { colorDeEvento } from "../../consts/colores";
 import type { EventoCalendario } from "../../types";
 import { fechaLarga, formatoFecha } from "../../utils";
 
@@ -44,6 +44,8 @@ export function PanelDetalle({
   onEditar,
   onEliminar,
 }: PanelDetalleProps) {
+  const tiposDeEvento = useCatalogo("tipo_evento");
+
   return (
     <Sheet open={Boolean(evento || dia)} onOpenChange={(abierto) => !abierto && onCerrar()}>
       <SheetContent className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
@@ -59,8 +61,8 @@ export function PanelDetalle({
             <div className="space-y-5">
               <div className="space-y-2">
                 <span className="text-muted-foreground inline-flex items-center gap-2 text-xs font-medium">
-                  <span className={cn("size-2 rounded-full", COLOR_EVENTO[evento.tipo])} />
-                  {ETIQUETAS_EVENTO[evento.tipo]}
+                  <span className={cn("size-2 rounded-full", colorDeEvento(evento.tipo).fondo)} />
+                  {tiposDeEvento.etiqueta(evento.tipo)}
                 </span>
                 <p className="text-foreground text-xl font-bold break-words">{evento.titulo}</p>
                 <StatusBadge tone={evento.suspendeClases ? "warning" : "neutral"}>
@@ -105,14 +107,14 @@ export function PanelDetalle({
                   >
                     <span
                       aria-hidden="true"
-                      className={cn("w-1 shrink-0 rounded-full", COLOR_EVENTO[e.tipo])}
+                      className={cn("w-1 shrink-0 rounded-full", colorDeEvento(e.tipo).fondo)}
                     />
                     <span className="min-w-0">
                       <span className="text-foreground block text-sm font-semibold">
                         {e.titulo}
                       </span>
                       <span className="text-muted-foreground block text-xs">
-                        {ETIQUETAS_EVENTO[e.tipo]}
+                        {tiposDeEvento.etiqueta(e.tipo)}
                       </span>
                     </span>
                   </button>

@@ -18,15 +18,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon, CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
 import { Spinner } from "@/components/common/spinner";
-import { ETIQUETAS_EVENTO } from "../../consts";
+import { useCatalogo } from "@/features/catalogos";
 import { CampoFecha } from "@/components/common/date-field";
 import { eventoSchema, type EventoFormValues } from "../../schemas";
-import {
-  TIPOS_EVENTO,
-  TIPOS_SUSPENDEN_POR_DEFECTO,
-  type EventoCalendario,
-  type TipoEvento,
-} from "../../types";
+import type { EventoCalendario } from "../../types";
 
 interface EventoFormProps {
   evento?: EventoCalendario | null;
@@ -49,6 +44,7 @@ export function EventoForm({ evento, onSubmit, onCancel, isSubmitting = false }:
     },
   });
 
+  const tiposDeEvento = useCatalogo("tipo_evento");
   const suspende = useWatch({ control: form.control, name: "suspendeClases" });
 
   return (
@@ -89,9 +85,9 @@ export function EventoForm({ evento, onSubmit, onCancel, isSubmitting = false }:
             <Select
               value={field.value}
               onValueChange={(valor) => {
-                const tipo = valor as TipoEvento;
-                field.onChange(tipo);
-                form.setValue("suspendeClases", TIPOS_SUSPENDEN_POR_DEFECTO.has(tipo));
+                field.onChange(valor);
+                const elegido = tiposDeEvento.valores.find((v) => v.codigo === valor);
+                form.setValue("suspendeClases", elegido?.suspendeClases ?? false);
               }}
             >
               <SelectTrigger id="tipo" className="w-full">
@@ -99,9 +95,9 @@ export function EventoForm({ evento, onSubmit, onCancel, isSubmitting = false }:
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  {TIPOS_EVENTO.map((tipo) => (
-                    <SelectItem key={tipo} value={tipo}>
-                      {ETIQUETAS_EVENTO[tipo]}
+                  {tiposDeEvento.opciones(evento?.id ? evento.tipo : null).map((tipo) => (
+                    <SelectItem key={tipo.value} value={tipo.value}>
+                      {tipo.label}
                     </SelectItem>
                   ))}
                 </SelectGroup>
@@ -110,8 +106,7 @@ export function EventoForm({ evento, onSubmit, onCancel, isSubmitting = false }:
           )}
         />
         <p className="text-muted-foreground text-xs">
-          Feriado, suspensión y jornada pedagógica suspenden clases. Reunión, actividad y examen no,
-          salvo que lo marques.
+          Cada tipo indica si suspende clases; puede cambiarlo para este evento.
         </p>
       </div>
 

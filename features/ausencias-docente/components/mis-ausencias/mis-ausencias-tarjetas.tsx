@@ -5,7 +5,7 @@ import { EyeIcon, FileEditIcon, Image01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/formatters/date";
-import { ETIQUETAS_MOTIVO_AUSENCIA } from "../../consts";
+import { NombreDeCatalogo } from "@/features/catalogos";
 import type { AusenciaResponseDto } from "../../types";
 import { esDescargoPermitido, formatearMinutos } from "../../utils";
 import { EstadoAusenciaBadge } from "./estado-ausencia-badge";
@@ -25,7 +25,6 @@ export function MisAusenciaTarjetaMovil({
   onAbrirDescargo,
 }: MisAusenciaTarjetaMovilProps) {
   const fechaSesion = formatDate(ausencia.sesion.fecha, "dd/MM/yyyy");
-  const etiquetaMotivo = ETIQUETAS_MOTIVO_AUSENCIA[ausencia.motivo] || ausencia.motivo;
   const puedeDescargar = esDescargoPermitido(ausencia);
 
   return (
@@ -63,7 +62,10 @@ export function MisAusenciaTarjetaMovil({
       {/* Motivo y observación */}
       <div className="mt-2.5 space-y-1 text-xs">
         <p className="text-muted-foreground">
-          Motivo: <strong className="text-foreground">{etiquetaMotivo}</strong>
+          Motivo:{" "}
+          <strong className="text-foreground">
+            <NombreDeCatalogo clave="motivo_ausencia" codigo={ausencia.motivo} />
+          </strong>
         </p>
         {ausencia.observacion && (
           <p className="bg-muted/20 text-foreground line-clamp-2 rounded-lg p-2 italic">

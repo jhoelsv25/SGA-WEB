@@ -28,6 +28,34 @@ export async function getPanelSesionesHoy(): Promise<PanelSesiones> {
   }
 }
 
+export async function getSesionesSinSalida(): Promise<Sesion[]> {
+  try {
+    const { data } = await apiClient.get<Sesion[]>(SESIONES_ENDPOINTS.SIN_SALIDA);
+    return data;
+  } catch (error) {
+    handleApiError(error, "Error al cargar las sesiones sin firma de salida.");
+  }
+}
+
+export async function registrarSalidaReal({
+  id,
+  ...cuerpo
+}: {
+  id: string;
+  hora: string;
+  sustento: string;
+}): Promise<MensajeSesion> {
+  try {
+    const { data } = await apiClient.patch<MensajeSesion>(
+      SESIONES_ENDPOINTS.SALIDA_REAL(id),
+      cuerpo,
+    );
+    return data;
+  } catch (error) {
+    handleApiError(error, "No se pudo registrar la salida.");
+  }
+}
+
 export async function getJustificacionesSolicitadas(
   filtros: FiltrosBandejaJustificaciones = {},
 ): Promise<SolicitudJustificacion[]> {

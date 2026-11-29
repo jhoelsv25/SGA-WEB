@@ -1,18 +1,5 @@
-export const TIPOS_EVENTO = [
-  "feriado",
-  "suspension",
-  "jornada_pedagogica",
-  "reunion",
-  "actividad",
-  "examen",
-] as const;
-export type TipoEvento = (typeof TIPOS_EVENTO)[number];
-
-export const TIPOS_SUSPENDEN_POR_DEFECTO: ReadonlySet<TipoEvento> = new Set([
-  "feriado",
-  "suspension",
-  "jornada_pedagogica",
-]);
+/** Código de la tabla del sistema «Tipos de evento» (RF-026). */
+export type TipoEvento = string;
 
 export interface EventoCalendario {
   id: string;

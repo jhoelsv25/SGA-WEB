@@ -8,15 +8,12 @@ import { Spinner } from "@/components/common/spinner";
 import { StatusBadge } from "@/components/common/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  ETIQUETAS_MOTIVO_AUSENCIA,
-  type MotivoAusencia,
-} from "@/features/ausencias-docente/consts";
 import { useHistorialAusencia } from "@/features/ausencias-docente/hooks";
 import type { AusenciaResponseDto } from "@/features/ausencias-docente/types";
 import { formatearFechaLimite, formatearMinutos } from "@/features/ausencias-docente/utils";
 import { formatDateTime } from "@/lib/formatters/date";
 import { GaleriaEvidencias } from "./galeria-evidencias";
+import { NombreDeCatalogo } from "@/features/catalogos";
 
 interface ModalHistorialAusenciaProps {
   ausencia: AusenciaResponseDto | null;
@@ -100,9 +97,6 @@ export function ModalHistorialAusencia({
         {!isLoading && !isError && versiones.length > 0 && (
           <div className="space-y-3">
             {versiones.map((v) => {
-              const etiquetaMotivo =
-                ETIQUETAS_MOTIVO_AUSENCIA[v.motivo as MotivoAusencia] ?? v.motivo;
-
               return (
                 <div
                   key={v.version}
@@ -140,7 +134,9 @@ export function ModalHistorialAusencia({
 
                     <div>
                       <span className="text-muted-foreground">Motivo: </span>
-                      <span className="text-foreground font-medium">{etiquetaMotivo}</span>
+                      <span className="text-foreground font-medium">
+                        <NombreDeCatalogo clave="motivo_ausencia" codigo={v.motivo} />
+                      </span>
                     </div>
 
                     <div className="sm:col-span-2">

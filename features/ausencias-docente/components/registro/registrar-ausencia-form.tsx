@@ -11,13 +11,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { OPCIONES_MOTIVO_AUSENCIA, type MotivoAusencia } from "../../consts";
+import { type MotivoAusencia } from "../../consts";
 import { useRegistrarAusencia } from "../../hooks";
 import { AdjuntarFotos } from "./adjuntar-fotos";
 import { CalculadorMinutosBadge } from "./calculador-minutos-badge";
 import { ResumenSesionAusencia } from "./resumen-sesion-ausencia";
 import { esquemaRegistroAusencia, type EsquemaRegistroAusenciaValores } from "./schemas";
 import type { FotoEvidenciaLocal, SesionParaRegistroAusencia } from "./types";
+import { useCatalogo } from "@/features/catalogos";
 
 interface RegistrarAusenciaFormProps {
   sesion: SesionParaRegistroAusencia;
@@ -34,6 +35,7 @@ export function RegistrarAusenciaForm({ sesion, onExito, onCancel }: RegistrarAu
   const [fotos, setFotos] = React.useState<FotoEvidenciaLocal[]>([]);
   const registrarMutation = useRegistrarAusencia();
 
+  const motivos = useCatalogo("motivo_ausencia");
   const {
     register,
     handleSubmit,
@@ -135,7 +137,7 @@ export function RegistrarAusenciaForm({ sesion, onExito, onCancel }: RegistrarAu
           name="motivo"
           render={({ field }) => (
             <SelectOption<MotivoAusencia>
-              options={OPCIONES_MOTIVO_AUSENCIA}
+              options={motivos.opciones()}
               value={field.value}
               onSelect={(val) => field.onChange(val)}
               placeholder="Seleccionar motivo..."

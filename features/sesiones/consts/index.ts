@@ -16,10 +16,15 @@ export const JUSTIFICACION_ARCHIVO = {
 
 export const INTERVALO_PANEL_SESIONES_MS = 30_000;
 
+/** RF-011 V8: roles que registran la salida real de una sesión sin firma. */
+export const ROLES_REGISTRAN_SALIDA_REAL: readonly string[] = ["Director", "Subdirector"];
+
 export const SESIONES_ENDPOINTS = {
   BASE: "/sesiones-clase",
   HOY: "/sesiones-clase/hoy",
   JUSTIFICACIONES: "/sesiones-clase/justificaciones",
+  SIN_SALIDA: "/sesiones-clase/sin-salida",
+  SALIDA_REAL: (id: string) => `/sesiones-clase/${id}/salida-real`,
   MOTIVOS_JUSTIFICACION: "/sesiones-clase/justificaciones/motivos",
   HISTORIAL_JUSTIFICACIONES: "/sesiones-clase/justificaciones/historial",
   DETALLE_JUSTIFICACION: (id: string) => `/sesiones-clase/justificaciones/${id}`,

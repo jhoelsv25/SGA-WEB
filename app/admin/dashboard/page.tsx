@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/common/empty-state";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { fechaEnColegio } from "@/lib/formatters/date";
 import {
   AdminDashboardView,
   DashboardHeaderFilters,
@@ -110,23 +111,18 @@ export default function DashboardPage() {
 
   // Calcular fechas desde/hasta según rangoFecha
   const { fechaDesde, fechaHasta } = React.useMemo(() => {
-    const hoy = new Date();
-    const hoyStr = hoy.toISOString().split("T")[0];
+    const hoy = fechaEnColegio();
 
     if (rangoFecha === "hoy") {
-      return { fechaDesde: hoyStr, fechaHasta: hoyStr };
+      return { fechaDesde: hoy, fechaHasta: hoy };
     }
 
     if (rangoFecha === "semana") {
-      const hace7Dias = new Date();
-      hace7Dias.setDate(hoy.getDate() - 7);
-      return { fechaDesde: hace7Dias.toISOString().split("T")[0], fechaHasta: hoyStr };
+      return { fechaDesde: fechaEnColegio(7), fechaHasta: hoy };
     }
 
     if (rangoFecha === "mes") {
-      const hace30Dias = new Date();
-      hace30Dias.setDate(hoy.getDate() - 30);
-      return { fechaDesde: hace30Dias.toISOString().split("T")[0], fechaHasta: hoyStr };
+      return { fechaDesde: fechaEnColegio(30), fechaHasta: hoy };
     }
 
     return { fechaDesde: undefined, fechaHasta: undefined };

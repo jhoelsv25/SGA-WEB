@@ -1,6 +1,4 @@
 import type { ListFilterDef } from "@/components/common/list-toolbar/filters";
-import { ETIQUETAS_EVENTO } from "../consts";
-import { TIPOS_EVENTO } from "../types";
 
 export const calendarioFilterDefs: readonly ListFilterDef[] = [
   {
@@ -9,10 +7,11 @@ export const calendarioFilterDefs: readonly ListFilterDef[] = [
     placeholder: "Buscar por título del evento...",
   },
   {
-    // Tipos desmarcados en las casillas; sin valor se ven todos.
+    // Tipos desmarcados en las casillas; sin valor se ven todos. Las opciones son la tabla del
+    // sistema (RF-026), por eso no se listan aquí.
     type: "multiSelect",
     key: "ocultar",
-    options: TIPOS_EVENTO.map((tipo) => ({ label: ETIQUETAS_EVENTO[tipo], value: tipo })),
+    options: [],
   },
   {
     type: "select",

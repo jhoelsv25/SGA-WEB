@@ -148,3 +148,15 @@ export function semanasDeBimestre(fechaInicio: string, fechaFin: string): Semana
 }
 export * from "./progreso";
 export * from "./documento";
+
+/** Lo que se ofrece al planificar: lo activo más lo que la sesión ya tenía (RF-026). */
+export function ofrecidos<T extends { activo: boolean }>(
+  lista: T[],
+  yaElegido: (item: T) => boolean,
+): T[] {
+  return lista.filter((item) => item.activo || yaElegido(item));
+}
+
+export function sinRepetir(...listas: string[][]): string[] {
+  return [...new Set(listas.flat())];
+}

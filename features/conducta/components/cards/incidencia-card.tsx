@@ -18,8 +18,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { GRAVEDAD_CONFIG } from "../../constants";
+import { COLOR_GRAVEDAD } from "../../constants";
 import type { IncidenciaItem } from "../../types";
+import { useCatalogo } from "@/features/catalogos";
 
 export interface IncidenciaCardProps {
   incidencia: IncidenciaItem;
@@ -48,10 +49,8 @@ export function IncidenciaCard({
   }, [incidencia.creadoEn, incidencia.registradoPorId, currentUserId, currentTimestamp]);
 
   const esMerito = incidencia.tipo === "merito";
-  const gravedadConfig =
-    incidencia.gravedad && GRAVEDAD_CONFIG[incidencia.gravedad]
-      ? GRAVEDAD_CONFIG[incidencia.gravedad]
-      : null;
+  const gravedades = useCatalogo("gravedad_falta");
+  const gravedad = incidencia.gravedad;
 
   return (
     <Card className="border-border/80 hover:border-primary/40 overflow-hidden border transition-all hover:shadow-xs">
@@ -71,10 +70,10 @@ export function IncidenciaCard({
               ) : (
                 <Badge
                   variant="outline"
-                  className={cn("text-[11px] font-medium", gravedadConfig?.badgeClass)}
+                  className={cn("text-[11px] font-medium", gravedad && COLOR_GRAVEDAD[gravedad])}
                 >
                   <HugeiconsIcon icon={AlertCircleIcon} className="mr-1 h-3.5 w-3.5" />
-                  {gravedadConfig?.label ?? "Falta (−)"}
+                  {gravedad ? `Falta ${gravedades.etiqueta(gravedad).toLowerCase()}` : "Falta (−)"}
                 </Badge>
               )}
 

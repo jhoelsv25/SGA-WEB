@@ -4,7 +4,6 @@ import {
   Award01Icon,
   BookEditIcon,
   BookOpen01Icon,
-  Books01Icon,
   Building03Icon,
   Key01Icon,
   Calendar03Icon,
@@ -41,6 +40,7 @@ import {
   UserCheck01Icon,
   UserGroupIcon,
 } from "@hugeicons/core-free-icons";
+import { seccionTablasSistema } from "./tablas-sistema";
 import type { NavSection } from "./types";
 
 /**
@@ -136,7 +136,7 @@ export const adminNavigation: NavSection[] = [
         link: "/admin/curriculum",
         icon: BookOpen01Icon,
         roles: ["admin"],
-        description: "Grados, cursos, secciones y catálogo curricular",
+        description: "Grados, cursos y secciones",
         items: [
           {
             id: "admin-curriculum",
@@ -155,14 +155,6 @@ export const adminNavigation: NavSection[] = [
             permissions: ["admin:sections:manage"],
             roles: ["admin"],
             description: "Distribución de secciones de 1.° a 5.°, turnos y vacantes",
-          },
-          {
-            id: "admin-catalogo-curricular",
-            label: "Catálogo curricular",
-            link: "/admin/catalogo-curricular",
-            icon: Books01Icon,
-            roles: ["admin"],
-            description: "Competencias, capacidades y desempeños del CNEB por grado",
           },
         ],
       },
@@ -536,7 +528,6 @@ export const adminNavigation: NavSection[] = [
         permissions: ["admin:roles:manage"],
         roles: ["admin"],
         description: "Roles del sistema y matriz de permisos",
-        rutasIncluidas: ["/admin/cargos"],
       },
       {
         id: "admin-audit",
@@ -689,4 +680,5 @@ export const adminNavigation: NavSection[] = [
       },
     ],
   },
+  seccionTablasSistema,
 ];

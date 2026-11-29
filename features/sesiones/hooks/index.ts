@@ -18,11 +18,17 @@ import {
   getMisSesiones,
   getMotivosJustificacion,
   getPanelSesionesHoy,
+  getSesionesSinSalida,
+  registrarSalidaReal,
   rechazarJustificacion,
   solicitarJustificacion,
   sugerirTemaSesion,
 } from "../api";
-import { INTERVALO_PANEL_SESIONES_MS, MENU_JUSTIFICACIONES_SESION } from "../consts";
+import {
+  INTERVALO_PANEL_SESIONES_MS,
+  MENU_JUSTIFICACIONES_SESION,
+  ROLES_REGISTRAN_SALIDA_REAL,
+} from "../consts";
 import type {
   FiltrosBandejaJustificaciones,
   FiltrosHistorialJustificaciones,
@@ -34,6 +40,7 @@ import { extraerMensajeSesion } from "../utils";
 export const sesionesKeys = {
   all: ["sesiones-clase"] as const,
   panel: (anioId?: string) => [...sesionesKeys.all, anioId ?? "vigente", "panel-hoy"] as const,
+  sinSalida: (anioId?: string) => [...sesionesKeys.all, anioId ?? "vigente", "sin-salida"] as const,
   justificaciones: (anioId?: string, filtros?: FiltrosBandejaJustificaciones) =>
     [...sesionesKeys.all, anioId ?? "vigente", "justificaciones", filtros ?? {}] as const,
   detalleJustificacion: (anioId: string | undefined, id: string) =>
@@ -56,6 +63,31 @@ export function usePanelSesionesHoy() {
     refetchIntervalInBackground: false,
     staleTime: 10_000,
     gcTime: 5 * 60_000,
+  });
+}
+
+/** Sesiones que quedaron sin firma de salida; solo las consulta quien puede registrarla. */
+export function useSesionesSinSalida() {
+  const { anio } = useAnioLectivo();
+  const { data } = useSession();
+  const habilitada = ROLES_REGISTRAN_SALIDA_REAL.includes(data?.user.activeRoleName ?? "");
+  return useQuery({
+    queryKey: sesionesKeys.sinSalida(anio?.id),
+    queryFn: getSesionesSinSalida,
+    enabled: habilitada,
+    staleTime: 30_000,
+  });
+}
+
+export function useRegistrarSalidaReal() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: registrarSalidaReal,
+    onSuccess: (respuesta) => {
+      queryClient.invalidateQueries({ queryKey: sesionesKeys.all });
+      toast.success(respuesta.mensaje);
+    },
+    onError: (error: Error) => toast.error(error.message),
   });
 }
 

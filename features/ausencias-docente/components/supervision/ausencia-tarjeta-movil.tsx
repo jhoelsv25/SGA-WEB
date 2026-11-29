@@ -5,7 +5,7 @@ import { Camera01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { StatusBadge } from "@/components/common/status-badge";
 import { Badge } from "@/components/ui/badge";
-import { ETIQUETAS_MOTIVO_AUSENCIA } from "@/features/ausencias-docente/consts";
+import { NombreDeCatalogo } from "@/features/catalogos";
 import type { AusenciaResponseDto } from "@/features/ausencias-docente/types";
 import { formatearFechaLimite, formatearMinutos } from "@/features/ausencias-docente/utils";
 import { AusenciaFilaAcciones } from "./ausencia-fila-acciones";
@@ -31,7 +31,6 @@ export function AusenciaTarjetaMovil({
   onCorregir,
   onAnular,
 }: AusenciaTarjetaMovilProps) {
-  const etiquetaMotivo = ETIQUETAS_MOTIVO_AUSENCIA[ausencia.motivo] ?? ausencia.motivo;
   const cantidadFotos = ausencia.fotos?.length ?? 0;
 
   return (
@@ -75,7 +74,9 @@ export function AusenciaTarjetaMovil({
           </Badge>
         </div>
 
-        <span className="text-2xs text-foreground font-medium">{etiquetaMotivo}</span>
+        <span className="text-2xs text-foreground font-medium">
+          <NombreDeCatalogo clave="motivo_ausencia" codigo={ausencia.motivo} />
+        </span>
       </div>
 
       {ausencia.observacion && (

@@ -13,6 +13,9 @@ export function parseUsuariosPermitidos(value: unknown): UsuarioPermitido[] {
   return [];
 }
 
+/** Nombre con el que se reconoce un equipo que pidió aprobación. */
+export const nombreDeSolicitud = (numero: number) => `Kiosko ${numero}`;
+
 /** Nombre simple y correlativo para un kiosko nuevo: «Kiosko 1», «Kiosko 2»… */
 export function siguienteNombreKiosko(equipos: { nombre: string }[]): string {
   const usados = equipos.map((e) => Number(/^\s*kiosko\s+(\d+)\s*$/i.exec(e.nombre)?.[1] ?? 0));

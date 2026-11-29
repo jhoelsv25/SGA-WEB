@@ -7,6 +7,7 @@ import { Alert02Icon, RefreshIcon, SecurityLockIcon } from "@hugeicons/core-free
 import { Button } from "@/components/ui/button";
 import { ESTADO_SOLICITUD_KIOSKO } from "@/features/equipos/consts";
 import { useSolicitudKiosko } from "@/features/equipos/hooks/use-solicitudes-kiosko";
+import { nombreDeSolicitud } from "@/features/equipos/utils";
 
 interface KioskoPantallaNoAutorizadoProps {
   /** Motivo por el que no se pudo validar el equipo. */
@@ -22,13 +23,15 @@ export function KioskoPantallaNoAutorizado({
 }: KioskoPantallaNoAutorizadoProps) {
   const solicitud = useSolicitudKiosko(onReintentar);
 
+  const nombre = solicitud.data ? nombreDeSolicitud(solicitud.data.numero) : null;
+
   const mensajeSolicitud = solicitud.isError
     ? solicitud.error.message
     : solicitud.data?.estado === ESTADO_SOLICITUD_KIOSKO.RECHAZADA
       ? "La solicitud fue rechazada. Comuníquese con el administrador."
       : solicitud.data?.estado === ESTADO_SOLICITUD_KIOSKO.APROBADA
         ? "Equipo aprobado. Si no se activa, revise que el kiosko esté activo."
-        : "Pida al administrador que apruebe este código. La pantalla se activará sola.";
+        : `Pida al administrador que apruebe ${nombre ? `el ${nombre}` : "este equipo"}. La pantalla se activará sola.`;
 
   return (
     <div
@@ -56,11 +59,13 @@ export function KioskoPantallaNoAutorizado({
         </div>
 
         <div className="border-primary/30 bg-primary/5 space-y-1.5 rounded-xl border p-4">
-          <p className="text-muted-foreground text-xs font-semibold uppercase">
-            Código de este equipo
-          </p>
-          <p className="text-primary font-mono text-2xl font-extrabold tracking-wider select-text">
-            {solicitud.data?.codigo ?? "—"}
+          <p className="text-muted-foreground text-xs font-semibold uppercase">Este equipo es</p>
+          <p className="text-primary text-4xl font-extrabold select-text">{nombre ?? "—"}</p>
+          <p className="text-muted-foreground text-xs">
+            Código de verificación:{" "}
+            <span className="text-foreground font-mono font-semibold select-text">
+              {solicitud.data?.codigo ?? "—"}
+            </span>
           </p>
           <p className="text-muted-foreground text-xs">{mensajeSolicitud}</p>
         </div>
