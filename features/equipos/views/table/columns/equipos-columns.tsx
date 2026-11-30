@@ -53,6 +53,14 @@ export function getEquiposColumns({
                   </>
                 )}
               </div>
+              {equipo.computadora && (
+                <div className="text-muted-foreground mt-0.5 text-xs">
+                  {equipo.computadora.nombre && `${equipo.computadora.nombre} · `}
+                  <span className="text-foreground font-mono font-semibold select-text">
+                    {equipo.computadora.codigo}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         );

@@ -9,6 +9,7 @@ import { ThemeToggle } from "@/components/common/theme-toggle";
 import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 import { resolveBackendUrl } from "@/lib/api-client";
+import { useValidarKioskoQuery } from "@/features/equipos/hooks";
 import { identidadKiosko } from "../utils/identidad";
 import type { Institucion } from "@/features/institucion/types";
 import type { Equipo, ValidarEquipoResponse } from "@/features/equipos/types";
@@ -28,6 +29,7 @@ export function KioskoHeader({
 }: KioskoHeaderProps) {
   const nombreInstitucion = institucion?.nombre || siteConfig.institution.name;
   const identidad = equipo ? identidadKiosko(equipo) : null;
+  const computadora = useValidarKioskoQuery().data?.computadora;
 
   // La franja va en la misma fila que el logo y los controles para no quitar alto al teclado
   return (
@@ -60,7 +62,7 @@ export function KioskoHeader({
           <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white/20">
             <HugeiconsIcon icon={identidad.icono} className="size-7" aria-hidden="true" />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h1 className="text-lg leading-tight font-extrabold tracking-tight sm:text-2xl">
               {equipo.nombre} · {identidad.funcion}
             </h1>
@@ -68,6 +70,12 @@ export function KioskoHeader({
               {[nombreInstitucion, equipo.ubicacion].filter(Boolean).join(" · ")}
             </p>
           </div>
+          {computadora && (
+            <p className="shrink-0 rounded-xl bg-white/20 px-3 py-1.5 text-right leading-tight select-text">
+              <span className="block text-sm font-bold sm:text-base">{computadora.nombre}</span>
+              <span className="block font-mono text-[11px] sm:text-xs">{computadora.codigo}</span>
+            </p>
+          )}
         </div>
       ) : (
         <h1 className="text-foreground min-w-0 flex-1 truncate text-base font-bold tracking-tight sm:text-lg">

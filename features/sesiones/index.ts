@@ -8,4 +8,5 @@ export * from "./components";
 export * from "./kiosko";
 export * from "./sesiones-hoy-page";
 export * from "./mis-sesiones-page";
+export * from "./mi-clase-page";
 export * from "./justificaciones-sesion-page";

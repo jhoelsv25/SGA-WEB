@@ -26,5 +26,4 @@ export const TEXTOS_MI_HORARIO = {
   ETIQUETA_RECESO: "Receso",
   ETIQUETA_AULA: "Aula",
   ETIQUETA_SIN_AULA: "Sin aula asignada",
-  ETIQUETA_BLOQUE_DOBLE: "Bloque doble",
 } as const;

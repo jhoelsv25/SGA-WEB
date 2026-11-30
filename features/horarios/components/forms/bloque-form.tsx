@@ -300,7 +300,7 @@ export function BloqueForm({
             {...form.register("horaFin")}
           />
           <p className="text-muted-foreground text-[11px]">
-            1 hora pedagógica = 45 min · Bloque doble = 90 min · 2 horas = 120 min
+            1 hora pedagógica = 45 minutos (RSG 326-2017-MINEDU, 5.2.3)
           </p>
           {errors.horaFin && (
             <p className="text-destructive text-xs font-medium">{errors.horaFin.message}</p>
@@ -316,7 +316,7 @@ export function BloqueForm({
                 disabled={!horaInicioVal || isSubmitting}
                 className="h-6 rounded-md px-2 text-[10px] font-medium"
               >
-                +45m (1 h)
+                +45 min (1 hora)
               </Button>
               <Button
                 type="button"
@@ -324,19 +324,9 @@ export function BloqueForm({
                 size="sm"
                 onClick={() => aplicarDuracion(90)}
                 disabled={!horaInicioVal || isSubmitting}
-                className="text-primary hover:bg-primary/10 h-6 rounded-md px-2 text-[10px] font-medium"
-              >
-                +90m (Doble)
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => aplicarDuracion(120)}
-                disabled={!horaInicioVal || isSubmitting}
                 className="h-6 rounded-md px-2 text-[10px] font-medium"
               >
-                +120m (2 h)
+                +90 min (2 horas)
               </Button>
               <Button
                 type="button"
@@ -346,7 +336,7 @@ export function BloqueForm({
                 disabled={!horaInicioVal || isSubmitting}
                 className="h-6 rounded-md px-2 text-[10px] font-medium"
               >
-                +135m (Triple)
+                +135 min (3 horas)
               </Button>
             </div>
           ) : (

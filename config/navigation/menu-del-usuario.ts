@@ -52,6 +52,7 @@ export const RUTAS_CON_PAGINA: ReadonlySet<string> = new Set([
   "/admin/sesiones-hoy",
   "/admin/sesiones-hoy/planificaciones",
   "/admin/mis-sesiones",
+  "/admin/mi-clase",
   "/admin/planificacion-sesiones",
   "/admin/catalogo-curricular",
   "/admin/justificaciones-sesion",

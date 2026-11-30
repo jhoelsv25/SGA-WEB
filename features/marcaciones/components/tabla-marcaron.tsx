@@ -97,6 +97,11 @@ export function TablaMarcaron({ marcaciones, puedeJustificar, onJustificar }: Ta
                 <HugeiconsIcon icon={IconOrigen} className="size-2.5" />
                 <span>{m.origen}</span>
               </Badge>
+              {m.equipoCodigo && (
+                <span className="text-muted-foreground basis-full text-[11px] select-text">
+                  {m.equipoNombre} · <span className="font-mono">{m.equipoCodigo}</span>
+                </span>
+              )}
             </div>
           );
         },

@@ -66,6 +66,17 @@ export const adminNavigation: NavSection[] = [
     title: "Mi espacio",
     items: [
       {
+        id: "admin-mi-clase",
+        label: "Mi clase",
+        link: "/admin/mi-clase",
+        // La ve quien tiene «Mis sesiones» en Roles-Menú
+        rutaPermiso: "/admin/mis-sesiones",
+        ocultarAlAdministrador: true,
+        icon: BookOpen01Icon,
+        roles: ["admin"],
+        description: "Clases de hoy: iniciar la clase, llamar lista y cerrarla",
+      },
+      {
         id: "admin-mi-horario",
         label: "Mi horario",
         link: "/admin/mi-horario",

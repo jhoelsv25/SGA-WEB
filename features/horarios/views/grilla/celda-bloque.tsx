@@ -146,7 +146,7 @@ export function CeldaBloque({
                 color: contraste.color,
               }}
             >
-              Bloque doble
+              {duracionMinutos} min
             </span>
           )}
         </div>

@@ -20,6 +20,9 @@ export interface MarcacionApi {
   motivoJustificacion: string | null;
   justificadaEn: string | null;
   observacion: string | null;
+  /** Computadora kiosko donde se marcó. */
+  equipoCodigo?: string | null;
+  equipoNombre?: string | null;
 }
 
 export interface PersonaPendiente {

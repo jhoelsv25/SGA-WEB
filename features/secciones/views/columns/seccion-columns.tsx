@@ -30,15 +30,15 @@ export function getSeccionColumns({
         const seccion = row.original;
         return (
           <div className="flex items-center gap-3">
-            <span className="bg-primary/10 text-primary border-primary/20 inline-flex h-8 min-w-8 items-center justify-center rounded-lg border px-2 text-xs font-bold shadow-2xs">
-              {seccion.nombre}
-            </span>
             <div className="flex flex-col">
               <span className="text-foreground text-sm font-semibold">{seccion.gradoNombre}</span>
               {seccion.aula ? (
                 <span className="text-muted-foreground text-xs">Aula: {seccion.aula}</span>
               ) : null}
             </div>
+            <span className="bg-primary/10 text-primary border-primary/20 inline-flex h-8 min-w-8 items-center justify-center rounded-lg border px-2 text-xs font-bold shadow-2xs">
+              {seccion.nombre}
+            </span>
           </div>
         );
       },
