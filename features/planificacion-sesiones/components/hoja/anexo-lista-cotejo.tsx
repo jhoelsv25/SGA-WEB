@@ -1,6 +1,8 @@
+import { Spinner } from "@/components/common/spinner";
 import { DOCUMENTO_SESION as M } from "../../consts";
-import { TextoHoja } from "./campos-hoja";
-import { CeldaHoja, TablaHoja } from "./hoja";
+import { useEstudiantes } from "../../hooks";
+import { TextoRico } from "./texto-rico";
+import { CeldaHoja, Formato, TablaHoja } from "./hoja";
 
 interface Indicador {
   criterio: string;
@@ -15,15 +17,20 @@ export function AnexoListaCotejo({
   finalidad,
   criterios,
   solo,
+  horarioId,
+  seccionesAdicionales,
   onFinalidad,
   onCriterios,
 }: {
   finalidad: string;
   criterios: Indicador[];
   solo: boolean;
+  horarioId: string;
+  seccionesAdicionales: string[];
   onFinalidad: (t: string) => void;
   onCriterios: (lista: Indicador[]) => void;
 }) {
+  const secciones = useEstudiantes(horarioId, seccionesAdicionales);
   return (
     <section className="mt-[24pt]">
       <TablaHoja
@@ -35,7 +42,7 @@ export function AnexoListaCotejo({
             {M.listaCotejo.filas.finalidad}
           </CeldaHoja>
           <CeldaHoja>
-            <TextoHoja
+            <TextoRico
               etiqueta="Finalidad de la lista de cotejo"
               placeholder="Escriba para qué se aplica esta lista de cotejo"
               disabled={solo}
@@ -52,9 +59,11 @@ export function AnexoListaCotejo({
       >
         {criterios.map((c, i) => (
           <tr key={i}>
-            <CeldaHoja negrita>{c.criterio || M.vacio}</CeldaHoja>
+            <CeldaHoja negrita>
+              <Formato texto={c.criterio || M.vacio} />
+            </CeldaHoja>
             <CeldaHoja>
-              <TextoHoja
+              <TextoRico
                 etiqueta={`Descripción del indicador ${i + 1}`}
                 placeholder="Cómo se reconoce que lo cumple"
                 disabled={solo}
@@ -67,11 +76,36 @@ export function AnexoListaCotejo({
           </tr>
         ))}
       </TablaHoja>
-      <p className="mt-[3pt] font-sans text-[8pt] text-(--hoja-tenue) print:hidden">
-        {criterios.length === 0
-          ? "Los indicadores son los criterios que escriba en la sección VII."
-          : "El Word y el PDF agregan este anexo con los estudiantes matriculados de cada sección."}
-      </p>
+      {criterios.length === 0 && (
+        <p className="mt-[3pt] font-sans text-[8pt] text-(--hoja-tenue) print:hidden">
+          Los indicadores son los criterios que escriba en la sección VII.
+        </p>
+      )}
+      {secciones.isLoading && <Spinner className="mx-auto mt-[6pt] size-5" />}
+      {secciones.isError && (
+        <p className="mt-[3pt] text-(--hoja-peligro)">{secciones.error.message}</p>
+      )}
+      {secciones.data?.map((s) => (
+        <TablaHoja
+          key={s.seccion}
+          anchos={[8, 92]}
+          titulo={`Sección ${s.seccion}`}
+          columnas={["N°", "Apellidos y Nombres"]}
+        >
+          {s.estudiantes.map((nombre, i) => (
+            <tr key={i}>
+              <CeldaHoja centrada>{i + 1}</CeldaHoja>
+              <CeldaHoja>{nombre}</CeldaHoja>
+            </tr>
+          ))}
+          {s.estudiantes.length === 0 && (
+            <tr>
+              <CeldaHoja>—</CeldaHoja>
+              <CeldaHoja>Sin estudiantes matriculados</CeldaHoja>
+            </tr>
+          )}
+        </TablaHoja>
+      ))}
     </section>
   );
 }

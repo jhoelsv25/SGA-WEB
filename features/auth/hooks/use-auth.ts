@@ -155,7 +155,6 @@ export interface UseSelectRoleOptions {
 /**
  * RF-001 V3: segundo paso del inicio de sesión. Fija el rol con el que se ingresa
  * (el servidor emite el token definitivo, aunque sea el principal) y entra al sistema.
- * Dentro del sistema no se cambia de rol: para usar otro, se vuelve a iniciar sesión.
  */
 export function useSelectRole(options?: UseSelectRoleOptions) {
   const router = useRouter();
@@ -171,6 +170,23 @@ export function useSelectRole(options?: UseSelectRoleOptions) {
       router.push(destinoTrasIngresar(data, options?.redirectTo));
       router.refresh();
     },
+    onError: (error) => {
+      toast.error(error.message);
+    },
+  });
+}
+
+/**
+ * Cambio rápido de rol dentro del sistema. Recarga la página completa para que el menú, los
+ * permisos y los datos sean solo los del rol nuevo.
+ */
+export function useCambiarRol() {
+  return useMutation<AuthResponse, ApiClientError, string>({
+    mutationKey: ["auth", "cambiar-rol"],
+    mutationFn: (roleId) => authApi.switchRole(roleId),
+    // Recarga completa a propósito: no debe quedar nada del rol anterior en memoria
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    onSuccess: () => window.location.assign("/admin/dashboard"),
     onError: (error) => {
       toast.error(error.message);
     },

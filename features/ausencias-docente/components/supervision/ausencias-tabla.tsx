@@ -10,6 +10,7 @@ export interface AusenciasTablaProps {
   data: AusenciaResponseDto[];
   isLoading: boolean;
   isError: boolean;
+  error?: unknown;
   onRetry: () => void;
   usuarioActualId?: string;
   onVerDetalle: (ausencia: AusenciaResponseDto) => void;
@@ -26,6 +27,7 @@ export function AusenciasTabla({
   data,
   isLoading,
   isError,
+  error,
   onRetry,
   usuarioActualId,
   onVerDetalle,
@@ -66,6 +68,7 @@ export function AusenciasTabla({
       data={data}
       isLoading={isLoading}
       isError={isError}
+      error={error}
       onRetry={onRetry}
       pagination={true}
       mobileCard={renderMobileCard}

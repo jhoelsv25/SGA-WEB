@@ -15,7 +15,7 @@ import type { RoleItem } from "../../types/roles.types";
 
 export function RolesTable() {
   const router = useRouter();
-  const { data: roles = [], isLoading, isError, refetch } = useRolesQuery();
+  const { data: roles = [], isLoading, isError, error, refetch } = useRolesQuery();
 
   const [roleModalOpen, setRoleModalOpen] = React.useState(false);
   const [roleToEdit, setRoleToEdit] = React.useState<RoleItem | null>(null);
@@ -96,6 +96,7 @@ export function RolesTable() {
         data={roles}
         isLoading={isLoading}
         isError={isError}
+        error={error}
         onRetry={() => void refetch()}
         searchKey="nombre"
         searchPlaceholder="Buscar rol por nombre..."

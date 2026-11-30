@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { DOCUMENTO_SESION as M } from "../consts";
 import type { DocumentoSesion } from "../types";
 import {
@@ -10,7 +11,7 @@ import {
   rangoFechas,
   textoBimestre,
 } from "../utils";
-import { CeldaHoja, FirmasHoja, Hoja, LineasHoja, TablaHoja, VinetasHoja } from "./hoja";
+import { CeldaHoja, FirmasHoja, Formato, Hoja, LineasHoja, TablaHoja, VinetasHoja } from "./hoja";
 
 function FilasPares({ filas }: { filas: [string, string, string, string][] }) {
   return filas.map(([a, b, c, d]) => (
@@ -18,9 +19,13 @@ function FilasPares({ filas }: { filas: [string, string, string, string][] }) {
       <CeldaHoja encabezadoFila etiqueta>
         {a}
       </CeldaHoja>
-      <CeldaHoja>{b}</CeldaHoja>
+      <CeldaHoja>
+        <Formato texto={b} />
+      </CeldaHoja>
       <CeldaHoja etiqueta>{c}</CeldaHoja>
-      <CeldaHoja>{d}</CeldaHoja>
+      <CeldaHoja>
+        <Formato texto={d} />
+      </CeldaHoja>
     </tr>
   ));
 }
@@ -81,7 +86,9 @@ export function VistaDocumento({ doc }: { doc: DocumentoSesion }) {
             <CeldaHoja>
               <VinetasHoja items={c.desempenos.map((d) => d.texto)} />
             </CeldaHoja>
-            <CeldaHoja>{c.campoTematico ?? M.vacio}</CeldaHoja>
+            <CeldaHoja>
+              <Formato texto={c.campoTematico || M.vacio} />
+            </CeldaHoja>
           </tr>
         ))}
       </TablaHoja>
@@ -115,7 +122,9 @@ export function VistaDocumento({ doc }: { doc: DocumentoSesion }) {
             <CeldaHoja>
               <VinetasHoja items={t.capacidades} />
             </CeldaHoja>
-            <CeldaHoja>{t.actividad ?? M.vacio}</CeldaHoja>
+            <CeldaHoja>
+              <Formato texto={t.actividad || M.vacio} />
+            </CeldaHoja>
           </tr>
         ))}
       </TablaHoja>
@@ -135,19 +144,21 @@ export function VistaDocumento({ doc }: { doc: DocumentoSesion }) {
                 {m === "inicio" && doc.proposito && (
                   <p>
                     <span className="font-bold">{M.momentos.etiquetaProposito}</span>
-                    {doc.proposito}
+                    <Formato texto={doc.proposito} />
                   </p>
                 )}
                 {m === "desarrollo" && doc.mapaVisual.length > 0 && (
                   <TablaHoja
                     anchos={doc.mapaVisual.map(() => 100 / doc.mapaVisual.length)}
-                    titulo={M.momentos.mapaVisual}
+                    titulo={`${M.momentos.mapaVisual}${doc.mapaVisualTitulo || M.momentos.mapaVisualTitulo}`}
                   >
                     <tr>
                       {doc.mapaVisual.map((c, i) => (
                         <CeldaHoja key={i} centrada>
                           <p className="font-bold">{c.concepto}</p>
-                          <p>{c.definicion}</p>
+                          <p>
+                            <Formato texto={c.definicion} />
+                          </p>
                         </CeldaHoja>
                       ))}
                     </tr>
@@ -239,14 +250,14 @@ export function VistaDocumento({ doc }: { doc: DocumentoSesion }) {
             columnas={[
               ...M.listaCotejo.columnas,
               ...doc.criterios.map((c, i) => (
-                <>
-                  {c}
+                <React.Fragment key={i}>
+                  <Formato texto={c} />
                   {doc.criteriosDescripcion[i] && (
                     <span className="block font-normal text-(--hoja-detalle)">
-                      {doc.criteriosDescripcion[i]}
+                      <Formato texto={doc.criteriosDescripcion[i]} />
                     </span>
                   )}
-                </>
+                </React.Fragment>
               )),
             ]}
             etiqueta={`Lista de cotejo de la sección ${lista.seccion}`}

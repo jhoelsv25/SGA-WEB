@@ -10,7 +10,7 @@ import { DataTable } from "@/components/common/data-table";
 import { PageHeader } from "@/components/common/page-header";
 import { StatusBadge, type StatusBadgeTone } from "@/components/common/status-badge";
 import { Button } from "@/components/ui/button";
-import { ApiClientError } from "@/lib/api-client";
+import { esSinPermiso } from "@/lib/sin-permiso";
 import { ValorModal } from "./components/valor-modal";
 import { useGuardarValorMutation, useTablaSistemaQuery } from "./hooks";
 import type { ValorCatalogo } from "./types";
@@ -129,7 +129,7 @@ export function TablasSistemaPage({ slug }: { slug: string }) {
     [conSuspension, puedeEditar, acciones],
   );
 
-  if (error instanceof ApiClientError && error.statusCode === 403) return <AccesoNoPermitido />;
+  if (esSinPermiso(error)) return <AccesoNoPermitido />;
 
   const nombre = tabla?.nombre ?? "Tablas del sistema";
 
@@ -151,6 +151,7 @@ export function TablasSistemaPage({ slug }: { slug: string }) {
         data={tabla?.valores ?? []}
         isLoading={isLoading}
         isError={isError}
+        error={error}
         onRetry={() => void refetch()}
         searchKey="nombre"
         searchPlaceholder="Buscar por nombre..."

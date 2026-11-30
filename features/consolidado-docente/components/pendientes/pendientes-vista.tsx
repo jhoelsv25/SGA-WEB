@@ -112,7 +112,8 @@ export function PendientesVista() {
     docenteId: docenteId && docenteId !== "all" ? docenteId : undefined,
   };
 
-  const { data, isLoading, isError, refetch, isFetching } = usePendientesSeguimientoQuery(query);
+  const { data, isLoading, isError, error, refetch, isFetching } =
+    usePendientesSeguimientoQuery(query);
   const [exportando, setExportando] = React.useState(false);
 
   const handleExportar = async () => {
@@ -172,6 +173,7 @@ export function PendientesVista() {
         data={items}
         isLoading={isLoading}
         isError={isError}
+        error={error}
         onRetry={() => void refetch()}
         hasActiveFilters={hayFiltros}
         pagination={false}

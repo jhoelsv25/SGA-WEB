@@ -30,7 +30,7 @@ export interface AuditDetailModalProps {
 }
 
 export function AuditDetailModal({ auditId, open, onOpenChange }: AuditDetailModalProps) {
-  const { data: detail, isLoading, isError, refetch } = useAuditDetailQuery(auditId);
+  const { data: detail, isLoading, isError, error, refetch } = useAuditDetailQuery(auditId);
 
   const copyToClipboard = (text: string, label: string) => {
     navigator.clipboard.writeText(text);
@@ -102,6 +102,7 @@ export function AuditDetailModal({ auditId, open, onOpenChange }: AuditDetailMod
       ) : isError || !detail ? (
         <div className="p-2">
           <ErrorState
+            error={error}
             title="No se pudo obtener el detalle de auditoría"
             description="Verifique la conexión con el servidor o si el registro sigue disponible."
             onRetry={() => refetch()}

@@ -22,6 +22,8 @@ import { formatearPorcentaje } from "../../utils";
 import { GraficoBarrasSvg, type ItemBarraSvg } from "./grafico-barras-svg";
 import type { DesgloseCspDto, DesgloseIgmDto, DesgloseIsaDto } from "../../types";
 import { cn } from "@/lib/utils";
+import { AccesoNoPermitido } from "@/components/common/acceso-no-permitido";
+import { esSinPermiso } from "@/lib/sin-permiso";
 
 export interface PanelMedicionPeriodoProps {
   periodo: {
@@ -73,6 +75,7 @@ export function PanelMedicionPeriodo({
   }
 
   if (isError) {
+    if (esSinPermiso(error)) return <AccesoNoPermitido detalle={error.message} />;
     return (
       <div
         className={cn(

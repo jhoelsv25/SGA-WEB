@@ -42,6 +42,7 @@ export function CursosTable() {
     data: cursos = [],
     isLoading,
     isError,
+    error,
     refetch,
     isFetching,
   } = useCursosQuery({
@@ -175,6 +176,7 @@ export function CursosTable() {
         data={cursos}
         isLoading={isLoading}
         isError={isError}
+        error={error}
         onRetry={() => void refetch()}
         hasActiveFilters={hasActiveFilters}
         pagination={false}

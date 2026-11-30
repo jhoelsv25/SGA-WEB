@@ -74,6 +74,7 @@ export function DataTable<TData, TValue>({
   cursorPagination,
   className,
   isError = false,
+  error,
   onRetry,
   hasActiveFilters,
   emptyState,
@@ -165,7 +166,7 @@ export function DataTable<TData, TValue>({
             {toolbarActions && <div className="flex items-center gap-2">{toolbarActions}</div>}
           </div>
         )}
-        <ErrorState onRetry={onRetry} />
+        <ErrorState error={error} onRetry={onRetry} />
       </div>
     );
   }

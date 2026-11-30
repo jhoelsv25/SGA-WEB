@@ -8,6 +8,7 @@ import type {
   CompetenciaCatalogo,
   ComentarioPlanificacion,
   DesempenoCatalogo,
+  CabeceraSesion,
   DocumentoSesion,
   EnfoqueCatalogo,
   FiltroHistorial,
@@ -17,6 +18,7 @@ import type {
   OpcionCatalogo,
   PanelSupervision,
   Predeterminados,
+  SeccionEstudiantes,
   Planificacion,
   RespuestaAsistirIa,
   RespuestaPlanificacion,
@@ -51,10 +53,24 @@ export const getSemana = (fecha?: string) =>
 export const getPlanificacion = (id: string) =>
   pedir(apiClient.get<Planificacion>(E.POR_ID(id)), "Error al cargar la planificación.");
 
-export const getPredeterminados = () =>
+export const getEstudiantes = (horarioId: string, secciones: string[]) =>
   pedir(
-    apiClient.get<Predeterminados>(E.PREDETERMINADOS),
+    apiClient.get<SeccionEstudiantes[]>(E.ESTUDIANTES, {
+      params: { horarioId, secciones: secciones.join(",") || undefined },
+    }),
+    "Error al cargar los estudiantes.",
+  );
+
+export const getPredeterminados = (horarioId?: string) =>
+  pedir(
+    apiClient.get<Predeterminados>(E.PREDETERMINADOS, { params: { horarioId } }),
     "Error al cargar los datos de su última sesión.",
+  );
+
+export const getCabecera = (fecha: string) =>
+  pedir(
+    apiClient.get<CabeceraSesion>(E.CABECERA, { params: { fecha } }),
+    "Error al cargar los datos de la sesión.",
   );
 
 export const guardarPlanificacion = (payload: GuardarPlanificacionPayload) =>

@@ -1,14 +1,16 @@
 "use client";
 
 import * as React from "react";
+import { Spinner } from "@/components/common/spinner";
 import { PlusSignIcon } from "@hugeicons/core-free-icons";
-import { DOCUMENTO_SESION as M, fechaDocumento, MOMENTOS, CODIGO_LISTA_COTEJO } from "../../consts";
+import { DOCUMENTO_SESION as M, MOMENTOS, CODIGO_LISTA_COTEJO } from "../../consts";
 import { useCompetencias, useDesempenos, useEnfoques } from "../../hooks";
+import type { CampoObligatorio } from "../../utils/progreso";
 import type {
   Bloque,
   CompetenciaCatalogo,
   ConceptoMapa,
-  DocumentoSesion,
+  CabeceraSesion,
   EnfoqueCatalogo,
   EnfoquePlanificado,
   GuardarPlanificacionPayload,
@@ -26,6 +28,7 @@ import {
   SelectorHoja,
   TextoHoja,
 } from "./campos-hoja";
+import { TextoRico } from "./texto-rico";
 import { CeldaHoja, FirmasHoja, Hoja, TablaHoja, VinetasHoja } from "./hoja";
 import { AnexoListaCotejo } from "./anexo-lista-cotejo";
 
@@ -46,8 +49,13 @@ interface Props {
   f: Payload;
   poner: (p: Partial<Payload>) => void;
   bloque: Bloque;
-  /** Datos que llena el sistema (salen del documento guardado). */
-  documento: DocumentoSesion | undefined;
+  /** Datos que llena el sistema. */
+  cabecera: CabeceraSesion | undefined;
+  actualizando: boolean;
+  fechaInicio: string;
+  fechaFin: string;
+  faltantes: ReadonlySet<CampoObligatorio>;
+  copiados: { coordinador: boolean; unidad: boolean; acuerdos: boolean };
   docente: string | null;
   /** Otras secciones del docente en el mismo curso y grado. */
   otrasSecciones: { cursoSeccionId: string; nombre: string }[];
@@ -59,8 +67,6 @@ interface Props {
   onRepartirTiempo: () => void;
 }
 
-const SE_LLENA = "Se completa al guardar";
-
 /**
  * La sesión se escribe sobre una hoja igual al Word exportado: mismas secciones, tablas,
  * columnas y orden (`DOCUMENTO_SESION`). Lo que se escribe en cada celda es lo que saldrá.
@@ -69,7 +75,12 @@ export function HojaSesionEditable({
   f,
   poner,
   bloque,
-  documento,
+  cabecera,
+  actualizando,
+  fechaInicio,
+  fechaFin,
+  faltantes,
+  copiados,
   docente,
   otrasSecciones,
   borrador,
@@ -102,7 +113,7 @@ export function HojaSesionEditable({
     bloque.seccionNombre,
     ...otrasSecciones.filter((x) => adicionales.includes(x.cursoSeccionId)).map((x) => x.nombre),
   ].sort((a, b) => a.localeCompare(b));
-  const porGuardar = <AyudaHoja>{SE_LLENA}</AyudaHoja>;
+  const sinDato = actualizando ? <AyudaHoja>Cargando…</AyudaHoja> : "—";
   // Cada criterio viaja con su descripción: al quitar uno no se desordenan las demás
   const criterios = (f.criterios ?? []).map((criterio, i) => ({
     criterio,
@@ -143,10 +154,8 @@ export function HojaSesionEditable({
     <Hoja etiqueta="Hoja de la sesión de aprendizaje">
       {borrador && <p className="font-bold">{M.borrador}</p>}
       <div id={ANCLAS_HOJA.datos} className="scroll-mt-24 text-center font-bold">
-        {documento?.lema && <p>&quot;{documento.lema}&quot;</p>}
-        <p className="text-(--hoja-institucion) underline">
-          {documento?.institucion ?? porGuardar}
-        </p>
+        {cabecera?.lema && <p>&quot;{cabecera.lema}&quot;</p>}
+        <p className="text-(--hoja-institucion) underline">{cabecera?.institucion ?? sinDato}</p>
         <p className="flex items-baseline justify-center gap-[4pt]">
           <span>&quot;{M.encabezado}</span>
           <NumeroHoja
@@ -166,7 +175,7 @@ export function HojaSesionEditable({
           <CeldaHoja encabezadoFila etiqueta>
             {F.docente}
           </CeldaHoja>
-          <CeldaHoja>{docente ?? porGuardar}</CeldaHoja>
+          <CeldaHoja>{docente ?? sinDato}</CeldaHoja>
           <CeldaHoja etiqueta>{F.area}</CeldaHoja>
           <CeldaHoja>{bloque.cursoNombre}</CeldaHoja>
         </tr>
@@ -174,7 +183,7 @@ export function HojaSesionEditable({
           <CeldaHoja encabezadoFila etiqueta>
             {F.coordinador}
           </CeldaHoja>
-          <CeldaHoja>
+          <CeldaHoja copiado={copiados.coordinador}>
             <TextoHoja
               etiqueta="Coordinador o coordinadora"
               placeholder="Nombre y apellidos"
@@ -185,8 +194,8 @@ export function HojaSesionEditable({
             />
           </CeldaHoja>
           <CeldaHoja etiqueta>{F.bimestre}</CeldaHoja>
-          <CeldaHoja>
-            <p>{documento?.bimestre?.toUpperCase() ?? porGuardar}</p>
+          <CeldaHoja copiado={copiados.unidad}>
+            <p>{cabecera?.bimestre?.toUpperCase() ?? sinDato}</p>
             <TextoHoja
               etiqueta="Unidad"
               placeholder="Ej.: Unidad 04"
@@ -206,9 +215,14 @@ export function HojaSesionEditable({
           </CeldaHoja>
           <CeldaHoja etiqueta>{F.fecha}</CeldaHoja>
           <CeldaHoja>
-            {documento
-              ? rangoFechas(documento.fechaInicio, documento.fechaFin)
-              : fechaDocumento(f.fecha)}
+            {actualizando ? (
+              <span role="status" className="inline-flex items-center gap-1.5">
+                <Spinner size="sm" />
+                <AyudaHoja>Actualizando la fecha…</AyudaHoja>
+              </span>
+            ) : (
+              rangoFechas(fechaInicio, fechaFin)
+            )}
           </CeldaHoja>
         </tr>
         <tr>
@@ -240,7 +254,7 @@ export function HojaSesionEditable({
           <CeldaHoja encabezadoFila etiqueta>
             {M.tituloSesion.titulo}
           </CeldaHoja>
-          <CeldaHoja>
+          <CeldaHoja falta={faltantes.has("titulo")}>
             <TextoHoja
               etiqueta="Título de la sesión (obligatorio)"
               placeholder="Escriba aquí el título de la sesión"
@@ -268,6 +282,8 @@ export function HojaSesionEditable({
             opciones={delArea}
             todas={competencias}
             solo={solo}
+            faltaCompetencia={faltantes.has("competencia")}
+            faltaDesempenos={faltantes.has("desempenos") && c.desempenos.length === 0}
             onCambio={(p) => ponerCompetencia(i, p)}
             onQuitar={() => poner({ competencias: filasCompetencia.filter((_, k) => k !== i) })}
           />
@@ -311,6 +327,9 @@ export function HojaSesionEditable({
         onProposito={(proposito) => poner({ proposito })}
         mapa={f.mapaVisual ?? []}
         onMapa={(mapaVisual) => poner({ mapaVisual })}
+        tituloMapa={f.mapaVisualTitulo ?? ""}
+        onTituloMapa={(mapaVisualTitulo) => poner({ mapaVisualTitulo })}
+        faltantes={faltantes}
       />
       {!solo && (
         <p
@@ -338,7 +357,7 @@ export function HojaSesionEditable({
         columnas={M.evaluacion.columnas}
       >
         <tr>
-          <CeldaHoja>
+          <CeldaHoja falta={faltantes.has("criterios")}>
             <ListaHoja
               items={criterios}
               texto={(c) => c.criterio}
@@ -354,8 +373,8 @@ export function HojaSesionEditable({
               <AccionHoja onClick={onUsarDesempenos}>Usar mis desempeños como criterios</AccionHoja>
             )}
           </CeldaHoja>
-          <CeldaHoja>
-            <TextoHoja
+          <CeldaHoja falta={faltantes.has("evidencia")}>
+            <TextoRico
               etiqueta="Evidencias de aprendizaje (una por línea)"
               placeholder="Una evidencia por línea"
               disabled={solo}
@@ -364,7 +383,7 @@ export function HojaSesionEditable({
             />
           </CeldaHoja>
           <CeldaHoja>
-            <TextoHoja
+            <TextoRico
               etiqueta="Producto"
               placeholder="Ej.: Informe escrito grupal"
               disabled={solo}
@@ -372,7 +391,7 @@ export function HojaSesionEditable({
               onCambio={(producto) => poner({ producto })}
             />
           </CeldaHoja>
-          <CeldaHoja>
+          <CeldaHoja falta={faltantes.has("instrumento")}>
             <SelectorHoja
               etiqueta="Instrumento de evaluación"
               opciones={instrumentos
@@ -392,7 +411,7 @@ export function HojaSesionEditable({
 
       <TablaHoja anchos={M.acuerdos.anchos} titulo={M.acuerdos.titulo}>
         <tr>
-          <CeldaHoja>
+          <CeldaHoja copiado={copiados.acuerdos}>
             {listaTextos(
               f.acuerdos ?? [],
               "Acuerdo de convivencia",
@@ -438,6 +457,8 @@ export function HojaSesionEditable({
           finalidad={f.finalidad ?? ""}
           criterios={criterios}
           solo={solo}
+          horarioId={f.horarioId}
+          seccionesAdicionales={adicionales}
           onFinalidad={(finalidad) => poner({ finalidad })}
           onCriterios={ponerCriterios}
         />
@@ -453,6 +474,8 @@ function FilaCompetencia({
   opciones,
   todas,
   solo,
+  faltaCompetencia,
+  faltaDesempenos,
   onCambio,
   onQuitar,
 }: {
@@ -464,6 +487,8 @@ function FilaCompetencia({
   solo: boolean;
   onCambio: (p: Partial<CompetenciaForm>) => void;
   onQuitar: () => void;
+  faltaCompetencia: boolean;
+  faltaDesempenos: boolean;
 }) {
   const competencia = todas.find((x) => x.id === valor.competenciaId);
   const { data: desempenos = [] } = useDesempenos(valor.competenciaId || undefined, grado);
@@ -474,7 +499,7 @@ function FilaCompetencia({
 
   return (
     <tr>
-      <CeldaHoja>
+      <CeldaHoja falta={faltaCompetencia && !valor.competenciaId}>
         <SelectorHoja
           etiqueta={`Competencia ${n}`}
           opciones={ofrecidos(opciones, (o) => o.id === valor.competenciaId).map((o) => ({
@@ -512,7 +537,7 @@ function FilaCompetencia({
           )}
         </SelectorHoja>
       </CeldaHoja>
-      <CeldaHoja>
+      <CeldaHoja falta={faltaDesempenos}>
         <ListaHoja<DesempenoForm>
           items={valor.desempenos}
           texto={(d) => d.texto}
@@ -550,7 +575,7 @@ function FilaCompetencia({
         )}
       </CeldaHoja>
       <CeldaHoja>
-        <TextoHoja
+        <TextoRico
           etiqueta={`Campo temático de la competencia ${n}`}
           placeholder="Campo temático"
           disabled={solo}
@@ -618,7 +643,7 @@ function TablaTransversales({
                 </SelectorHoja>
               </CeldaHoja>
               <CeldaHoja>
-                <TextoHoja
+                <TextoRico
                   etiqueta={`Actividad que desarrolla de ${nombre}`}
                   placeholder="Actividad que desarrolla (opcional)"
                   disabled={solo}
@@ -785,6 +810,9 @@ function TablaMomentos({
   onProposito,
   mapa,
   onMapa,
+  tituloMapa,
+  onTituloMapa,
+  faltantes,
 }: {
   valor: MomentoForm[];
   solo: boolean;
@@ -793,6 +821,9 @@ function TablaMomentos({
   onProposito: (v: string) => void;
   mapa: ConceptoMapa[];
   onMapa: (v: ConceptoMapa[]) => void;
+  tituloMapa: string;
+  onTituloMapa: (v: string) => void;
+  faltantes: ReadonlySet<CampoObligatorio>;
 }) {
   const de = (m: Momento): MomentoForm => valor.find((x) => x.momento === m) ?? { momento: m };
   const poner = (m: Momento, p: Partial<MomentoForm>) =>
@@ -810,8 +841,8 @@ function TablaMomentos({
         return (
           <tr key={m}>
             <CeldaHoja negrita>{M.momentos.nombres[m]}</CeldaHoja>
-            <CeldaHoja>
-              <TextoHoja
+            <CeldaHoja falta={faltantes.has(m) || (m === "inicio" && faltantes.has("proposito"))}>
+              <TextoRico
                 etiqueta={`Actividades estratégicas de ${guia?.nombre ?? m}`}
                 placeholder={guia?.ejemplo}
                 disabled={solo}
@@ -824,7 +855,7 @@ function TablaMomentos({
                   <span className="shrink-0 font-bold whitespace-pre">
                     {M.momentos.etiquetaProposito}
                   </span>
-                  <TextoHoja
+                  <TextoRico
                     etiqueta="Propósito de la sesión"
                     placeholder="¿Qué van a aprender hoy los estudiantes?"
                     disabled={solo}
@@ -833,9 +864,17 @@ function TablaMomentos({
                   />
                 </div>
               )}
-              {m === "desarrollo" && <MapaVisual valor={mapa} solo={solo} onCambio={onMapa} />}
+              {m === "desarrollo" && (
+                <MapaVisual
+                  valor={mapa}
+                  solo={solo}
+                  onCambio={onMapa}
+                  titulo={tituloMapa}
+                  onTitulo={onTituloMapa}
+                />
+              )}
             </CeldaHoja>
-            <CeldaHoja centrada>
+            <CeldaHoja centrada falta={faltantes.has("minutos")}>
               <span className="inline-flex items-baseline justify-center gap-[2pt]">
                 <NumeroHoja
                   etiqueta={`Minutos de ${guia?.nombre ?? m}`}
@@ -861,17 +900,39 @@ function MapaVisual({
   valor,
   solo,
   onCambio,
+  titulo,
+  onTitulo,
 }: {
   valor: ConceptoMapa[];
   solo: boolean;
   onCambio: (v: ConceptoMapa[]) => void;
+  titulo: string;
+  onTitulo: (v: string) => void;
 }) {
   const poner = (i: number, p: Partial<ConceptoMapa>) =>
     onCambio(valor.map((c, k) => (k === i ? { ...c, ...p } : c)));
   return (
     <>
       {valor.length > 0 && (
-        <TablaHoja anchos={valor.map(() => 100 / valor.length)} titulo={M.momentos.mapaVisual}>
+        <TablaHoja
+          anchos={valor.map(() => 100 / valor.length)}
+          etiqueta="Mapa visual"
+          titulo={
+            <span className="flex items-start">
+              <span className="shrink-0 whitespace-pre">{M.momentos.mapaVisual}</span>
+              <TextoHoja
+                etiqueta="Título del mapa visual"
+                placeholder={M.momentos.mapaVisualTitulo}
+                unaLinea
+                maxLength={150}
+                className="font-bold"
+                disabled={solo}
+                valor={titulo}
+                onCambio={onTitulo}
+              />
+            </span>
+          }
+        >
           <tr>
             {valor.map((c, i) => (
               <CeldaHoja key={i} centrada>
@@ -884,7 +945,7 @@ function MapaVisual({
                   valor={c.concepto}
                   onCambio={(concepto) => poner(i, { concepto })}
                 />
-                <TextoHoja
+                <TextoRico
                   etiqueta={`Definición ${i + 1}`}
                   placeholder="Definición"
                   className="text-center"

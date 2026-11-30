@@ -79,6 +79,7 @@ export function PanelSeguimientoLibretas({
           data={detalle.data ?? []}
           isLoading={detalle.isLoading}
           isError={detalle.isError}
+          error={detalle.error}
           onRetry={() => detalle.refetch()}
           puedeHistorial={puedeHistorial}
         />

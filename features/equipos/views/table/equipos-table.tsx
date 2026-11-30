@@ -22,7 +22,7 @@ import type { Equipo } from "../../types";
 import type { EquipoFormValues } from "../../schemas";
 
 export function EquiposTable() {
-  const { data: equipos = [], isLoading, isError, refetch } = useEquiposQuery();
+  const { data: equipos = [], isLoading, isError, error, refetch } = useEquiposQuery();
 
   const createMutation = useCreateEquipoMutation();
   const updateMutation = useUpdateEquipoMutation();
@@ -139,6 +139,7 @@ export function EquiposTable() {
         data={equipos}
         isLoading={isLoading}
         isError={isError}
+        error={error}
         onRetry={() => refetch()}
         caption="Listado de equipos autorizados para marcación y sesiones"
         mobileCard={renderEquipoMobileCard}

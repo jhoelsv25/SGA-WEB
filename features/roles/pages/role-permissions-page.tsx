@@ -36,12 +36,14 @@ export function RolePermissionsPage({ roleId }: RolePermissionsPageProps) {
     data: catalog = [],
     isLoading: isLoadingCatalog,
     isError: isErrorCatalog,
+    error: errorCatalog,
     refetch: refetchCatalog,
   } = useMenuItemsCatalogQuery();
   const {
     data: roleDetail,
     isLoading: isLoadingRole,
     isError: isErrorRole,
+    error: errorRole,
     refetch: refetchRole,
   } = useRoleDetailQuery(roleId);
 
@@ -52,6 +54,7 @@ export function RolePermissionsPage({ roleId }: RolePermissionsPageProps) {
     <PageState
       isLoading={isLoading}
       isError={isError}
+      error={errorCatalog ?? errorRole}
       onRetry={() => {
         if (isErrorCatalog) void refetchCatalog();
         if (isErrorRole) void refetchRole();

@@ -24,6 +24,8 @@ import { usePuedeMedir } from "../../hooks/use-indicadores-permisos";
 import { formatearPorcentaje } from "../../utils";
 import type { Indicador, PretestResponseDto } from "../../types";
 import { cn } from "@/lib/utils";
+import { AccesoNoPermitido } from "@/components/common/acceso-no-permitido";
+import { esSinPermiso } from "@/lib/sin-permiso";
 
 export interface ListaPretestsPanelProps {
   onRegistrarPretest: (indicador?: Indicador) => void;
@@ -82,6 +84,7 @@ export function ListaPretestsPanel({ onRegistrarPretest, className }: ListaPrete
   }
 
   if (isError) {
+    if (esSinPermiso(error)) return <AccesoNoPermitido detalle={error.message} />;
     return (
       <div
         className={cn(

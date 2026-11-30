@@ -4,6 +4,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { StatusBadge } from "@/components/common/status-badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { Switch } from "@/components/ui/switch";
 import { ESTADOS_PLANIFICACION, MENU_PLANIFICACION_SESIONES } from "../consts";
 import type { EstadoPlanificacion } from "../types";
 import type { estadoSecciones } from "../utils";
@@ -21,6 +22,10 @@ export function BarraSesion({
   guardadoEn,
   sinPublicar,
   ocupada,
+  cargandoDatos,
+  herramientas,
+  autoguardado,
+  onAutoguardado,
   onAsistirIa,
   onGuardar,
   onPublicar,
@@ -33,6 +38,12 @@ export function BarraSesion({
   guardadoEn: Date | null;
   sinPublicar: boolean;
   ocupada: boolean;
+  /** Mientras llegan los datos del sistema no se puede publicar. */
+  cargandoDatos: boolean;
+  autoguardado: boolean;
+  /** Formato del texto; queda siempre a la vista junto a las acciones. */
+  herramientas?: React.ReactNode;
+  onAutoguardado?: (activo: boolean) => void;
   onAsistirIa?: () => void;
   onGuardar?: () => void;
   onPublicar?: () => void;
@@ -44,7 +55,9 @@ export function BarraSesion({
     : guardadoEn
       ? `Guardado a las ${guardadoEn.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" })}`
       : estado === "borrador"
-        ? "El borrador se guarda solo"
+        ? autoguardado
+          ? "El borrador se guarda solo"
+          : "Guarde con «Guardar borrador»"
         : "";
   return (
     <div className="bg-background border-border sticky -top-4 z-30 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-b-xl border border-t-0 px-3 py-2 shadow-sm md:-top-6 lg:-top-8">
@@ -85,6 +98,12 @@ export function BarraSesion({
             Asistente IA
           </Button>
         )}
+        {onAutoguardado && (
+          <label className="flex items-center gap-2 text-xs font-medium">
+            <Switch checked={autoguardado} onCheckedChange={onAutoguardado} />
+            Autoguardado
+          </label>
+        )}
         {onGuardar && (
           <Button
             variant="outline"
@@ -97,7 +116,12 @@ export function BarraSesion({
           </Button>
         )}
         {onPublicar && (
-          <Button size="sm" className="rounded-full" disabled={ocupada} onClick={onPublicar}>
+          <Button
+            size="sm"
+            className="rounded-full"
+            disabled={ocupada || cargandoDatos}
+            onClick={onPublicar}
+          >
             Publicar para seguimiento
           </Button>
         )}
@@ -122,6 +146,7 @@ export function BarraSesion({
           </>
         )}
       </div>
+      {herramientas && <div className="border-border/60 w-full border-t pt-1">{herramientas}</div>}
     </div>
   );
 }

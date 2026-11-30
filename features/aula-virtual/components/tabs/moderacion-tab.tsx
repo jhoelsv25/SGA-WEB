@@ -29,6 +29,7 @@ export function ModeracionTab({ cursoSeccionId }: { cursoSeccionId: string }) {
     data: historial = [],
     isLoading,
     isError,
+    error,
     refetch,
   } = useHistorialModeracion(cursoSeccionId);
 
@@ -174,6 +175,7 @@ export function ModeracionTab({ cursoSeccionId }: { cursoSeccionId: string }) {
         data={historial}
         isLoading={isLoading}
         isError={isError}
+        error={error}
         onRetry={() => void refetch()}
         pagination={false}
         caption="Historial de publicaciones, comentarios y mensajes moderados"

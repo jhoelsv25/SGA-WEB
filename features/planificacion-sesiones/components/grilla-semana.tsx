@@ -59,7 +59,7 @@ export function GrillaSemana({ desde, bloques }: Props) {
   return (
     <div className="border-border/70 bg-card overflow-hidden rounded-2xl border shadow-xs">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[820px] border-collapse text-left text-sm">
+        <table className="w-full min-w-[820px] table-fixed border-collapse text-left text-sm">
           <thead>
             <tr className="border-border/60 bg-muted/40 border-b">
               <th
@@ -116,17 +116,23 @@ export function GrillaSemana({ desde, bloques }: Props) {
                             href={hrefDe(b)}
                             aria-label={`${b.bloque.cursoNombre} ${b.bloque.gradoNombre} ${b.bloque.seccionNombre}, ${e.etiqueta}. ${b.planificacionId ? "Abrir" : "Planificar"}`}
                             className={cn(
-                              "focus-visible:ring-ring flex h-full min-h-[84px] flex-col justify-between gap-2 rounded-xl border p-3 transition-transform hover:scale-[1.01] focus-visible:ring-2",
+                              "focus-visible:ring-ring flex h-full min-h-[84px] min-w-0 flex-col justify-between gap-2 rounded-xl border p-3 transition-transform hover:scale-[1.01] focus-visible:ring-2",
                               BORDE_ESTADO[b.estado],
                             )}
                           >
-                            <div className="space-y-0.5">
-                              <p className="text-sm font-bold">{b.bloque.cursoNombre}</p>
+                            <div className="min-w-0 space-y-0.5">
+                              <p className="text-sm font-bold break-words">
+                                {b.bloque.cursoNombre}
+                              </p>
                               <p className="text-muted-foreground text-xs font-medium">
                                 {b.bloque.gradoNombre.replace(" de secundaria", "")}{" "}
                                 {b.bloque.seccionNombre}
                               </p>
-                              {b.titulo && <p className="line-clamp-2 text-xs">{b.titulo}</p>}
+                              {b.titulo && (
+                                <p title={b.titulo} className="line-clamp-2 text-xs break-words">
+                                  {b.titulo}
+                                </p>
+                              )}
                             </div>
                             <StatusBadge tone={e.tono} size="sm">
                               {b.planificacionId ? e.etiqueta : "Planificar"}

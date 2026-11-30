@@ -85,6 +85,8 @@ export interface ConceptoMapa {
 }
 
 export interface Predeterminados {
+  numero: number | null;
+  unidad: string | null;
   coordinador: string | null;
   acuerdos: string[];
 }
@@ -113,6 +115,8 @@ export interface Planificacion {
   coordinador: string | null;
   acuerdos: string[];
   mapaVisual: ConceptoMapa[];
+  mapaVisualTitulo: string | null;
+  autoguardado?: boolean;
   seccionesAdicionales: string[];
   estado: EstadoPlanificacion;
   bloque: Bloque;
@@ -209,9 +213,16 @@ export interface GuardarPlanificacionPayload {
   coordinador?: string;
   acuerdos?: string[];
   mapaVisual?: ConceptoMapa[];
+  mapaVisualTitulo?: string;
+  autoguardado?: boolean;
   seccionesAdicionales?: string[];
   momentos?: { momento: Momento; actividades?: string; minutos?: number }[];
 }
+
+/** Datos que pone el sistema en la cabecera de la hoja. */
+export type CabeceraSesion = Pick<DocumentoSesion, "lema" | "institucion" | "bimestre"> & {
+  docente: string | null;
+};
 
 export interface DocumentoSesion {
   lema: string;
@@ -234,6 +245,7 @@ export interface DocumentoSesion {
   transversales: { competencia: string; capacidades: string[]; actividad: string | null }[];
   momentos: MomentoPlanificado[];
   mapaVisual: ConceptoMapa[];
+  mapaVisualTitulo: string | null;
   criterios: string[];
   criteriosDescripcion: string[];
   finalidad: string | null;
@@ -333,6 +345,7 @@ export interface SugerenciaPlanificacionIa {
   competenciasTransversales: TransversalPlanificada[];
   momentos: { momento: Momento; actividades: string; minutos: number }[];
   mapaVisual: ConceptoMapa[];
+  mapaVisualTitulo: string | null;
   criterios: string[];
   criteriosDescripcion: string[];
   finalidad: string;
@@ -350,4 +363,9 @@ export interface RespuestaAsistirIa {
   sugerencia: SugerenciaPlanificacionIa;
   modelo: string;
   mensaje: string;
+}
+
+export interface SeccionEstudiantes {
+  seccion: string;
+  estudiantes: string[];
 }

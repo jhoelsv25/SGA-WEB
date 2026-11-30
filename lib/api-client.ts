@@ -3,6 +3,7 @@ import {
   HEADER_ANIO_ACADEMICO,
   idAnioLectivoActivo,
 } from "@/features/anio-escolar/anio-lectivo-activo";
+import { registrarOffsetServidor } from "./server-time";
 
 export interface ApiErrorPayload {
   message: string;
@@ -145,6 +146,14 @@ export async function renovarSesionSilenciosa(): Promise<boolean> {
 // Interceptor de respuestas para refresco silencioso y normalización de errores
 apiClient.interceptors.response.use(
   (response) => {
+    // Sincronizar fecha y hora con el servidor usando la cabecera HTTP Date si existe
+    if (response.headers?.date) {
+      const serverTime = new Date(response.headers.date).getTime();
+      if (!Number.isNaN(serverTime)) {
+        registrarOffsetServidor(serverTime - Date.now());
+      }
+    }
+
     const url = response.config?.url ?? "";
     if (
       url.includes("/auth/login") ||

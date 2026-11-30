@@ -91,6 +91,7 @@ export function MisIndicadoresVista({ className = "" }: MisIndicadoresVistaProps
       {/* Estado de error */}
       {isError && !isLoading && (
         <ErrorState
+          error={error}
           title="No se pudieron cargar tus indicadores"
           description={
             error instanceof Error

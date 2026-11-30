@@ -1,4 +1,4 @@
-import type { GuardarPlanificacionPayload } from "../types";
+import type { GuardarPlanificacionPayload, Momento } from "../types";
 import { sumaMinutos } from "./index";
 
 export type ClaveSeccion = "datos" | "competencias" | "evaluacion" | "secuencia";
@@ -46,4 +46,39 @@ export function estadoSecciones(
       listo: todosLlenos && sumaMinutos(momentos) === minutosBloque,
     },
   ];
+}
+
+export type CampoObligatorio =
+  | "titulo"
+  | "proposito"
+  | "competencia"
+  | "desempenos"
+  | "evidencia"
+  | "criterios"
+  | "instrumento"
+  | "minutos"
+  | Momento;
+
+/** Campos que faltan para publicar: se pintan en la hoja. */
+export function camposQueFaltan(
+  f: GuardarPlanificacionPayload,
+  minutosBloque: number,
+): Set<CampoObligatorio> {
+  const competencias = (f.competencias ?? []).filter((c) => c.competenciaId);
+  const momentos = f.momentos ?? [];
+  const reglas: [CampoObligatorio, boolean][] = [
+    ["titulo", !lleno(f.titulo)],
+    ["proposito", !lleno(f.proposito)],
+    ["competencia", competencias.length === 0],
+    ["desempenos", competencias.length === 0 || competencias.some((c) => !c.desempenos.length)],
+    ["evidencia", !lleno(f.evidencia)],
+    ["criterios", !(f.criterios ?? []).some((c) => lleno(c))],
+    ["instrumento", !lleno(f.instrumentoCodigo)],
+    ["minutos", sumaMinutos(momentos) !== minutosBloque],
+    ...(["inicio", "desarrollo", "cierre"] as const).map((m): [CampoObligatorio, boolean] => [
+      m,
+      !lleno(momentos.find((x) => x.momento === m)?.actividades),
+    ]),
+  ];
+  return new Set(reglas.filter(([, falta]) => falta).map(([campo]) => campo));
 }

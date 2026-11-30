@@ -19,6 +19,7 @@ interface DetalleLibretasTableProps {
   data: DetalleLibreta[];
   isLoading?: boolean;
   isError?: boolean;
+  error?: unknown;
   onRetry?: () => void;
   puedeHistorial: boolean;
 }
@@ -27,6 +28,7 @@ export function DetalleLibretasTable({
   data,
   isLoading,
   isError,
+  error,
   onRetry,
   puedeHistorial,
 }: DetalleLibretasTableProps) {
@@ -71,6 +73,7 @@ export function DetalleLibretasTable({
         data={filas}
         isLoading={isLoading}
         isError={isError}
+        error={error}
         onRetry={onRetry}
         searchKey="nombreCompleto"
         searchPlaceholder="Buscar estudiante"

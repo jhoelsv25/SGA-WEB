@@ -86,6 +86,7 @@ export function PanelGeneralVista({ className = "" }: PanelGeneralVistaProps) {
       {/* Estado de error */}
       {isError && !isLoading && (
         <ErrorState
+          error={error}
           title="No se pudo cargar el panel directivo"
           description={
             error instanceof Error

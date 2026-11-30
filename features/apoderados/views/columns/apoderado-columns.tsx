@@ -1,5 +1,8 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { PlusSignIcon } from "@hugeicons/core-free-icons";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { UserAvatar } from "@/components/common/user-avatar";
@@ -12,12 +15,14 @@ interface GetApoderadoColumnsOptions {
   onEdit: (apoderado: Apoderado) => void;
   onDelete: (apoderado: Apoderado) => void;
   onVerHistorial?: (apoderado: Apoderado) => void;
+  onEstudiantes: (apoderado: Apoderado) => void;
 }
 
 export function getApoderadoColumns({
   onEdit,
   onDelete,
   onVerHistorial,
+  onEstudiantes,
 }: GetApoderadoColumnsOptions): ColumnDef<Apoderado>[] {
   return [
     {
@@ -72,12 +77,29 @@ export function getApoderadoColumns({
       header: ({ column }) => <DataTableColumnHeader column={column} title="Estudiantes a Cargo" />,
       cell: ({ row }) => {
         const ests = row.original.estudiantes;
+        const agregar = (
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            onClick={() => onEstudiantes(row.original)}
+            className="h-auto gap-1 p-0 text-xs"
+          >
+            <HugeiconsIcon icon={PlusSignIcon} className="size-3.5" />
+            Agregar hijo
+          </Button>
+        );
         if (!ests || ests.length === 0) {
-          return <span className="text-muted-foreground text-xs italic">Sin hijos vinculados</span>;
+          return (
+            <div className="flex flex-col items-start gap-1">
+              <span className="text-muted-foreground text-xs italic">Sin hijos vinculados</span>
+              {agregar}
+            </div>
+          );
         }
 
         return (
-          <div className="flex max-w-[320px] flex-wrap gap-1.5">
+          <div className="flex max-w-[320px] flex-wrap items-center gap-1.5">
             {ests.map((e) => (
               <div
                 key={e.estudianteId}
@@ -99,6 +121,7 @@ export function getApoderadoColumns({
                 )}
               </div>
             ))}
+            {agregar}
           </div>
         );
       },
@@ -135,6 +158,7 @@ export function getApoderadoColumns({
           onEdit={onEdit}
           onDelete={onDelete}
           onVerHistorial={onVerHistorial}
+          onEstudiantes={onEstudiantes}
         />
       ),
     },

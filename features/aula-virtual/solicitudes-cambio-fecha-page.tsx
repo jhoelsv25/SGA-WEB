@@ -22,7 +22,7 @@ import { useSolicitudes } from "./hooks";
 import type { SolicitudCambio } from "./types";
 
 export function SolicitudesCambioFechaPage() {
-  const { data: solicitudes = [], isLoading, isError, refetch } = useSolicitudes();
+  const { data: solicitudes = [], isLoading, isError, error, refetch } = useSolicitudes();
   const [enResolucion, setEnResolucion] = React.useState<{
     solicitud: SolicitudCambio;
     accion: "aprobar" | "rechazar";
@@ -306,6 +306,7 @@ export function SolicitudesCambioFechaPage() {
         data={solicitudesFiltradas}
         isLoading={isLoading}
         isError={isError}
+        error={error}
         onRetry={() => void refetch()}
         pagination={false}
         caption="Solicitudes de cambio de fecha de materiales didácticos"

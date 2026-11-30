@@ -42,6 +42,8 @@ export const PLANIFICACION_ENDPOINTS = {
   LISTA: (id: string) => `/planificacion-sesiones/${id}/lista`,
   COPIAR: (id: string) => `/planificacion-sesiones/${id}/copiar`,
   PREDETERMINADOS: "/planificacion-sesiones/predeterminados",
+  CABECERA: "/planificacion-sesiones/cabecera",
+  ESTUDIANTES: "/planificacion-sesiones/estudiantes",
   DOCUMENTO: (id: string) => `/planificacion-sesiones/${id}/documento`,
   PDF: (id: string) => `/planificacion-sesiones/${id}/documento.pdf`,
   DOCX: (id: string) => `/planificacion-sesiones/${id}/documento.docx`,

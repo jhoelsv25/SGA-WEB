@@ -99,6 +99,7 @@ export function HistorialJustificaciones() {
     data = [],
     isLoading,
     isError,
+    error,
     refetch,
   } = useHistorialJustificaciones({
     desde,
@@ -190,6 +191,7 @@ export function HistorialJustificaciones() {
         data={filas}
         isLoading={isLoading}
         isError={isError}
+        error={error}
         onRetry={() => void refetch()}
         hasActiveFilters={hayFiltros}
         caption="Historial de justificaciones"

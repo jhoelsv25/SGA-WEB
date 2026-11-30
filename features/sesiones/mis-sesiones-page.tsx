@@ -1,6 +1,7 @@
 "use client";
 
 import { AccesoNoPermitido } from "@/components/common/acceso-no-permitido";
+import { esSinPermiso } from "@/lib/sin-permiso";
 import * as React from "react";
 import {
   BookOpen01Icon,
@@ -71,9 +72,7 @@ export function MisSesionesPage() {
   }, [data, busqueda, filtro]);
 
   const esNoDocente =
-    error &&
-    ((error as unknown as { status?: number }).status === 403 ||
-      error.message?.toLowerCase().includes("docente"));
+    error && (esSinPermiso(error) || error.message?.toLowerCase().includes("docente"));
 
   return (
     <div className="animate-in fade-in-50 flex flex-col gap-6 duration-300">

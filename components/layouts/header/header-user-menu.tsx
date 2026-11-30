@@ -8,6 +8,7 @@ import {
   Logout01Icon,
   School01Icon,
   UserIcon,
+  UserSwitchIcon,
   SecurityLockIcon,
   Settings02Icon,
   ArrowDown01Icon,
@@ -27,6 +28,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { MiPerfilModal } from "./mi-perfil-modal";
+import { CambiarRolModal } from "./cambiar-rol-modal";
 import { CambiarPasswordModal } from "./cambiar-password-modal";
 import type { UserProfileData } from "../sidebar/nav-user";
 
@@ -38,13 +40,15 @@ export function HeaderUserMenu({ user }: HeaderUserMenuProps) {
   const puedeConfigurar = useRutaPermitida("/admin/configuracion");
   const [perfilModalOpen, setPerfilModalOpen] = React.useState(false);
   const [passwordModalOpen, setPasswordModalOpen] = React.useState(false);
+  const [rolModalOpen, setRolModalOpen] = React.useState(false);
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
 
-  // RF-001 V3: el rol se elige al iniciar sesión; aquí solo se muestra el activo
   const dashboard = useOptionalDashboardRole();
   const nombre = user?.name ?? "";
   const rolActivo = dashboard?.rolActivo || user?.roleLabel || "";
   const iniciales = getInitials(nombre) || "U";
+  const cuenta = dashboard?.currentUser;
+  const puedeCambiarRol = (cuenta?.userRoles?.length ?? 0) > 1 && !cuenta?.impersonatedBy;
 
   return (
     <>
@@ -112,6 +116,16 @@ export function HeaderUserMenu({ user }: HeaderUserMenuProps) {
 
           <DropdownMenuSeparator className="my-1.5" />
 
+          {puedeCambiarRol && (
+            <DropdownMenuItem
+              onClick={() => setRolModalOpen(true)}
+              className="bg-primary/10 text-primary mb-1 flex h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-sm font-semibold"
+            >
+              <HugeiconsIcon icon={UserSwitchIcon} className="size-4 shrink-0" />
+              <span>Cambiar de rol</span>
+            </DropdownMenuItem>
+          )}
+
           {/* Opción Mi Perfil */}
           <DropdownMenuItem
             onClick={() => setPerfilModalOpen(true)}
@@ -154,6 +168,10 @@ export function HeaderUserMenu({ user }: HeaderUserMenuProps) {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      {puedeCambiarRol && cuenta && (
+        <CambiarRolModal open={rolModalOpen} onOpenChange={setRolModalOpen} usuario={cuenta} />
+      )}
 
       {/* Modal Mi Perfil */}
       <MiPerfilModal

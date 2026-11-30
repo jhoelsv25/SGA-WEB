@@ -44,6 +44,7 @@ export function PermisosPorRol() {
     <PageState
       isLoading={roles.isLoading || catalogo.isLoading}
       isError={roles.isError || catalogo.isError}
+      error={roles.error ?? catalogo.error}
       onRetry={() => {
         void roles.refetch();
         void catalogo.refetch();
@@ -77,6 +78,7 @@ export function PermisosPorRol() {
           <PageState
             isLoading={detalle.isLoading}
             isError={detalle.isError}
+            error={detalle.error}
             onRetry={() => void detalle.refetch()}
             errorTitle="No se pudo cargar el rol"
           >
