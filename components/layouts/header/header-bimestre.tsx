@@ -53,8 +53,9 @@ export function HeaderBimestre() {
   return (
     <Popover>
       <PopoverTrigger
+        data-etiqueta-periodo
         aria-label={`Hoy: ${titulo}. ${detalle}`}
-        className="border-primary/40 bg-primary/10 text-primary hover:bg-primary/15 focus-visible:ring-primary/25 dark:text-foreground flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border px-2 text-xs font-semibold outline-none focus-visible:ring-2 sm:h-auto sm:min-h-8 sm:px-2.5 sm:py-1"
+        className="border-primary/40 bg-primary/10 text-primary hover:bg-primary/15 focus-visible:ring-primary/25 dark:text-foreground flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-2 text-xs font-semibold outline-none focus-visible:ring-2 sm:h-auto sm:min-h-8 sm:px-3.5 sm:py-1"
       >
         <HugeiconsIcon icon={BookOpen01Icon} className="hidden size-3.5 shrink-0 sm:block" />
         <span className="whitespace-nowrap lg:hidden">{corto}</span>

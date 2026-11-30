@@ -12,7 +12,7 @@ El año elegido en el encabezado es el año de trabajo de todo el panel. No lo g
 - `AnioLectivoProvider` envuelve el layout del panel. `useAnioLectivo()` devuelve el año activo.
 - Se puede elegir el año `en_curso`, el `reabierto` y los `cerrado` anteriores a ese. Un `planificado` no se elige.
 - Si no hay año en curso ni reabierto, los cerrados sí se pueden elegir.
-- La elección distinta del año de referencia se guarda en `localStorage` (`sga:anio-lectivo:v1`). Quien no es administrador solo ve el año vigente, sin selector.
+- La elección distinta del año de referencia se guarda en `localStorage` (`sga:anio-lectivo:v1`). Todos los perfiles tienen el selector.
 
 ## Cómo viaja al API
 

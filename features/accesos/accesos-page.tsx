@@ -5,7 +5,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Key01Icon, Search01Icon } from "@hugeicons/core-free-icons";
 import { PageHeader } from "@/components/common/page-header";
 import { Button } from "@/components/ui/button";
-import { useSession } from "@/features/auth";
+import { usePermisos } from "@/features/permisos/use-permisos";
 import { BuscarPersonaAccesosModal } from "./buscar-persona-modal";
 import { FichaAccesos } from "./ficha-accesos";
 import { GenerarClaves } from "./generar-claves";
@@ -14,9 +14,7 @@ export function AccesosPage() {
   const [buscando, setBuscando] = React.useState(false);
   const [elegida, setElegida] = React.useState<string | null>(null);
   const [generando, setGenerando] = React.useState(false);
-  const { data: sesion } = useSession();
-  // La API exige el mismo rol
-  const esSoporte = sesion?.user.activeRoleName === "Soporte TI";
+  const puede = usePermisos();
 
   return (
     <div className="space-y-6">
@@ -37,7 +35,7 @@ export function AccesosPage() {
               : "Busque una persona para ver sus accesos."}
           </p>
           <div className="flex flex-wrap gap-2">
-            {esSoporte && (
+            {puede("permiso.codigos_personal.administrar") && (
               <Button
                 type="button"
                 variant="outline"

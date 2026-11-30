@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { fijarAnioLectivoActivo } from "./anio-lectivo-activo";
-import { useAnioVigenteQuery, useAniosQuery, useEsAdministrador } from "./hooks/use-anios-query";
+import { useAnioVigenteQuery, useAniosQuery } from "./hooks/use-anios-query";
 import { anioDeReferencia, sePuedeElegir } from "./seleccion-anio";
 import type { AnioAcademico } from "./types";
 
@@ -77,8 +77,7 @@ interface AnioLectivoContextValue {
 const AnioLectivoContext = React.createContext<AnioLectivoContextValue | null>(null);
 
 export function AnioLectivoProvider({ children }: { children: React.ReactNode }) {
-  const esAdmin = useEsAdministrador();
-  const lista = useAniosQuery(esAdmin);
+  const lista = useAniosQuery();
   const vigenteQuery = useAnioVigenteQuery();
   const guardado = React.useSyncExternalStore(suscribirAnio, anioGuardado, () => ANIO_SIN_LEER);
 

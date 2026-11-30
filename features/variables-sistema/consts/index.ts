@@ -17,6 +17,10 @@ export interface ModuloInfo {
 }
 
 export const MODULO_CONFIG: Record<string, ModuloInfo> = {
+  permisos: {
+    label: "Permisos por rol",
+    icon: ShieldCheckIcon,
+  },
   seguridad: {
     label: "Seguridad y Accesos",
     icon: ShieldCheckIcon,

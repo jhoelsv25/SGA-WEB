@@ -7,6 +7,7 @@ import { Modal } from "@/components/common/modal";
 import { Spinner } from "@/components/common/spinner";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/features/auth";
+import { usePermisos } from "@/features/permisos/use-permisos";
 import { CodigoBiometricoModal } from "@/features/biometrico";
 import {
   CambiarPinModal,
@@ -76,8 +77,12 @@ function Contenido({ p }: { p: AccesosPersona }) {
   const minutosBloqueo = Math.ceil((p.credencial?.segundosBloqueo ?? 0) / 60);
 
   // La API aplica las mismas reglas: aquí solo se ocultan los botones
-  const puedePin = rol === "Soporte TI";
-  const puedeClave = rol === "Administrador" || !p.cuenta?.esAdministrador;
+  const puede = usePermisos();
+  const puedePin = puede("permiso.pin.cambiar");
+  const puedeCodigo = puede("permiso.codigos_personal.administrar");
+  const puedeClave =
+    puede("permiso.usuarios.restablecer_clave") &&
+    (rol === "Administrador" || !p.cuenta?.esAdministrador);
 
   return (
     <div>
@@ -98,7 +103,7 @@ function Contenido({ p }: { p: AccesosPersona }) {
           }
           nota={
             !puedePin
-              ? "Solo Soporte TI cambia el PIN."
+              ? "No tiene permiso para cambiar el PIN."
               : !p.credencial
                 ? "Primero emita el carné."
                 : undefined
@@ -131,14 +136,14 @@ function Contenido({ p }: { p: AccesosPersona }) {
                 : "Sin código"
             }
             nota={
-              !puedePin
-                ? "Solo Soporte TI lo cambia."
+              !puedeCodigo
+                ? "No tiene permiso para cambiarlo."
                 : !p.credencial
                   ? "Primero emita el carné."
                   : "Sirve para la asistencia y la firma de sesiones."
             }
           >
-            {puedePin && (
+            {puedeCodigo && (
               <Button
                 disabled={!p.credencial}
                 onClick={() => setAccion("codigo-marcado")}
@@ -160,9 +165,11 @@ function Contenido({ p }: { p: AccesosPersona }) {
               Ver carné
             </Button>
           )}
-          <Button onClick={() => setAccion("carne")} className="min-h-10">
-            {p.credencial ? "Emitir nuevo carné" : "Emitir carné"}
-          </Button>
+          {puede("permiso.carnes.reemitir") && (
+            <Button onClick={() => setAccion("carne")} className="min-h-10">
+              {p.credencial ? "Emitir nuevo carné" : "Emitir carné"}
+            </Button>
+          )}
         </Fila>
 
         <Fila
@@ -170,9 +177,11 @@ function Contenido({ p }: { p: AccesosPersona }) {
           estado={p.codigoBiometrico ? `ID en el reloj: ${p.codigoBiometrico}` : "Sin código"}
           nota="La huella se registra en el reloj; aquí se enlaza su número con la persona."
         >
-          <Button onClick={() => setAccion("biometrico")} className="min-h-10">
-            {p.codigoBiometrico ? "Cambiar o quitar" : "Asignar código"}
-          </Button>
+          {puede("permiso.biometrico.codigos") && (
+            <Button onClick={() => setAccion("biometrico")} className="min-h-10">
+              {p.codigoBiometrico ? "Cambiar o quitar" : "Asignar código"}
+            </Button>
+          )}
         </Fila>
 
         <Fila
@@ -183,7 +192,9 @@ function Contenido({ p }: { p: AccesosPersona }) {
           nota={
             puedeClave
               ? undefined
-              : "Solo un Administrador cambia la contraseña de un Administrador."
+              : p.cuenta?.esAdministrador && rol !== "Administrador"
+                ? "Solo un Administrador cambia la contraseña de un Administrador."
+                : "No tiene permiso para restablecer contraseñas."
           }
         >
           {p.cuenta && puedeClave && (

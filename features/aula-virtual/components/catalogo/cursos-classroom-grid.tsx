@@ -9,7 +9,7 @@ import {
   RotateLeft01Icon,
 } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
-import type { SelectOptionItem } from "@/components/common/select";
+import { SelectOption, type SelectOptionItem } from "@/components/common/select";
 import { useSession } from "@/features/auth";
 import type { CursoAula } from "../../types";
 import { CursoClassroomCard } from "./curso-classroom-card";
@@ -35,6 +35,25 @@ export function CursosClassroomGrid({
   const [materiaFiltro, setMateriaFiltro] = React.useState<string>("");
   const [docenteFiltro, setDocenteFiltro] = React.useState<string>("");
   const [soloConAlumnos, setSoloConAlumnos] = React.useState<boolean>(false);
+
+  // El apoderado no filtra materias: elige de cuál de sus hijos las ve
+  const esApoderado = rolNombre === "Apoderado";
+  const [hijoElegido, setHijoElegido] = React.useState("");
+  const hijos = React.useMemo(() => {
+    const mapa = new Map<string, { nombre: string; seccion: string }>();
+    for (const c of cursos) {
+      for (const h of c.hijos ?? []) {
+        mapa.set(h.estudianteId, {
+          nombre: h.nombreCompleto,
+          seccion: `${c.gradoNombre ?? ""} · ${c.seccionNombre}`,
+        });
+      }
+    }
+    return Array.from(mapa, ([id, datos]) => ({ id, ...datos })).sort((a, b) =>
+      a.nombre.localeCompare(b.nombre),
+    );
+  }, [cursos]);
+  const hijoId = hijos.some((h) => h.id === hijoElegido) ? hijoElegido : (hijos[0]?.id ?? "");
 
   // Paginación
   const [paginaActual, setPaginaActual] = React.useState(1);
@@ -154,6 +173,8 @@ export function CursosClassroomGrid({
   // Filtrado reactivo multidimensional
   const cursosFiltrados = React.useMemo(() => {
     return cursos.filter((c) => {
+      if (esApoderado && hijoId && !c.hijos?.some((h) => h.estudianteId === hijoId)) return false;
+
       const matchBusqueda =
         !busqueda ||
         c.cursoNombre.toLowerCase().includes(busqueda.toLowerCase()) ||
@@ -175,7 +196,17 @@ export function CursosClassroomGrid({
         matchBusqueda && matchGrado && matchSeccion && matchMateria && matchDocente && matchAlumnos
       );
     });
-  }, [cursos, busqueda, gradoFiltro, seccionFiltro, materiaFiltro, docenteFiltro, soloConAlumnos]);
+  }, [
+    cursos,
+    esApoderado,
+    hijoId,
+    busqueda,
+    gradoFiltro,
+    seccionFiltro,
+    materiaFiltro,
+    docenteFiltro,
+    soloConAlumnos,
+  ]);
 
   // Cálculos de paginación
   const limiteEfectivo = porPagina > 0 ? porPagina : cursosFiltrados.length;
@@ -208,34 +239,50 @@ export function CursosClassroomGrid({
   return (
     <div className="space-y-6">
       {/* Panel Superior: Contexto de Rol y Barra de Filtros */}
-      <CursosFiltrosBar
-        rolNombre={rolNombre}
-        totalCursos={cursos.length}
-        totalCursosFiltrados={cursosFiltrados.length}
-        hayFiltrosActivos={hayFiltrosActivos}
-        onLimpiarFiltros={limpiarFiltros}
-        busqueda={busqueda}
-        onBusquedaChange={handleBusquedaChange}
-        gradosDisponibles={gradosDisponibles}
-        opcionesGrados={opcionesGrados}
-        gradoFiltro={gradoFiltro}
-        onGradoChange={handleGradoChange}
-        seccionesDisponibles={seccionesDisponibles}
-        opcionesSecciones={opcionesSecciones}
-        seccionFiltro={seccionFiltro}
-        onSeccionChange={handleSeccionChange}
-        materiasDisponibles={materiasDisponibles}
-        opcionesMaterias={opcionesMaterias}
-        materiaFiltro={materiaFiltro}
-        onMateriaChange={handleMateriaChange}
-        docentesDisponibles={docentesDisponibles}
-        opcionesDocentes={opcionesDocentes}
-        docenteFiltro={docenteFiltro}
-        onDocenteChange={handleDocenteChange}
-        soloConAlumnos={soloConAlumnos}
-        onSoloConAlumnosChange={handleSoloConAlumnosChange}
-        totalConAlumnos={totalConAlumnos}
-      />
+      {esApoderado ? (
+        hijos.length > 1 && (
+          <div className="w-full max-w-80">
+            <SelectOption
+              options={hijos.map((h) => ({ value: h.id, label: h.nombre, description: h.seccion }))}
+              value={hijoId}
+              onSelect={(id) => {
+                setHijoElegido(id);
+                setPaginaActual(1);
+              }}
+              placeholder="Estudiante"
+            />
+          </div>
+        )
+      ) : (
+        <CursosFiltrosBar
+          rolNombre={rolNombre}
+          totalCursos={cursos.length}
+          totalCursosFiltrados={cursosFiltrados.length}
+          hayFiltrosActivos={hayFiltrosActivos}
+          onLimpiarFiltros={limpiarFiltros}
+          busqueda={busqueda}
+          onBusquedaChange={handleBusquedaChange}
+          gradosDisponibles={gradosDisponibles}
+          opcionesGrados={opcionesGrados}
+          gradoFiltro={gradoFiltro}
+          onGradoChange={handleGradoChange}
+          seccionesDisponibles={seccionesDisponibles}
+          opcionesSecciones={opcionesSecciones}
+          seccionFiltro={seccionFiltro}
+          onSeccionChange={handleSeccionChange}
+          materiasDisponibles={materiasDisponibles}
+          opcionesMaterias={opcionesMaterias}
+          materiaFiltro={materiaFiltro}
+          onMateriaChange={handleMateriaChange}
+          docentesDisponibles={docentesDisponibles}
+          opcionesDocentes={opcionesDocentes}
+          docenteFiltro={docenteFiltro}
+          onDocenteChange={handleDocenteChange}
+          soloConAlumnos={soloConAlumnos}
+          onSoloConAlumnosChange={handleSoloConAlumnosChange}
+          totalConAlumnos={totalConAlumnos}
+        />
+      )}
 
       {/* Grid de Materias tipo Google Classroom */}
       {cursosFiltrados.length === 0 ? (
