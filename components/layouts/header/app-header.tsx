@@ -27,8 +27,10 @@ export function AppHeader({ user }: { user?: UserProfileData }) {
 
       <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
         <HeaderLiveClock />
-        <HeaderAcademicYearSelect />
-        <HeaderBimestre />
+        <div className="border-primary/40 flex shrink-0 items-center overflow-hidden rounded-full border shadow-xs">
+          <HeaderAcademicYearSelect />
+          <HeaderBimestre />
+        </div>
 
         <Separator
           orientation="vertical"
