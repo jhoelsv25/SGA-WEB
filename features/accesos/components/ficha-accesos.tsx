@@ -17,9 +17,9 @@ import {
 } from "@/features/credenciales";
 import { ResetPasswordModal } from "@/features/users/components/modals/reset-password-modal";
 import { TempPasswordModal } from "@/features/users/components/modals/temp-password-modal";
-import type { AccesosPersona } from "./api";
+import type { AccesosPersona } from "../types";
 import { ClaveMarcadoModal } from "./clave-marcado-modal";
-import { accesosKeys, useAccesos, useDesbloquearPin } from "./hooks";
+import { accesosKeys, useAccesos, useDesbloquearPin } from "../hooks";
 
 type Accion = "pin" | "codigo-marcado" | "carne" | "ver-carne" | "biometrico" | "clave" | null;
 

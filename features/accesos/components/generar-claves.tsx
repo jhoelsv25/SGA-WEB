@@ -6,8 +6,8 @@ import { Modal } from "@/components/common/modal";
 import { Spinner } from "@/components/common/spinner";
 import { Button } from "@/components/ui/button";
 import { exportDataToSpreadsheet } from "@/lib/export-data";
-import type { ClaveGenerada } from "./api";
-import { useGenerarClaves } from "./hooks";
+import type { ClaveGenerada } from "../types";
+import { useGenerarClaves } from "../hooks";
 
 const exportar = (claves: ClaveGenerada[]) =>
   exportDataToSpreadsheet<ClaveGenerada>({

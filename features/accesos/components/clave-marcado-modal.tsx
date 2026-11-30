@@ -8,7 +8,7 @@ import { Spinner } from "@/components/common/spinner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useAsignarClave } from "./hooks";
+import { useAsignarClave } from "../hooks";
 
 interface ClaveMarcadoModalProps {
   personaId: string;
