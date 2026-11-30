@@ -151,7 +151,7 @@ export function UnidadForm({
           id="unidad-titulo"
           value={titulo}
           onChange={(e) => setTitulo(e.target.value)}
-          placeholder="Ej. Ecuaciones"
+          placeholder="Ej. Unidad 1: Ecuaciones"
           maxLength={150}
           disabled={mutacion.isPending}
         />

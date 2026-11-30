@@ -8,12 +8,17 @@ import { SelectOption } from "@/components/common/select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ModalVisorLibreta } from "./components/modals";
 import { ETIQUETA_ESTADO, formatearFecha } from "./constants";
-import { useAbrirLibretaMutation, useMisLibretasQuery } from "./hooks";
+import { useMisLibretasQuery } from "./hooks";
 
 export function MisLibretasPage() {
   const consulta = useMisLibretasQuery();
-  const abrir = useAbrirLibretaMutation();
+  const [libretaSeleccionada, setLibretaSeleccionada] = React.useState<{
+    id: string;
+    bimestre: string;
+    estudianteNombre?: string;
+  } | null>(null);
   const libretas = React.useMemo(() => consulta.data?.libretas ?? [], [consulta.data?.libretas]);
   const [estudianteFiltro, setEstudianteFiltro] = React.useState<string>("");
 
@@ -102,8 +107,13 @@ export function MisLibretasPage() {
                 type="button"
                 size="sm"
                 className="mt-3"
-                disabled={abrir.isPending}
-                onClick={() => abrir.mutate(libreta.id)}
+                onClick={() =>
+                  setLibretaSeleccionada({
+                    id: libreta.id,
+                    bimestre: libreta.bimestre,
+                    estudianteNombre: libreta.estudianteNombre,
+                  })
+                }
               >
                 Ver libreta
               </Button>
@@ -111,6 +121,12 @@ export function MisLibretasPage() {
           </li>
         ))}
       </ul>
+
+      <ModalVisorLibreta
+        open={Boolean(libretaSeleccionada)}
+        onOpenChange={(open) => !open && setLibretaSeleccionada(null)}
+        libreta={libretaSeleccionada}
+      />
     </div>
   );
 }

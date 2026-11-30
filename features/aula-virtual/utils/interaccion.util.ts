@@ -16,19 +16,34 @@ export function esTamanoValido(file: File): boolean {
   return file.size <= LIMITE_ADJUNTO_BYTES;
 }
 
+const EXTENSIONES_INTERACCION_PERMITIDAS = [
+  ".pdf",
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".webp",
+  ".gif",
+  ".doc",
+  ".docx",
+  ".xls",
+  ".xlsx",
+  ".ppt",
+  ".pptx",
+  ".txt",
+  ".csv",
+  ".mp4",
+  ".webm",
+  ".mp3",
+  ".wav",
+  ".m4a",
+];
+
 /**
- * Valida que el archivo adjunto en el muro o chat sea imagen o PDF.
+ * Valida que el archivo adjunto en el muro o chat tenga un formato permitido.
  */
 export function esFormatoAdjuntoValido(file: File): boolean {
   const nombre = file.name.toLowerCase();
-  return (
-    nombre.endsWith(".pdf") ||
-    nombre.endsWith(".png") ||
-    nombre.endsWith(".jpg") ||
-    nombre.endsWith(".jpeg") ||
-    nombre.endsWith(".webp") ||
-    nombre.endsWith(".gif")
-  );
+  return EXTENSIONES_INTERACCION_PERMITIDAS.some((ext) => nombre.endsWith(ext));
 }
 
 /**

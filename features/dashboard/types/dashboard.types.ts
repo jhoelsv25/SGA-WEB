@@ -110,6 +110,7 @@ export interface DocenteSesionHoy {
 
 export interface DocenteTareaResumen {
   id: string;
+  cursoSeccionId?: string;
   titulo: string;
   curso: string;
   seccion: string;
@@ -139,6 +140,7 @@ export interface EstudianteKpis {
 
 export interface EstudianteTareaProxima {
   id: string;
+  cursoSeccionId?: string;
   titulo: string;
   curso: string;
   fechaLimite: string;

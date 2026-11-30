@@ -36,6 +36,19 @@ function aISO(fecha: Date | undefined): string {
   ).padStart(2, "0")}`;
 }
 
+const HORARIO_LIBRE = "libre";
+
+function proximaFechaDeDiaSemana(diaSemana: number): Date {
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+  // DIAS_SEMANA usa 1=Lunes..7=Domingo o 0=Domingo..6=Sábado; normalizamos módulo 7
+  const diaObjetivo = diaSemana % 7;
+  const diff = (diaObjetivo - hoy.getDay() + 7) % 7;
+  const resultado = new Date(hoy);
+  resultado.setDate(hoy.getDate() + diff);
+  return resultado;
+}
+
 export function PlanificarMaterialForm({
   unidadId,
   bloques,
@@ -50,7 +63,8 @@ export function PlanificarMaterialForm({
   const [titulo, setTitulo] = React.useState(material?.titulo ?? "");
   const [descripcion, setDescripcion] = React.useState(material?.descripcion ?? "");
   const [tipo, setTipo] = React.useState<TipoMaterial>(material?.tipo ?? "documento");
-  const [horarioId, setHorarioId] = React.useState<string>(material?.horarioId ?? "");
+  const [horarioId, setHorarioId] = React.useState<string>(material?.horarioId ?? HORARIO_LIBRE);
+  const tieneBloque = horarioId !== HORARIO_LIBRE;
   const [fechaClase, setFechaClase] = React.useState<Date | undefined>(
     material?.horarioId ? aFecha(material.fechaProgramada) : undefined,
   );
@@ -63,7 +77,17 @@ export function PlanificarMaterialForm({
   const planificar = usePlanificarMaterial();
   const actualizar = useActualizarMaterial();
   const isPending = planificar.isPending || actualizar.isPending;
-  const bloqueElegido = bloques.find((b) => b.id === horarioId);
+  const bloqueElegido = tieneBloque ? bloques.find((b) => b.id === horarioId) : undefined;
+
+  const handleSeleccionarHorario = (nuevoId: string) => {
+    setHorarioId(nuevoId);
+    if (nuevoId !== HORARIO_LIBRE) {
+      const bloque = bloques.find((b) => b.id === nuevoId);
+      if (bloque && !fechaClase) {
+        setFechaClase(proximaFechaDeDiaSemana(bloque.diaSemana));
+      }
+    }
+  };
 
   const enviar = (event: React.FormEvent) => {
     event.preventDefault();
@@ -73,15 +97,17 @@ export function PlanificarMaterialForm({
       return;
     }
     if (puedeEditarFecha) {
-      if (horarioId && !fechaClase) {
+      if (tieneBloque && !fechaClase) {
         setError("Indique la fecha de la clase del bloque elegido.");
         return;
       }
-      if (!horarioId && !fechaProgramada) {
+      if (!tieneBloque && !fechaProgramada) {
         setError("Indique la fecha programada del material.");
         return;
       }
     }
+
+    const horarioIdEnviar = tieneBloque ? horarioId : undefined;
 
     if (esEdicion && material) {
       actualizar.mutate(
@@ -92,9 +118,9 @@ export function PlanificarMaterialForm({
           visible,
           ...(puedeEditarFecha
             ? {
-                horarioId: horarioId || undefined,
-                fechaClase: horarioId ? aISO(fechaClase) : undefined,
-                fechaProgramada: !horarioId ? aISO(fechaProgramada) : undefined,
+                horarioId: horarioIdEnviar,
+                fechaClase: tieneBloque ? aISO(fechaClase) : undefined,
+                fechaProgramada: !tieneBloque ? aISO(fechaProgramada) : undefined,
               }
             : {}),
         },
@@ -116,9 +142,9 @@ export function PlanificarMaterialForm({
         titulo: titulo.trim(),
         descripcion: descripcion.trim() || undefined,
         tipo,
-        horarioId: horarioId || undefined,
-        fechaClase: horarioId ? aISO(fechaClase) : undefined,
-        fechaProgramada: !horarioId ? aISO(fechaProgramada) : undefined,
+        horarioId: horarioIdEnviar,
+        fechaClase: tieneBloque ? aISO(fechaClase) : undefined,
+        fechaProgramada: !tieneBloque ? aISO(fechaProgramada) : undefined,
       },
       {
         onSuccess: () => {
@@ -173,26 +199,42 @@ export function PlanificarMaterialForm({
       {puedeEditarFecha && (
         <>
           <div className="space-y-1.5">
-            <Label className="text-sm font-medium">Bloque del horario (opcional)</Label>
+            <Label className="text-sm font-medium">Clase del horario (opcional)</Label>
             <SelectOption
               options={[
-                { value: "", label: "Sin clase (fecha libre)" },
+                {
+                  value: HORARIO_LIBRE,
+                  label: "Sin clase asignada (fecha libre)",
+                  description: "Elige cualquier fecha en el calendario",
+                },
                 ...bloques.map((b) => ({
                   value: b.id,
-                  label: `${DIAS_SEMANA[b.diaSemana]} ${b.horaInicio.slice(0, 5)}-${b.horaFin.slice(0, 5)}`,
+                  label: `${DIAS_SEMANA[b.diaSemana]} · ${b.horaInicio.slice(0, 5)} a ${b.horaFin.slice(0, 5)}`,
+                  description: "Vincular a esta sesión de clase del horario",
                 })),
               ]}
               value={horarioId}
-              onSelect={setHorarioId}
+              onSelect={handleSeleccionarHorario}
+              placeholder="Elige una clase o fecha libre..."
+              searchPlaceholder="Buscar día u hora..."
               disabled={isPending}
             />
+            <p className="text-muted-foreground text-[11px]">
+              Si eliges un horario, se asociará a esa clase del curso; en fecha libre puedes escoger
+              cualquier día.
+            </p>
           </div>
-          {horarioId ? (
+          {tieneBloque ? (
             <div className="space-y-1.5">
               <Label className="text-sm font-medium">
                 Fecha de la clase ({bloqueElegido ? DIAS_SEMANA[bloqueElegido.diaSemana] : ""}) *
               </Label>
-              <DatePicker date={fechaClase} onSelect={setFechaClase} disabled={isPending} />
+              <DatePicker
+                date={fechaClase}
+                onSelect={setFechaClase}
+                disabled={isPending}
+                className="w-full"
+              />
             </div>
           ) : (
             <div className="space-y-1.5">
@@ -201,8 +243,18 @@ export function PlanificarMaterialForm({
                 date={fechaProgramada}
                 onSelect={setFechaProgramada}
                 disabled={isPending}
+                className="w-full"
               />
             </div>
+          )}
+          {!esEdicion && (
+            <p className="text-muted-foreground bg-muted/40 rounded-lg border px-3 py-2 text-[11px]">
+              Nota: aquí solo planificas el tema y la fecha. El archivo o enlace se sube después al
+              hacer clic en <span className="text-foreground font-semibold">Publicar</span> sobre
+              este material (o usa{" "}
+              <span className="text-foreground font-semibold">Material extra</span> si ya deseas
+              subirlo ahora mismo).
+            </p>
           )}
         </>
       )}

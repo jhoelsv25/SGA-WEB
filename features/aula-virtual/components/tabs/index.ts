@@ -5,3 +5,4 @@ export * from "./tareas-tab";
 export * from "./muro-tab";
 export * from "./chat-tab";
 export * from "./moderacion-tab";
+export * from "./estudiantes-tab";

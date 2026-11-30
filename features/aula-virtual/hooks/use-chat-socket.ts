@@ -77,6 +77,25 @@ export function useChatSocket(cursoSeccionId: string) {
         },
       );
 
+      // Eventos en tiempo real del Muro (publicaciones, comentarios y moderación)
+      const recargarMuro = () =>
+        void queryClient.invalidateQueries({ queryKey: aulaKeys.muro(cursoSeccionId) });
+
+      nuevoSocket.on("muro:publicacion_creada", recargarMuro);
+      nuevoSocket.on("muro:publicacion_actualizada", recargarMuro);
+      nuevoSocket.on("muro:comentario_creado", (data?: { publicacionId?: string }) => {
+        recargarMuro();
+        if (data?.publicacionId) {
+          void queryClient.invalidateQueries({
+            queryKey: aulaKeys.comentarios(data.publicacionId),
+          });
+        }
+      });
+      nuevoSocket.on("muro:moderado", () => {
+        recargarMuro();
+        void queryClient.invalidateQueries({ queryKey: [...aulaKeys.all, "comentarios"] });
+      });
+
       entrada = { socket: nuevoSocket, refCount: 0 };
       poolSockets.set(cursoSeccionId, entrada);
     }

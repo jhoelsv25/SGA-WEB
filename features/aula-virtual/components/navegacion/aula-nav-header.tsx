@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowLeft01Icon, PlusSignIcon } from "@hugeicons/core-free-icons";
+import { ArrowLeft01Icon, PlusSignIcon, RefreshIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { SelectOption } from "@/components/common/select";
 import type { CursoAula } from "../../types";
@@ -22,6 +22,8 @@ export interface AulaNavHeaderProps {
   onSelectEstudiante: (id: string) => void;
   puedeAdministrar: boolean;
   onNuevaUnidad: () => void;
+  onActualizar?: () => void;
+  actualizando?: boolean;
 }
 
 export function AulaNavHeader({
@@ -38,6 +40,8 @@ export function AulaNavHeader({
   onSelectEstudiante,
   puedeAdministrar,
   onNuevaUnidad,
+  onActualizar,
+  actualizando = false,
 }: AulaNavHeaderProps) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -98,6 +102,25 @@ export function AulaNavHeader({
               className="h-8.5 text-xs"
             />
           </div>
+        )}
+
+        {onActualizar && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onActualizar}
+            disabled={actualizando}
+            title="Actualizar datos del aula"
+            className="h-8.5 gap-1.5 rounded-xl text-xs font-semibold shadow-2xs"
+          >
+            <HugeiconsIcon
+              icon={RefreshIcon}
+              size={14}
+              className={actualizando ? "animate-spin" : undefined}
+            />
+            <span className="hidden sm:inline">Actualizar</span>
+          </Button>
         )}
 
         {puedeAdministrar && (

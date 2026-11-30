@@ -299,7 +299,15 @@ export function DocenteDashboardView({ data }: DocenteDashboardViewProps) {
                       variant="secondary"
                       className="h-7 text-xs font-medium"
                     >
-                      <Link href={`/admin/aula-virtual?tareaId=${tarea.id}`}>Calificar</Link>
+                      <Link
+                        href={
+                          tarea.cursoSeccionId
+                            ? `/admin/aula-virtual/${tarea.cursoSeccionId}/tareas/${tarea.id}`
+                            : `/admin/aula-virtual?tareaId=${tarea.id}`
+                        }
+                      >
+                        Calificar
+                      </Link>
                     </Button>
                   </div>
                 </div>

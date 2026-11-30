@@ -3,7 +3,9 @@
 import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
+  Add01Icon,
   Attachment01Icon,
+  ChartColumnIcon,
   Comment01Icon,
   Delete02Icon,
   Link01Icon,
@@ -18,28 +20,38 @@ import { Spinner } from "@/components/common/spinner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { toast } from "@/lib/toast";
 import { useSession } from "@/features/auth";
-import { ACCEPT_ADJUNTO_INTERACCION, MENSAJES_VALIDACION } from "../../consts";
+import {
+  ACCEPT_ADJUNTO_INTERACCION,
+  MAX_ADJUNTOS_PUBLICACION_MURO,
+  MAX_ARCHIVOS_PUBLICACION_MURO,
+  MENSAJES_VALIDACION,
+} from "../../consts";
 import { esFormatoAdjuntoValido, esTamanoValido } from "../../utils";
-import { usePublicacionesMuro, useCrearPublicacionMuro } from "../../hooks";
+import { useChatSocket, useCrearPublicacionMuro, usePublicacionesMuro } from "../../hooks";
 import {
   OcultarContenidoModal,
   type OcultarContenidoTarget,
 } from "../modals/ocultar-contenido-modal";
-import { PublicacionCard } from "./muro/publicacion-card";
+import { ComposerEncuestaMuro, PublicacionCard, type BorradorEncuesta } from "./muro";
 
 export function MuroTab({
   cursoSeccionId,
   puedeAdministrar,
   anioCerrado,
   soloLectura = false,
+  publicacionIdInicial,
 }: {
   cursoSeccionId: string;
   puedeAdministrar: boolean;
   anioCerrado: boolean;
   soloLectura?: boolean;
+  publicacionIdInicial?: string;
 }) {
   const session = useSession();
   const usuarioActualId = session.data?.user?.id;
+
+  // Mantiene el muro sincronizado en tiempo real por Socket.IO (publicaciones y comentarios)
+  useChatSocket(cursoSeccionId);
 
   const {
     data: publicaciones = [],
@@ -52,29 +64,60 @@ export function MuroTab({
   const crearPub = useCrearPublicacionMuro(cursoSeccionId);
 
   const [texto, setTexto] = React.useState("");
-  const [archivo, setArchivo] = React.useState<File | null>(null);
-  const [enlace, setEnlace] = React.useState("");
+  const [archivos, setArchivos] = React.useState<File[]>([]);
+  const [enlaces, setEnlaces] = React.useState<string[]>([]);
+  const [enlaceInput, setEnlaceInput] = React.useState("");
   const [mostrarEnlace, setMostrarEnlace] = React.useState(false);
+  const [encuesta, setEncuesta] = React.useState<BorradorEncuesta | null>(null);
   const [targetModeracion, setTargetModeracion] = React.useState<OcultarContenidoTarget | null>(
     null,
   );
 
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
-  const handleArchivoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!esFormatoAdjuntoValido(file)) {
-      toast.error(MENSAJES_VALIDACION.FORMATO_NO_PERMITIDO);
-      e.target.value = "";
+  const handleArchivosChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const seleccionados = Array.from(e.target.files ?? []);
+    if (seleccionados.length === 0) return;
+
+    const validos: File[] = [];
+    for (const file of seleccionados) {
+      if (!esFormatoAdjuntoValido(file)) {
+        toast.error(`${file.name}: ${MENSAJES_VALIDACION.FORMATO_NO_PERMITIDO}`);
+        continue;
+      }
+      if (!esTamanoValido(file)) {
+        toast.error(`${file.name}: ${MENSAJES_VALIDACION.ADJUNTO_PESADO}`);
+        continue;
+      }
+      validos.push(file);
+    }
+
+    setArchivos((prev) => {
+      const combinados = [...prev, ...validos];
+      if (combinados.length > MAX_ARCHIVOS_PUBLICACION_MURO) {
+        toast.error(`Solo se pueden adjuntar hasta ${MAX_ARCHIVOS_PUBLICACION_MURO} archivos.`);
+        return combinados.slice(0, MAX_ARCHIVOS_PUBLICACION_MURO);
+      }
+      return combinados;
+    });
+    e.target.value = "";
+  };
+
+  const agregarEnlace = () => {
+    const limpio = enlaceInput.trim();
+    if (!limpio) return;
+    if (!/^https?:\/\//i.test(limpio)) {
+      toast.error("El enlace debe empezar con http:// o https://");
       return;
     }
-    if (!esTamanoValido(file)) {
-      toast.error(MENSAJES_VALIDACION.ADJUNTO_PESADO);
-      e.target.value = "";
+    if (archivos.length + enlaces.length >= MAX_ADJUNTOS_PUBLICACION_MURO) {
+      toast.error(`Máximo ${MAX_ADJUNTOS_PUBLICACION_MURO} adjuntos por publicación.`);
       return;
     }
-    setArchivo(file);
+    if (!enlaces.includes(limpio)) {
+      setEnlaces((prev) => [...prev, limpio]);
+    }
+    setEnlaceInput("");
   };
 
   const handlePublicar = (e: React.FormEvent) => {
@@ -85,9 +128,41 @@ export function MuroTab({
     }
 
     const contenidoLimpio = texto.trim();
-    const enlaceLimpio = enlace.trim();
+    const enlacesFinales = [...enlaces];
+    const enlacePendiente = enlaceInput.trim();
+    if (enlacePendiente) {
+      if (!/^https?:\/\//i.test(enlacePendiente)) {
+        toast.error("El enlace debe empezar con http:// o https://");
+        return;
+      }
+      if (!enlacesFinales.includes(enlacePendiente)) {
+        enlacesFinales.push(enlacePendiente);
+      }
+    }
 
-    if (!contenidoLimpio && !archivo && !enlaceLimpio) {
+    let encuestaPayload: { pregunta: string; opciones: string[] } | undefined;
+    if (encuesta) {
+      const preguntaLimpia = encuesta.pregunta.trim();
+      const opcionesLimpias = Array.from(
+        new Set(encuesta.opciones.map((o) => o.trim()).filter((o) => o.length > 0)),
+      );
+      if (preguntaLimpia.length < 3) {
+        toast.error("La pregunta de la encuesta debe tener al menos 3 caracteres.");
+        return;
+      }
+      if (opcionesLimpias.length < 2) {
+        toast.error("La encuesta debe tener al menos 2 opciones distintas.");
+        return;
+      }
+      encuestaPayload = { pregunta: preguntaLimpia, opciones: opcionesLimpias };
+    }
+
+    if (
+      !contenidoLimpio &&
+      archivos.length === 0 &&
+      enlacesFinales.length === 0 &&
+      !encuestaPayload
+    ) {
       toast.error(MENSAJES_VALIDACION.VACIO);
       return;
     }
@@ -96,16 +171,19 @@ export function MuroTab({
       {
         payload: {
           contenido: contenidoLimpio,
-          enlaceAdjunto: enlaceLimpio || undefined,
+          enlacesAdjuntos: enlacesFinales.length > 0 ? enlacesFinales : undefined,
+          encuesta: encuestaPayload,
         },
-        archivo,
+        archivos,
       },
       {
         onSuccess: () => {
           setTexto("");
-          setArchivo(null);
-          setEnlace("");
+          setArchivos([]);
+          setEnlaces([]);
+          setEnlaceInput("");
           setMostrarEnlace(false);
+          setEncuesta(null);
           if (fileInputRef.current) fileInputRef.current.value = "";
         },
       },
@@ -143,20 +221,61 @@ export function MuroTab({
           <Textarea
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
-            placeholder="Comparte una duda, aviso o recurso con el curso..."
+            placeholder="Comparte una duda, aviso, video o recurso con el curso..."
             rows={3}
             className="resize-none text-sm"
             disabled={crearPub.isPending}
           />
 
+          {/* Chips de archivos y enlaces agregados */}
+          {(archivos.length > 0 || enlaces.length > 0) && (
+            <div className="flex flex-wrap gap-1.5">
+              {archivos.map((file, idx) => (
+                <div
+                  key={`${file.name}-${idx}`}
+                  className="bg-muted flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs"
+                >
+                  <HugeiconsIcon icon={Attachment01Icon} size={12} className="text-primary" />
+                  <span className="max-w-44 truncate">{file.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => setArchivos((prev) => prev.filter((_, i) => i !== idx))}
+                    className="text-muted-foreground hover:text-destructive"
+                    aria-label={`Quitar ${file.name}`}
+                  >
+                    <HugeiconsIcon icon={Delete02Icon} size={12} />
+                  </button>
+                </div>
+              ))}
+              {enlaces.map((url, idx) => (
+                <div
+                  key={`${url}-${idx}`}
+                  className="bg-primary/10 border-primary/20 flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs"
+                >
+                  <HugeiconsIcon icon={Link01Icon} size={12} className="text-primary" />
+                  <span className="max-w-52 truncate">{url}</span>
+                  <button
+                    type="button"
+                    onClick={() => setEnlaces((prev) => prev.filter((_, i) => i !== idx))}
+                    className="text-muted-foreground hover:text-destructive"
+                    aria-label="Quitar enlace"
+                  >
+                    <HugeiconsIcon icon={Delete02Icon} size={12} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <div className="flex flex-wrap items-center gap-2">
               <input
                 type="file"
+                multiple
                 ref={fileInputRef}
                 accept={ACCEPT_ADJUNTO_INTERACCION}
                 className="hidden"
-                onChange={handleArchivoChange}
+                onChange={handleArchivosChange}
               />
               <Button
                 type="button"
@@ -164,10 +283,10 @@ export function MuroTab({
                 size="sm"
                 className="h-8 gap-1.5 text-xs"
                 onClick={() => fileInputRef.current?.click()}
-                disabled={crearPub.isPending}
+                disabled={crearPub.isPending || archivos.length >= MAX_ARCHIVOS_PUBLICACION_MURO}
               >
                 <HugeiconsIcon icon={Attachment01Icon} size={14} />
-                Adjuntar archivo (máx 10 MB)
+                Adjuntar archivos ({archivos.length}/{MAX_ARCHIVOS_PUBLICACION_MURO})
               </Button>
 
               <Button
@@ -179,24 +298,22 @@ export function MuroTab({
                 disabled={crearPub.isPending}
               >
                 <HugeiconsIcon icon={Link01Icon} size={14} />
-                {mostrarEnlace ? "Quitar enlace" : "Adjuntar enlace"}
+                {mostrarEnlace ? "Ocultar enlace" : "Adjuntar enlaces / videos"}
               </Button>
 
-              {archivo && (
-                <div className="bg-muted flex items-center gap-1 rounded px-2 py-0.5 text-xs">
-                  <span className="max-w-44 truncate">{archivo.name}</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setArchivo(null);
-                      if (fileInputRef.current) fileInputRef.current.value = "";
-                    }}
-                    className="text-muted-foreground hover:text-destructive"
-                  >
-                    <HugeiconsIcon icon={Delete02Icon} size={12} />
-                  </button>
-                </div>
-              )}
+              <Button
+                type="button"
+                variant={encuesta ? "secondary" : "ghost"}
+                size="sm"
+                className="h-8 gap-1 text-xs"
+                onClick={() =>
+                  setEncuesta((prev) => (prev ? null : { pregunta: "", opciones: ["", ""] }))
+                }
+                disabled={crearPub.isPending}
+              >
+                <HugeiconsIcon icon={ChartColumnIcon} size={14} />
+                {encuesta ? "Quitar encuesta" : "Encuesta"}
+              </Button>
             </div>
 
             <Button
@@ -210,15 +327,43 @@ export function MuroTab({
             </Button>
           </div>
 
-          {mostrarEnlace && (
-            <Input
-              type="url"
-              placeholder="https://enlace-externo.com/recurso"
-              value={enlace}
-              onChange={(e) => setEnlace(e.target.value)}
-              className="h-8 text-xs"
+          {encuesta && (
+            <ComposerEncuestaMuro
+              encuesta={encuesta}
               disabled={crearPub.isPending}
+              onChange={setEncuesta}
+              onQuitar={() => setEncuesta(null)}
             />
+          )}
+
+          {mostrarEnlace && (
+            <div className="flex items-center gap-2">
+              <Input
+                type="url"
+                placeholder="Pega un enlace de YouTube, Google Drive o página web y pulsa Añadir..."
+                value={enlaceInput}
+                onChange={(e) => setEnlaceInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    agregarEnlace();
+                  }
+                }}
+                className="h-8 text-xs"
+                disabled={crearPub.isPending}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 shrink-0 gap-1 text-xs"
+                onClick={agregarEnlace}
+                disabled={crearPub.isPending || !enlaceInput.trim()}
+              >
+                <HugeiconsIcon icon={Add01Icon} size={13} />
+                Añadir
+              </Button>
+            </div>
           )}
         </form>
       )}
@@ -247,6 +392,9 @@ export function MuroTab({
                 puedeAdministrar={puedeAdministrar}
                 anioCerrado={anioCerrado}
                 usuarioActualId={usuarioActualId}
+                resaltarPublicacion={Boolean(
+                  publicacionIdInicial && pub.id === publicacionIdInicial,
+                )}
                 onOcultar={setTargetModeracion}
               />
             ))}

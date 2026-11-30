@@ -3,10 +3,10 @@
 import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
+  Add01Icon,
   Attachment01Icon,
   Cancel01Icon,
   Comment01Icon,
-  Download01Icon,
   FileEditIcon,
   Link01Icon,
   Pin02Icon,
@@ -20,13 +20,25 @@ import { StatusBadge } from "@/components/common/status-badge";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Spinner } from "@/components/common/spinner";
 import { toast } from "@/lib/toast";
-import { urlDeArchivo } from "../../../api";
-import { MENSAJES_VALIDACION } from "../../../consts";
-import { sePuedeEditar, esTamanoValido, formatearFechaHora, nombreDeAdjunto } from "../../../utils";
+import {
+  ACCEPT_ADJUNTO_INTERACCION,
+  MAX_ADJUNTOS_PUBLICACION_MURO,
+  MAX_ARCHIVOS_PUBLICACION_MURO,
+  MENSAJES_VALIDACION,
+} from "../../../consts";
+import {
+  esFormatoAdjuntoValido,
+  esTamanoValido,
+  formatearFechaHora,
+  nombreDeAdjunto,
+  sePuedeEditar,
+} from "../../../utils";
 import { useEditarPublicacionMuro, useFijarPublicacionMuro } from "../../../hooks";
-import type { PublicacionMuro } from "../../../types";
+import type { AdjuntoPublicacion, PublicacionMuro } from "../../../types";
 import type { OcultarContenidoTarget } from "../../modals/ocultar-contenido-modal";
+import { AdjuntosPublicacion, normalizarAdjuntosPublicacion } from "./adjuntos-publicacion";
 import { ComentariosSeccion } from "./comentarios-seccion";
+import { EncuestaMuroCard } from "./encuesta-muro-card";
 
 interface PublicacionCardProps {
   pub: PublicacionMuro;
@@ -34,6 +46,7 @@ interface PublicacionCardProps {
   puedeAdministrar: boolean;
   anioCerrado: boolean;
   usuarioActualId?: string;
+  resaltarPublicacion?: boolean;
   onOcultar: (target: OcultarContenidoTarget) => void;
 }
 
@@ -43,19 +56,31 @@ export function PublicacionCard({
   puedeAdministrar,
   anioCerrado,
   usuarioActualId,
+  resaltarPublicacion = false,
   onOcultar,
 }: PublicacionCardProps) {
-  const [expandirComentarios, setExpandirComentarios] = React.useState(false);
+  const cardRef = React.useRef<HTMLDivElement | null>(null);
+  const [expandirManual, setExpandirManual] = React.useState<boolean | null>(null);
+  const expandirComentarios = expandirManual ?? resaltarPublicacion;
+
   const [estaEditando, setEstaEditando] = React.useState(false);
   const [textoEditado, setTextoEditado] = React.useState(pub.contenido);
-  const [archivoEditado, setArchivoEditado] = React.useState<File | null>(null);
-  const [enlaceEditado, setEnlaceEditado] = React.useState("");
+  const [adjuntosConservados, setAdjuntosConservados] = React.useState<AdjuntoPublicacion[]>([]);
+  const [archivosNuevos, setArchivosNuevos] = React.useState<File[]>([]);
+  const [enlacesNuevos, setEnlacesNuevos] = React.useState<string[]>([]);
+  const [enlaceInput, setEnlaceInput] = React.useState("");
   const [mostrarEnlace, setMostrarEnlace] = React.useState(false);
 
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
   const fijar = useFijarPublicacionMuro(cursoSeccionId);
   const editar = useEditarPublicacionMuro(cursoSeccionId);
+
+  React.useEffect(() => {
+    if (resaltarPublicacion && cardRef.current) {
+      cardRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [resaltarPublicacion]);
 
   const esAutor = Boolean(usuarioActualId && pub.autorId === usuarioActualId);
   const plazoValido = sePuedeEditar(pub.creadoEn);
@@ -67,21 +92,60 @@ export function PublicacionCard({
       return;
     }
     setTextoEditado(pub.contenido);
-    setArchivoEditado(null);
-    setEnlaceEditado("");
+    setAdjuntosConservados(normalizarAdjuntosPublicacion(pub.adjuntos, pub.adjuntoUrl));
+    setArchivosNuevos([]);
+    setEnlacesNuevos([]);
+    setEnlaceInput("");
     setMostrarEnlace(false);
     setEstaEditando(true);
   };
 
-  const handleArchivoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!esTamanoValido(file)) {
-      toast.error(MENSAJES_VALIDACION.ADJUNTO_PESADO);
-      e.target.value = "";
+  const handleArchivosChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const seleccionados = Array.from(e.target.files ?? []);
+    if (seleccionados.length === 0) return;
+
+    const validos: File[] = [];
+    for (const file of seleccionados) {
+      if (!esFormatoAdjuntoValido(file)) {
+        toast.error(`${file.name}: ${MENSAJES_VALIDACION.FORMATO_NO_PERMITIDO}`);
+        continue;
+      }
+      if (!esTamanoValido(file)) {
+        toast.error(`${file.name}: ${MENSAJES_VALIDACION.ADJUNTO_PESADO}`);
+        continue;
+      }
+      validos.push(file);
+    }
+
+    setArchivosNuevos((prev) => {
+      const combinados = [...prev, ...validos];
+      if (combinados.length > MAX_ARCHIVOS_PUBLICACION_MURO) {
+        toast.error(`Máximo ${MAX_ARCHIVOS_PUBLICACION_MURO} archivos nuevos por edición.`);
+        return combinados.slice(0, MAX_ARCHIVOS_PUBLICACION_MURO);
+      }
+      return combinados;
+    });
+    e.target.value = "";
+  };
+
+  const agregarEnlaceEdit = () => {
+    const limpio = enlaceInput.trim();
+    if (!limpio) return;
+    if (!/^https?:\/\//i.test(limpio)) {
+      toast.error("El enlace debe empezar con http:// o https://");
       return;
     }
-    setArchivoEditado(file);
+    if (
+      adjuntosConservados.length + archivosNuevos.length + enlacesNuevos.length >=
+      MAX_ADJUNTOS_PUBLICACION_MURO
+    ) {
+      toast.error(`Máximo ${MAX_ADJUNTOS_PUBLICACION_MURO} adjuntos por publicación.`);
+      return;
+    }
+    if (!enlacesNuevos.includes(limpio)) {
+      setEnlacesNuevos((prev) => [...prev, limpio]);
+    }
+    setEnlaceInput("");
   };
 
   const handleGuardarEdicion = (e: React.FormEvent) => {
@@ -92,8 +156,21 @@ export function PublicacionCard({
       return;
     }
     const texto = textoEditado.trim();
-    const enlace = enlaceEditado.trim();
-    if (!texto && !archivoEditado && !enlace && !pub.adjuntoUrl) {
+    const pendienteEnlace = enlaceInput.trim();
+    const todosLosEnlaces = [...enlacesNuevos];
+    if (pendienteEnlace) {
+      if (!/^https?:\/\//i.test(pendienteEnlace)) {
+        toast.error("El enlace debe empezar con http:// o https://");
+        return;
+      }
+      if (!todosLosEnlaces.includes(pendienteEnlace)) {
+        todosLosEnlaces.push(pendienteEnlace);
+      }
+    }
+
+    const totalAdjuntos =
+      adjuntosConservados.length + archivosNuevos.length + todosLosEnlaces.length;
+    if (!texto && totalAdjuntos === 0) {
       toast.error(MENSAJES_VALIDACION.VACIO);
       return;
     }
@@ -103,15 +180,17 @@ export function PublicacionCard({
         id: pub.id,
         payload: {
           contenido: texto,
-          enlaceAdjunto: enlace || undefined,
+          adjuntosConservados,
+          enlacesAdjuntos: todosLosEnlaces,
         },
-        archivo: archivoEditado,
+        archivos: archivosNuevos,
       },
       {
         onSuccess: () => {
           setEstaEditando(false);
-          setArchivoEditado(null);
-          setEnlaceEditado("");
+          setArchivosNuevos([]);
+          setEnlacesNuevos([]);
+          setEnlaceInput("");
         },
       },
     );
@@ -124,8 +203,13 @@ export function PublicacionCard({
 
   return (
     <div
+      ref={cardRef}
       className={`rounded-xl border p-4 transition-all duration-200 ${
-        pub.fijada ? "border-primary/50 bg-primary/3 shadow-xs" : "border-border bg-card shadow-2xs"
+        resaltarPublicacion
+          ? "border-primary ring-primary/25 bg-primary/3 ring-2"
+          : pub.fijada
+            ? "border-primary/50 bg-primary/3 shadow-xs"
+            : "border-border bg-card shadow-2xs"
       }`}
     >
       {/* Banner de fijado */}
@@ -225,12 +309,81 @@ export function PublicacionCard({
             disabled={editar.isPending}
           />
 
+          {/* Chips de adjuntos actuales + nuevos */}
+          {(adjuntosConservados.length > 0 ||
+            archivosNuevos.length > 0 ||
+            enlacesNuevos.length > 0) && (
+            <div className="flex flex-wrap gap-1.5">
+              {adjuntosConservados.map((adj, idx) => (
+                <span
+                  key={`cons-${adj.url}-${idx}`}
+                  className="bg-muted inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs"
+                >
+                  <HugeiconsIcon
+                    icon={adj.tipo === "enlace" ? Link01Icon : Attachment01Icon}
+                    size={12}
+                    className="text-primary shrink-0"
+                  />
+                  <span className="max-w-48 truncate">
+                    {adj.nombre || nombreDeAdjunto(adj.url)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAdjuntosConservados((prev) => prev.filter((_, i) => i !== idx))
+                    }
+                    className="text-muted-foreground hover:text-destructive"
+                    aria-label="Quitar adjunto"
+                  >
+                    <HugeiconsIcon icon={Cancel01Icon} size={12} />
+                  </button>
+                </span>
+              ))}
+              {archivosNuevos.map((file, idx) => (
+                <span
+                  key={`file-${file.name}-${idx}`}
+                  className="bg-primary/10 border-primary/20 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs"
+                >
+                  <HugeiconsIcon icon={Attachment01Icon} size={12} className="text-primary" />
+                  <span className="max-w-44 truncate">{file.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => setArchivosNuevos((prev) => prev.filter((_, i) => i !== idx))}
+                    className="text-muted-foreground hover:text-destructive"
+                    aria-label="Quitar archivo"
+                  >
+                    <HugeiconsIcon icon={Cancel01Icon} size={12} />
+                  </button>
+                </span>
+              ))}
+              {enlacesNuevos.map((url, idx) => (
+                <span
+                  key={`link-${url}-${idx}`}
+                  className="bg-primary/10 border-primary/20 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs"
+                >
+                  <HugeiconsIcon icon={Link01Icon} size={12} className="text-primary" />
+                  <span className="max-w-48 truncate">{url}</span>
+                  <button
+                    type="button"
+                    onClick={() => setEnlacesNuevos((prev) => prev.filter((_, i) => i !== idx))}
+                    className="text-muted-foreground hover:text-destructive"
+                    aria-label="Quitar enlace"
+                  >
+                    <HugeiconsIcon icon={Cancel01Icon} size={12} />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center gap-2">
             <input
               type="file"
+              multiple
+              accept={ACCEPT_ADJUNTO_INTERACCION}
               ref={fileInputRef}
               className="hidden"
-              onChange={handleArchivoChange}
+              onChange={handleArchivosChange}
             />
             <Button
               type="button"
@@ -241,20 +394,8 @@ export function PublicacionCard({
               disabled={editar.isPending}
             >
               <HugeiconsIcon icon={Attachment01Icon} size={14} />
-              {archivoEditado ? archivoEditado.name : "Cambiar / agregar archivo"}
+              Agregar archivos
             </Button>
-
-            {archivoEditado && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="text-destructive h-8 px-2 text-xs"
-                onClick={() => setArchivoEditado(null)}
-              >
-                <HugeiconsIcon icon={Cancel01Icon} size={14} />
-              </Button>
-            )}
 
             <Button
               type="button"
@@ -264,18 +405,36 @@ export function PublicacionCard({
               onClick={() => setMostrarEnlace(!mostrarEnlace)}
             >
               <HugeiconsIcon icon={Link01Icon} size={14} />
-              Enlace
+              Agregar enlace
             </Button>
           </div>
 
           {mostrarEnlace && (
-            <Input
-              type="url"
-              placeholder="https://..."
-              value={enlaceEditado}
-              onChange={(e) => setEnlaceEditado(e.target.value)}
-              className="h-8 text-xs"
-            />
+            <div className="flex items-center gap-2">
+              <Input
+                type="url"
+                placeholder="https://www.youtube.com/watch?v=... o cualquier enlace"
+                value={enlaceInput}
+                onChange={(e) => setEnlaceInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    agregarEnlaceEdit();
+                  }
+                }}
+                className="h-8 text-xs"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 shrink-0 gap-1 text-xs"
+                onClick={agregarEnlaceEdit}
+              >
+                <HugeiconsIcon icon={Add01Icon} size={13} />
+                Añadir
+              </Button>
+            </div>
           )}
 
           <div className="flex justify-end gap-2">
@@ -308,19 +467,20 @@ export function PublicacionCard({
             </p>
           ) : null}
 
-          {pub.adjuntoUrl && (
-            <div className="bg-muted/40 flex items-center gap-2 rounded-lg border p-2.5 text-sm">
-              <HugeiconsIcon icon={Attachment01Icon} size={18} className="text-primary shrink-0" />
-              <div className="min-w-0 flex-1 truncate text-xs font-medium">
-                {nombreDeAdjunto(pub.adjuntoUrl)}
-              </div>
-              <Button asChild variant="outline" size="sm" className="h-7 gap-1 px-2.5 text-xs">
-                <a href={urlDeArchivo(pub.adjuntoUrl)} target="_blank" rel="noreferrer">
-                  <HugeiconsIcon icon={Download01Icon} size={13} />
-                  Descargar
-                </a>
-              </Button>
-            </div>
+          <AdjuntosPublicacion
+            adjuntos={pub.adjuntos}
+            adjuntoUrl={pub.adjuntoUrl}
+            autorNombre={pub.autorNombre}
+          />
+
+          {pub.encuesta && (
+            <EncuestaMuroCard
+              publicacionId={pub.id}
+              cursoSeccionId={cursoSeccionId}
+              encuesta={pub.encuesta}
+              puedeAdministrar={puedeAdministrar}
+              anioCerrado={anioCerrado}
+            />
           )}
         </div>
       )}
@@ -332,7 +492,7 @@ export function PublicacionCard({
           variant="ghost"
           size="sm"
           className="text-muted-foreground hover:text-foreground h-7 gap-1.5 px-2"
-          onClick={() => setExpandirComentarios(!expandirComentarios)}
+          onClick={() => setExpandirManual(!expandirComentarios)}
         >
           <HugeiconsIcon icon={Comment01Icon} size={14} />
           <span>

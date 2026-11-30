@@ -3,6 +3,7 @@ import { aFormData } from "./aula-virtual.api";
 import type {
   ActividadMaterialEstudiante,
   ActividadTareaEstudiante,
+  AdjuntoPublicacion,
   ComentarioMuro,
   HistorialModeracion,
   MensajeChat,
@@ -23,10 +24,31 @@ export async function getPublicacionesMuro(cursoSeccionId: string): Promise<Publ
 
 export async function crearPublicacionMuro(
   cursoSeccionId: string,
-  payload: { contenido?: string; enlaceAdjunto?: string },
-  archivo?: File | null,
+  payload: {
+    contenido?: string;
+    enlaceAdjunto?: string;
+    enlacesAdjuntos?: string[];
+    encuesta?: { pregunta: string; opciones: string[] } | null;
+  },
+  archivos?: File[] | File | null,
 ): Promise<PublicacionMuro> {
-  const formData = aFormData(payload, archivo);
+  const formData = new FormData();
+  if (payload.contenido !== undefined && payload.contenido !== "") {
+    formData.append("contenido", payload.contenido);
+  }
+  if (payload.enlaceAdjunto) {
+    formData.append("enlaceAdjunto", payload.enlaceAdjunto);
+  }
+  if (payload.enlacesAdjuntos && payload.enlacesAdjuntos.length > 0) {
+    formData.append("enlacesAdjuntos", JSON.stringify(payload.enlacesAdjuntos));
+  }
+  if (payload.encuesta) {
+    formData.append("encuesta", JSON.stringify(payload.encuesta));
+  }
+  const listaArchivos = Array.isArray(archivos) ? archivos : archivos ? [archivos] : [];
+  for (const archivo of listaArchivos) {
+    formData.append("archivos", archivo);
+  }
   const { data } = await apiClient.post<PublicacionMuro>(
     `${BASE}/cursos/${cursoSeccionId}/muro`,
     formData,
@@ -36,10 +58,31 @@ export async function crearPublicacionMuro(
 
 export async function editarPublicacionMuro(
   id: string,
-  payload: { contenido?: string; enlaceAdjunto?: string },
-  archivo?: File | null,
+  payload: {
+    contenido?: string;
+    enlaceAdjunto?: string;
+    enlacesAdjuntos?: string[];
+    adjuntosConservados?: AdjuntoPublicacion[];
+  },
+  archivos?: File[] | File | null,
 ): Promise<PublicacionMuro> {
-  const formData = aFormData(payload, archivo);
+  const formData = new FormData();
+  if (payload.contenido !== undefined) {
+    formData.append("contenido", payload.contenido);
+  }
+  if (payload.enlaceAdjunto !== undefined && payload.enlaceAdjunto !== "") {
+    formData.append("enlaceAdjunto", payload.enlaceAdjunto);
+  }
+  if (payload.enlacesAdjuntos && payload.enlacesAdjuntos.length > 0) {
+    formData.append("enlacesAdjuntos", JSON.stringify(payload.enlacesAdjuntos));
+  }
+  if (payload.adjuntosConservados !== undefined) {
+    formData.append("adjuntosConservados", JSON.stringify(payload.adjuntosConservados));
+  }
+  const listaArchivos = Array.isArray(archivos) ? archivos : archivos ? [archivos] : [];
+  for (const archivo of listaArchivos) {
+    formData.append("archivos", archivo);
+  }
   const { data } = await apiClient.patch<PublicacionMuro>(
     `${BASE}/muro/publicaciones/${id}`,
     formData,
@@ -51,6 +94,21 @@ export async function fijarPublicacionMuro(id: string, fijada: boolean): Promise
   const { data } = await apiClient.patch<PublicacionMuro>(
     `${BASE}/muro/publicaciones/${id}/fijar`,
     { fijada },
+  );
+  return data;
+}
+
+export async function votarEncuestaMuro(id: string, opcionId: string): Promise<PublicacionMuro> {
+  const { data } = await apiClient.post<PublicacionMuro>(`${BASE}/muro/publicaciones/${id}/votar`, {
+    opcionId,
+  });
+  return data;
+}
+
+export async function cerrarEncuestaMuro(id: string, cerrada: boolean): Promise<PublicacionMuro> {
+  const { data } = await apiClient.patch<PublicacionMuro>(
+    `${BASE}/muro/publicaciones/${id}/cerrar-encuesta`,
+    { cerrada },
   );
   return data;
 }

@@ -19,6 +19,7 @@ import {
   Presentation01Icon,
   Table01Icon,
   Video01Icon,
+  ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { StatusBadge } from "@/components/common/status-badge";
 import { Button } from "@/components/ui/button";
@@ -31,9 +32,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { formatDate } from "@/lib/formatters/date";
 import { urlDeArchivo } from "../../api";
+import { nombreDeAdjunto } from "../../utils";
 import { PLAZO_CONFIG } from "../../consts";
-import type { Material, TipoMaterial } from "../../types";
+import type { AdjuntoMaterial, Material, TipoMaterial } from "../../types";
 import { VideoReproductorModal } from "../modals/video-reproductor-modal";
+import { VisorArchivoModal } from "../modals/visor-archivo-modal";
 
 export interface MaterialFilaProps {
   material: Material;
@@ -93,6 +96,39 @@ function obtenerConfigTipo(tipo: TipoMaterial) {
   }
 }
 
+const EXTENSIONES_VISOR_MODAL = [
+  ".pdf",
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".webp",
+  ".gif",
+  ".mp4",
+  ".webm",
+  ".mov",
+  ".mp3",
+  ".wav",
+  ".m4a",
+  ".txt",
+  ".csv",
+];
+
+function esVideoEnlaceExterno(url: string): boolean {
+  return (
+    url.includes("youtube.com") ||
+    url.includes("youtu.be") ||
+    url.includes("vimeo.com") ||
+    url.includes("drive.google.com") ||
+    /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(url)
+  );
+}
+
+function esPrevisualizableEnModal(adj: AdjuntoMaterial): boolean {
+  if (adj.tipo !== "archivo") return false;
+  const ref = (adj.nombre || adj.url).split("?")[0]?.toLowerCase() ?? "";
+  return EXTENSIONES_VISOR_MODAL.some((ext) => ref.endsWith(ext));
+}
+
 export function MaterialFila({
   material,
   puedeAdministrar,
@@ -103,24 +139,37 @@ export function MaterialFila({
   onVerActividad,
   onRegistrarVisualizacion,
 }: MaterialFilaProps) {
-  const [reproductorAbierto, setReproductorAbierto] = React.useState(false);
+  const [videoModalUrl, setVideoModalUrl] = React.useState<string | null>(null);
+  const [archivoVisor, setArchivoVisor] = React.useState<{
+    url: string;
+    nombre: string;
+  } | null>(null);
+
+  const adjuntos: AdjuntoMaterial[] = React.useMemo(() => {
+    if (Array.isArray(material.adjuntos) && material.adjuntos.length > 0) {
+      return material.adjuntos;
+    }
+    if (material.url) {
+      return [
+        {
+          tipo: /^https?:\/\//i.test(material.url) ? "enlace" : "archivo",
+          url: material.url,
+          nombre: material.archivoNombre,
+        },
+      ];
+    }
+    return [];
+  }, [material.adjuntos, material.url, material.archivoNombre]);
+
+  const adjuntoUnico = adjuntos.length === 1 ? adjuntos[0] : null;
+  const tieneMultiples = adjuntos.length > 1;
+
   const plazo = material.plazo ? PLAZO_CONFIG[material.plazo] : null;
   const configTipo = obtenerConfigTipo(material.tipo);
   const ultimoCambio =
     material.cambiosDeFecha.length > 0
       ? material.cambiosDeFecha[material.cambiosDeFecha.length - 1]
       : null;
-
-  const esVideo =
-    material.tipo === "video" ||
-    Boolean(
-      material.url &&
-      (material.url.includes("youtube.com") ||
-        material.url.includes("youtu.be") ||
-        material.url.includes("vimeo.com") ||
-        material.url.includes("drive.google.com") ||
-        /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(material.url)),
-    );
 
   const puedeReemplazar = puedeAdministrar && Boolean(material.publicadoEn && material.vigente);
   const puedeCambiarFecha =
@@ -201,20 +250,120 @@ export function MaterialFila({
                 {ultimoCambio.respuesta ? ` · Respuesta: ${ultimoCambio.respuesta}` : ""}
               </p>
             )}
+
+            {/* Lista de múltiples adjuntos cuando hay más de 1 recurso */}
+            {tieneMultiples && (
+              <div className="mt-2 space-y-1.5 pt-1">
+                {adjuntos.map((adj, idx) => {
+                  const nombre =
+                    adj.nombre || (adj.tipo === "enlace" ? adj.url : nombreDeAdjunto(adj.url));
+                  const esVideoAdj = esVideoEnlaceExterno(adj.url);
+                  const puedeModal = esPrevisualizableEnModal(adj);
+
+                  return (
+                    <div
+                      key={`${adj.url}-${idx}`}
+                      className="bg-muted/30 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs"
+                    >
+                      <div className="flex min-w-0 flex-1 items-center gap-2">
+                        <HugeiconsIcon
+                          icon={
+                            esVideoAdj
+                              ? Video01Icon
+                              : adj.tipo === "enlace"
+                                ? Link01Icon
+                                : File01Icon
+                          }
+                          size={14}
+                          className="text-primary shrink-0"
+                        />
+                        <span className="truncate font-medium">{nombre}</span>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-1">
+                        {esVideoAdj ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-7 gap-1 px-2 text-[11px]"
+                            onClick={() => {
+                              setVideoModalUrl(adj.url);
+                              onRegistrarVisualizacion?.(material, "visualizo");
+                            }}
+                          >
+                            <HugeiconsIcon icon={PlayIcon} size={12} />
+                            Ver video
+                          </Button>
+                        ) : adj.tipo === "enlace" ? (
+                          <Button
+                            asChild
+                            variant="outline"
+                            size="sm"
+                            className="h-7 gap-1 px-2 text-[11px]"
+                            onClick={() => onRegistrarVisualizacion?.(material, "visualizo")}
+                          >
+                            <Link href={urlDeArchivo(adj.url)} target="_blank" rel="noreferrer">
+                              <span>Abrir</span>
+                              <HugeiconsIcon icon={ArrowUpRight01Icon} size={12} />
+                            </Link>
+                          </Button>
+                        ) : (
+                          <>
+                            {puedeModal && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="h-7 gap-1 px-2 text-[11px]"
+                                onClick={() => {
+                                  setArchivoVisor({ url: adj.url, nombre });
+                                  onRegistrarVisualizacion?.(material, "visualizo");
+                                }}
+                              >
+                                <HugeiconsIcon icon={ViewIcon} size={12} />
+                                Ver archivo
+                              </Button>
+                            )}
+                            <Button
+                              asChild
+                              variant={puedeModal ? "ghost" : "outline"}
+                              size="sm"
+                              className={
+                                puedeModal ? "h-7 px-1.5 text-[11px]" : "h-7 gap-1 px-2 text-[11px]"
+                              }
+                              onClick={() => onRegistrarVisualizacion?.(material, "descargo")}
+                            >
+                              <a
+                                href={urlDeArchivo(adj.url)}
+                                download={nombre}
+                                title="Descargar archivo"
+                              >
+                                <HugeiconsIcon icon={Download01Icon} size={12} />
+                                {!puedeModal && <span>Descargar</span>}
+                              </a>
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Botones de acción principales y menú contextual */}
+        {/* Botones de acción principales (cuando hay 1 adjunto) y menú contextual */}
         <div className="flex items-center gap-2 self-end sm:self-center">
-          {/* Botón de reproducción de video integrado */}
-          {material.url && esVideo && (
+          {adjuntoUnico && esVideoEnlaceExterno(adjuntoUnico.url) && (
             <Button
               type="button"
               variant="default"
               size="sm"
               className="h-8.5 gap-1.5 rounded-xl text-xs font-semibold shadow-xs"
               onClick={() => {
-                setReproductorAbierto(true);
+                setVideoModalUrl(adjuntoUnico.url);
                 onRegistrarVisualizacion?.(material, "visualizo");
               }}
             >
@@ -223,37 +372,61 @@ export function MaterialFila({
             </Button>
           )}
 
-          {/* Botón para enlace web externo */}
-          {material.url && !esVideo && material.tipo === "enlace" && (
-            <Button
-              asChild
-              variant="default"
-              size="sm"
-              className="h-8.5 gap-1.5 rounded-xl text-xs font-semibold shadow-xs"
-              onClick={() => onRegistrarVisualizacion?.(material, "visualizo")}
-            >
-              <Link href={urlDeArchivo(material.url)} target="_blank" rel="noreferrer">
-                <span>Abrir enlace</span>
-                <HugeiconsIcon icon={ArrowUpRight01Icon} size={14} />
-              </Link>
-            </Button>
-          )}
+          {adjuntoUnico &&
+            !esVideoEnlaceExterno(adjuntoUnico.url) &&
+            adjuntoUnico.tipo === "enlace" && (
+              <Button
+                asChild
+                variant="default"
+                size="sm"
+                className="h-8.5 gap-1.5 rounded-xl text-xs font-semibold shadow-xs"
+                onClick={() => onRegistrarVisualizacion?.(material, "visualizo")}
+              >
+                <Link href={urlDeArchivo(adjuntoUnico.url)} target="_blank" rel="noreferrer">
+                  <span>Abrir enlace</span>
+                  <HugeiconsIcon icon={ArrowUpRight01Icon} size={14} />
+                </Link>
+              </Button>
+            )}
 
-          {/* Botón para documentos y archivos adjuntos */}
-          {material.url && !esVideo && material.tipo !== "enlace" && (
-            <Button
-              asChild
-              variant="default"
-              size="sm"
-              className="h-8.5 gap-1.5 rounded-xl text-xs font-semibold shadow-xs"
-              onClick={() => onRegistrarVisualizacion?.(material, "descargo")}
-            >
-              <Link href={urlDeArchivo(material.url)} target="_blank" rel="noreferrer">
-                <span>Ver material</span>
-                <HugeiconsIcon icon={Download01Icon} size={14} />
-              </Link>
-            </Button>
-          )}
+          {adjuntoUnico &&
+            !esVideoEnlaceExterno(adjuntoUnico.url) &&
+            adjuntoUnico.tipo === "archivo" && (
+              <>
+                {esPrevisualizableEnModal(adjuntoUnico) ? (
+                  <Button
+                    type="button"
+                    variant="default"
+                    size="sm"
+                    className="h-8.5 gap-1.5 rounded-xl text-xs font-semibold shadow-xs"
+                    onClick={() => {
+                      const nombre = adjuntoUnico.nombre || nombreDeAdjunto(adjuntoUnico.url);
+                      setArchivoVisor({ url: adjuntoUnico.url, nombre });
+                      onRegistrarVisualizacion?.(material, "visualizo");
+                    }}
+                  >
+                    <HugeiconsIcon icon={ViewIcon} size={14} />
+                    <span>Ver material</span>
+                  </Button>
+                ) : (
+                  <Button
+                    asChild
+                    variant="default"
+                    size="sm"
+                    className="h-8.5 gap-1.5 rounded-xl text-xs font-semibold shadow-xs"
+                    onClick={() => onRegistrarVisualizacion?.(material, "descargo")}
+                  >
+                    <a
+                      href={urlDeArchivo(adjuntoUnico.url)}
+                      download={adjuntoUnico.nombre || nombreDeAdjunto(adjuntoUnico.url)}
+                    >
+                      <span>Descargar</span>
+                      <HugeiconsIcon icon={Download01Icon} size={14} />
+                    </a>
+                  </Button>
+                )}
+              </>
+            )}
 
           {/* Botón de publicar si aún no tiene archivo/publicación */}
           {puedeAdministrar && !material.publicadoEn && (
@@ -338,13 +511,22 @@ export function MaterialFila({
       </div>
 
       {/* Modal de reproducción embebida de videos */}
-      {esVideo && (
+      {videoModalUrl && (
         <VideoReproductorModal
-          material={material}
-          open={reproductorAbierto}
-          onOpenChange={setReproductorAbierto}
+          material={{ ...material, url: videoModalUrl }}
+          open={Boolean(videoModalUrl)}
+          onOpenChange={(open) => !open && setVideoModalUrl(null)}
         />
       )}
+
+      {/* Visor integrado de archivos (PDF, imágenes, audio, video, texto) */}
+      <VisorArchivoModal
+        open={Boolean(archivoVisor)}
+        onOpenChange={(open) => !open && setArchivoVisor(null)}
+        archivoUrl={archivoVisor?.url ?? null}
+        archivoNombre={archivoVisor?.nombre}
+        subtitulo={material.titulo}
+      />
     </>
   );
 }

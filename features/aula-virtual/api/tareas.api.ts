@@ -1,10 +1,14 @@
 import { apiClient } from "@/lib/api-client";
 import type {
+  AsistirTareaIaPayload,
   CalificarEntregaPayload,
   CrearTareaPayload,
   CursoNotasEstudiante,
   Entrega,
+  EstadoIaTareas,
+  HijoApoderado,
   LibroNotas,
+  RespuestaAsistirTareaIa,
   Tarea,
 } from "../types";
 
@@ -198,6 +202,27 @@ export async function descargarExcelLibroNotas(
   a.click();
   window.URL.revokeObjectURL(url);
   document.body.removeChild(a);
+}
+
+export async function getEstadoIaTareas(): Promise<EstadoIaTareas> {
+  const { data } = await apiClient.get<EstadoIaTareas>(`${BASE}/tareas/ia/estado`);
+  return data;
+}
+
+export async function asistirTareaIa(
+  cursoSeccionId: string,
+  payload: AsistirTareaIaPayload,
+): Promise<RespuestaAsistirTareaIa> {
+  const { data } = await apiClient.post<RespuestaAsistirTareaIa>(
+    `${BASE}/cursos/${cursoSeccionId}/tareas/asistir-ia`,
+    payload,
+  );
+  return data;
+}
+
+export async function getMisHijos(): Promise<HijoApoderado[]> {
+  const { data } = await apiClient.get<HijoApoderado[]>(`${BASE}/mis-hijos`);
+  return data;
 }
 
 export async function getMisNotas(periodoId?: string): Promise<CursoNotasEstudiante[]> {

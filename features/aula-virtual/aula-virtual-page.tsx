@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { BookOpen01Icon } from "@hugeicons/core-free-icons";
 import { EmptyState } from "@/components/common/empty-state";
 import { PageHeader } from "@/components/common/page-header";
@@ -16,6 +17,7 @@ import {
   ChatFlotante,
   CursoHeroBanner,
   CursosClassroomGrid,
+  EstudiantesTab,
   LibroNotasTab,
   MaterialesTab,
   MisNotasTab,
@@ -30,7 +32,14 @@ import {
   type RecursoActividadTarget,
 } from "./components";
 import { obtenerEstiloCurso } from "./utils";
-import { useAula, useMisCursos, useRegistrarActividad, useRetirarMaterial } from "./hooks";
+import {
+  aulaKeys,
+  useAula,
+  useMisCursos,
+  useRegistrarActividad,
+  useRetirarMaterial,
+  useTareas,
+} from "./hooks";
 import type { Material, Unidad } from "./types";
 
 export function AulaVirtualPage({
@@ -45,6 +54,17 @@ export function AulaVirtualPage({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
+  const [actualizandoAula, setActualizandoAula] = React.useState(false);
+
+  const handleActualizarAula = async () => {
+    setActualizandoAula(true);
+    try {
+      await queryClient.invalidateQueries({ queryKey: aulaKeys.all });
+    } finally {
+      setActualizandoAula(false);
+    }
+  };
 
   const { data: cursos = [] } = useMisCursos();
   const { anio } = useAnioLectivo();
@@ -53,10 +73,15 @@ export function AulaVirtualPage({
 
   const tabFromUrl = searchParams.get("tab");
   const tareaIdFromUrl = searchParams.get("tareaId");
+  const publicacionIdFromUrl = searchParams.get("publicacionId");
 
   // Derivar la pestaña activa directamente de la URL (sin useState/useEffect innecesarios)
   const tabActiva =
-    tareaIdFromUrl || initialTareaId ? "tareas" : tabFromUrl || initialTab || "materiales";
+    tareaIdFromUrl || initialTareaId
+      ? "tareas"
+      : publicacionIdFromUrl
+        ? "muro"
+        : tabFromUrl || initialTab || "materiales";
 
   const handleTabChange = React.useCallback(
     (nuevaTab: string) => {
@@ -120,6 +145,31 @@ export function AulaVirtualPage({
     const existe = aula.hijosEnCurso.some((h) => h.estudianteId === estudianteIdSeleccionado);
     return existe ? estudianteIdSeleccionado : aula.hijosEnCurso[0]?.estudianteId;
   }, [esApoderado, aula?.hijosEnCurso, estudianteIdSeleccionado]);
+
+  const { data: tareasAula = [] } = useTareas(
+    cursoId,
+    periodoId || undefined,
+    esApoderado ? estudianteActivoId : undefined,
+  );
+
+  const { tareasPendientesCount, tareasActivasCount } = React.useMemo(() => {
+    let pendientes = 0;
+    let activas = 0;
+    for (const t of tareasAula) {
+      if (t.estado !== "publicada") continue;
+      activas += 1;
+      const estadoEntrega = t.miEntrega?.estado;
+      if (
+        !estadoEntrega ||
+        estadoEntrega === "borrador" ||
+        estadoEntrega === "en_progreso" ||
+        estadoEntrega === "devuelta"
+      ) {
+        pendientes += 1;
+      }
+    }
+    return { tareasPendientesCount: pendientes, tareasActivasCount: activas };
+  }, [tareasAula]);
 
   const unidadesFiltradas = React.useMemo(() => {
     if (!aula) return [];
@@ -186,6 +236,8 @@ export function AulaVirtualPage({
         onSelectEstudiante={setEstudianteIdSeleccionado}
         puedeAdministrar={Boolean(aula?.puedeAdministrar)}
         onNuevaUnidad={() => setUnidadModal({ abierto: true, unidad: null })}
+        onActualizar={() => void handleActualizarAula()}
+        actualizando={actualizandoAula}
       />
 
       {/* Hero Banner estilo Google Classroom */}
@@ -211,6 +263,8 @@ export function AulaVirtualPage({
             {/* Navegación por pestañas moderna estilo Google Classroom */}
             <AulaTabsNav
               unidadesCount={unidadesFiltradas.length}
+              tareasPendientesCount={tareasPendientesCount}
+              tareasActivasCount={tareasActivasCount}
               puedeAdministrar={aula.puedeAdministrar}
               puedeVerModeracion={aula.puedeVerModeracion}
               esDirectivo={esDirectivo}
@@ -250,7 +304,7 @@ export function AulaVirtualPage({
                 periodoId={periodoId || undefined}
                 puedeAdministrar={aula.puedeAdministrar}
                 unidades={aula.unidades}
-                initialTareaId={initialTareaId}
+                initialTareaId={tareaIdFromUrl ?? initialTareaId}
                 soloLectura={esApoderado || esDirectivo}
                 estudianteId={esApoderado ? estudianteActivoId : undefined}
               />
@@ -264,6 +318,7 @@ export function AulaVirtualPage({
                   puedeAdministrar={aula.puedeAdministrar}
                   anioCerrado={anioCerrado}
                   soloLectura={esDirectivo}
+                  publicacionIdInicial={publicacionIdFromUrl ?? undefined}
                 />
               </TabsContent>
             )}
@@ -271,6 +326,9 @@ export function AulaVirtualPage({
             {/* Pestañas condicionales según rol */}
             {aula.puedeAdministrar || esDirectivo ? (
               <>
+                <TabsContent value="estudiantes">
+                  <EstudiantesTab cursoSeccionId={aula.cursoSeccionId} />
+                </TabsContent>
                 <TabsContent value="libro-notas">
                   <LibroNotasTab
                     cursoSeccionId={aula.cursoSeccionId}
@@ -286,6 +344,7 @@ export function AulaVirtualPage({
             ) : (
               <TabsContent value="mis-notas">
                 <MisNotasTab
+                  cursoSeccionId={aula.cursoSeccionId}
                   periodoId={periodoId || undefined}
                   estudianteId={esApoderado ? estudianteActivoId : undefined}
                 />

@@ -178,15 +178,19 @@ export async function getHistorialLibreta(id: string): Promise<HistorialLibreta>
   }
 }
 
-export async function abrirLibreta(id: string): Promise<void> {
+export async function obtenerLibretaPdfBlobUrl(id: string): Promise<string> {
   try {
     const { data } = await apiClient.get<Blob>(LIBRETAS_ENDPOINTS.ARCHIVO(id), {
       responseType: "blob",
     });
-    const url = URL.createObjectURL(data);
-    window.open(url, "_blank", "noopener,noreferrer");
-    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    return URL.createObjectURL(data);
   } catch (error) {
-    handleApiError(error, "Error al abrir el archivo de la libreta.");
+    handleApiError(error, "Error al cargar el archivo de la libreta.");
   }
+}
+
+export async function abrirLibreta(id: string): Promise<void> {
+  const url = await obtenerLibretaPdfBlobUrl(id);
+  window.open(url, "_blank", "noopener,noreferrer");
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
