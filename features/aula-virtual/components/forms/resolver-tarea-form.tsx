@@ -12,6 +12,7 @@ import {
   CloudUploadIcon,
   File01Icon,
   Link01Icon,
+  ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,6 +23,7 @@ import { toast } from "@/lib/toast";
 import { useEntregarTarea, useGuardarProgreso, useIniciarIntento } from "../../hooks";
 import { urlDeArchivo } from "../../api";
 import { ESPERA_AUTOGUARDADO_MS, ETIQUETA_ESTADO_ENTREGA } from "../../consts";
+import { VisorArchivoModal } from "../modals/visor-archivo-modal";
 import type { Tarea } from "../../types";
 
 export interface ResolverTareaFormProps {
@@ -42,6 +44,7 @@ export function ResolverTareaForm({
   const entregar = useEntregarTarea();
   const iniciar = useIniciarIntento();
   const { mutate: guardarProgreso } = useGuardarProgreso();
+  const [visorAbierto, setVisorAbierto] = React.useState(false);
 
   const miEntrega = tarea.miEntrega;
   const esEvaluacion = tarea.tipo === "cuestionario" || tarea.tipo === "examen";
@@ -268,10 +271,15 @@ export function ResolverTareaForm({
                       {miEntrega.archivoNombre || "Archivo entregado"}
                     </span>
                   </div>
-                  <Button asChild variant="outline" size="sm" className="h-7 text-xs">
-                    <Link href={urlDeArchivo(miEntrega.archivoUrl)} target="_blank">
-                      Ver archivo
-                    </Link>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-7 gap-1 text-xs"
+                    onClick={() => setVisorAbierto(true)}
+                  >
+                    <HugeiconsIcon icon={ViewIcon} size={13} />
+                    Ver archivo
                   </Button>
                 </div>
               )}
@@ -330,10 +338,15 @@ export function ResolverTareaForm({
                       {miEntrega.archivoNombre || "Archivo entregado"}
                     </span>
                   </div>
-                  <Button asChild variant="outline" size="sm" className="h-7 text-xs">
-                    <Link href={urlDeArchivo(miEntrega.archivoUrl)} target="_blank">
-                      Ver archivo actual
-                    </Link>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-7 gap-1 text-xs"
+                    onClick={() => setVisorAbierto(true)}
+                  >
+                    <HugeiconsIcon icon={ViewIcon} size={13} />
+                    Ver archivo actual
                   </Button>
                 </div>
               )}
@@ -672,6 +685,14 @@ export function ResolverTareaForm({
           </Button>
         )}
       </div>
+
+      <VisorArchivoModal
+        open={visorAbierto}
+        onOpenChange={setVisorAbierto}
+        archivoUrl={miEntrega?.archivoUrl ?? null}
+        archivoNombre={miEntrega?.archivoNombre}
+        subtitulo={`Mi entrega · ${tarea.titulo}`}
+      />
     </div>
   );
 }

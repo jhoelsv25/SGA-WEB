@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiClientError } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import {
+  cerrarEncuestaMuro,
   crearComentarioMuro,
   crearPublicacionMuro,
   editarComentarioMuro,
@@ -21,8 +22,9 @@ import {
   ocultarContenido,
   registrarActividad,
   restaurarContenido,
+  votarEncuestaMuro,
 } from "../api";
-import type { TipoModeracion } from "../types";
+import type { AdjuntoPublicacion, TipoModeracion } from "../types";
 import { aulaKeys } from "./query-keys";
 
 // ── RF-017: Interacción y Actividad Hooks ──
@@ -44,10 +46,17 @@ export function useCrearPublicacionMuro(cursoSeccionId: string) {
     mutationFn: ({
       payload,
       archivo,
+      archivos,
     }: {
-      payload: { contenido?: string; enlaceAdjunto?: string };
+      payload: {
+        contenido?: string;
+        enlaceAdjunto?: string;
+        enlacesAdjuntos?: string[];
+        encuesta?: { pregunta: string; opciones: string[] } | null;
+      };
       archivo?: File | null;
-    }) => crearPublicacionMuro(cursoSeccionId, payload, archivo),
+      archivos?: File[];
+    }) => crearPublicacionMuro(cursoSeccionId, payload, archivos ?? archivo),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: aulaKeys.muro(cursoSeccionId) });
       toast.success("Publicación creada.");
@@ -63,11 +72,18 @@ export function useEditarPublicacionMuro(cursoSeccionId: string) {
       id,
       payload,
       archivo,
+      archivos,
     }: {
       id: string;
-      payload: { contenido?: string; enlaceAdjunto?: string };
+      payload: {
+        contenido?: string;
+        enlaceAdjunto?: string;
+        enlacesAdjuntos?: string[];
+        adjuntosConservados?: AdjuntoPublicacion[];
+      };
       archivo?: File | null;
-    }) => editarPublicacionMuro(id, payload, archivo),
+      archivos?: File[];
+    }) => editarPublicacionMuro(id, payload, archivos ?? archivo),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: aulaKeys.muro(cursoSeccionId) });
       toast.success("Publicación editada.");
@@ -84,6 +100,31 @@ export function useFijarPublicacionMuro(cursoSeccionId: string) {
     onSuccess: (_, { fijada }) => {
       void queryClient.invalidateQueries({ queryKey: aulaKeys.muro(cursoSeccionId) });
       toast.success(fijada ? "Publicación fijada arriba del muro." : "Publicación desfijada.");
+    },
+    onError: (error: ApiClientError) => toast.error(error.message),
+  });
+}
+
+export function useVotarEncuestaMuro(cursoSeccionId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, opcionId }: { id: string; opcionId: string }) =>
+      votarEncuestaMuro(id, opcionId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: aulaKeys.muro(cursoSeccionId) });
+    },
+    onError: (error: ApiClientError) => toast.error(error.message),
+  });
+}
+
+export function useCerrarEncuestaMuro(cursoSeccionId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, cerrada }: { id: string; cerrada: boolean }) =>
+      cerrarEncuestaMuro(id, cerrada),
+    onSuccess: (_, { cerrada }) => {
+      void queryClient.invalidateQueries({ queryKey: aulaKeys.muro(cursoSeccionId) });
+      toast.success(cerrada ? "Encuesta cerrada." : "Encuesta reabierta.");
     },
     onError: (error: ApiClientError) => toast.error(error.message),
   });

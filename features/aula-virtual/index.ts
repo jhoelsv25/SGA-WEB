@@ -1,4 +1,6 @@
 export * from "./aula-virtual-page";
+export * from "./mis-calificaciones-page";
+export * from "./mis-estudiantes-page";
 export * from "./tarea-entregas-page";
 export * from "./solicitudes-cambio-fecha-page";
 export * from "./materiales-bimestre-page";

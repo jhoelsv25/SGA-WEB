@@ -9,6 +9,7 @@ import {
   Delete02Icon,
   FloppyDiskIcon,
   InformationCircleIcon,
+  SparklesIcon,
   Upload01Icon,
 } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
@@ -19,11 +20,17 @@ import { Switch } from "@/components/ui/switch";
 import { SelectOption, type SelectOptionItem } from "@/components/common/select";
 import { toast } from "@/lib/toast";
 import { aValorDateTimeLocal } from "@/lib/formatters/date";
-import { useActualizarTarea, useCrearTarea } from "../../hooks";
+import { useActualizarTarea, useCrearTarea, useEstadoIaTareas } from "../../hooks";
+import {
+  ModalAsistenteIaTarea,
+  type ModoAplicacionTareaIa,
+} from "../modals/modal-asistente-ia-tarea";
+import { SelectorFormatosArchivo } from "./selector-formatos-archivo";
 import type {
   CalculoNotaIntentos,
   Pregunta,
   RevelarRespuestas,
+  SugerenciaTareaIa,
   Tarea,
   TipoPregunta,
   TipoTarea,
@@ -51,6 +58,31 @@ const TIPOS_TAREA_OPCIONES: Array<{ value: TipoTarea; label: string; desc: strin
     desc: "Evaluación formal con tiempo límite y control estricto",
   },
 ];
+
+const TIEMPOS_PRESET = [15, 20, 30, 45, 60, 90, 120] as const;
+
+const OPCIONES_TIEMPO_LIMITE: SelectOptionItem<string>[] = [
+  { value: "sin_limite", label: "Sin límite de tiempo" },
+  { value: "15", label: "15 minutos" },
+  { value: "20", label: "20 minutos" },
+  { value: "30", label: "30 minutos" },
+  { value: "45", label: "45 minutos (1 hora pedagógica)" },
+  { value: "60", label: "60 minutos" },
+  { value: "90", label: "90 minutos (2 horas pedagógicas)" },
+  { value: "120", label: "120 minutos" },
+  { value: "personalizado", label: "Otro tiempo..." },
+];
+
+const OPCIONES_INTENTOS_MAXIMOS: SelectOptionItem<string>[] = Array.from(
+  { length: 10 },
+  (_, idx) => {
+    const n = idx + 1;
+    return {
+      value: String(n),
+      label: n === 1 ? "1 intento" : `${n} intentos`,
+    };
+  },
+);
 
 const OPCIONES_CALCULO_NOTA: SelectOptionItem<CalculoNotaIntentos>[] = [
   { value: "mas_alta", label: "La más alta" },
@@ -87,6 +119,8 @@ export function TareaForm({
   const esEdicion = Boolean(tarea);
   const crear = useCrearTarea(cursoSeccionId);
   const actualizar = useActualizarTarea();
+  const { data: estadoIa } = useEstadoIaTareas();
+  const [modalIaAbierto, setModalIaAbierto] = React.useState(false);
 
   const [titulo, setTitulo] = React.useState(tarea?.titulo ?? "");
   const [instrucciones, setInstrucciones] = React.useState(tarea?.instrucciones ?? "");
@@ -106,6 +140,12 @@ export function TareaForm({
   const [limiteTiempoMinutos, setLimiteTiempoMinutos] = React.useState<number | "">(
     tarea?.limiteTiempoMinutos ?? "",
   );
+  const [tiempoPersonalizado, setTiempoPersonalizado] = React.useState<boolean>(() => {
+    const val = tarea?.limiteTiempoMinutos;
+    return (
+      typeof val === "number" && !TIEMPOS_PRESET.includes(val as (typeof TIEMPOS_PRESET)[number])
+    );
+  });
   const [calculoNotaIntentos, setCalculoNotaIntentos] = React.useState<CalculoNotaIntentos>(
     tarea?.calculoNotaIntentos || "mas_alta",
   );
@@ -211,6 +251,26 @@ export function TareaForm({
       return;
     }
 
+    const preguntasLimpias: Pregunta[] | undefined = esEvaluacionConPreguntas
+      ? preguntas.map((p, idx) => ({
+          ...(p.id ? { id: p.id } : {}),
+          enunciado: p.enunciado.trim(),
+          tipo: p.tipo,
+          puntaje: Number(p.puntaje),
+          orden: idx + 1,
+          ...(p.tipo !== "respuesta_corta" && p.opciones
+            ? {
+                opciones: p.opciones.map((o, oIdx) => ({
+                  ...(o.id ? { id: o.id } : {}),
+                  texto: o.texto.trim(),
+                  esCorrecta: Boolean(o.esCorrecta),
+                  orden: oIdx + 1,
+                })),
+              }
+            : {}),
+        }))
+      : undefined;
+
     const payload = {
       titulo: titulo.trim(),
       instrucciones: instrucciones.trim() || undefined,
@@ -226,7 +286,7 @@ export function TareaForm({
       publicar,
       unidadId: unidadId || undefined,
       periodoId: periodoIdDefecto,
-      preguntas: esEvaluacionConPreguntas ? preguntas : undefined,
+      preguntas: preguntasLimpias,
     };
 
     try {
@@ -245,11 +305,71 @@ export function TareaForm({
 
   const isPending = crear.isPending || actualizar.isPending;
 
+  const unidadSeleccionadaTitulo = React.useMemo(
+    () => unidades.find((u) => u.id === unidadId)?.titulo,
+    [unidades, unidadId],
+  );
+
+  const tieneContenidoPrevio =
+    Boolean(titulo.trim() || instrucciones.trim()) ||
+    (esEvaluacionConPreguntas && preguntas.length > 0);
+
+  const handleAplicarSugerenciaIa = (
+    sugerencia: SugerenciaTareaIa,
+    modo: ModoAplicacionTareaIa,
+  ) => {
+    if (modo === "reemplazar" || !titulo.trim()) {
+      setTitulo(sugerencia.titulo);
+    }
+    if (modo === "reemplazar" || !instrucciones.trim()) {
+      setInstrucciones(sugerencia.instrucciones);
+    }
+    if (esEvaluacionConPreguntas && sugerencia.preguntas && sugerencia.preguntas.length > 0) {
+      const marca = Date.now();
+      const nuevas: Pregunta[] = sugerencia.preguntas.map((p, pIdx) => ({
+        id: `preg-ia-${marca}-${pIdx}`,
+        enunciado: p.enunciado,
+        tipo: p.tipo,
+        puntaje: p.puntaje,
+        orden: pIdx + 1,
+        opciones: p.opciones?.map((o, oIdx) => ({
+          id: `opt-ia-${marca}-${pIdx}-${oIdx}`,
+          texto: o.texto,
+          esCorrecta: o.esCorrecta,
+          orden: oIdx + 1,
+        })),
+      }));
+
+      setPreguntas((prev) =>
+        modo === "complementar" && prev.length > 0
+          ? [...prev, ...nuevas].map((item, idx) => ({ ...item, orden: idx + 1 }))
+          : nuevas,
+      );
+    }
+  };
+
   return (
     <form onSubmit={(e) => e.preventDefault()} className="space-y-5 py-2">
-      {/* Selector de Tipo */}
+      {/* Selector de Tipo + Asistente IA */}
       <div>
-        <Label className="text-sm font-medium">Tipo de actividad</Label>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Label className="text-sm font-medium">Tipo de actividad</Label>
+          {estadoIa?.disponible && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="border-primary/30 bg-primary/5 text-primary hover:bg-primary/10 h-8 gap-1.5 rounded-full px-3 text-xs font-semibold"
+              onClick={() => setModalIaAbierto(true)}
+              disabled={isPending}
+            >
+              <HugeiconsIcon icon={SparklesIcon} size={14} />
+              <span>
+                {esEvaluacionConPreguntas ? "Generar preguntas con IA" : "Redactar con IA"}
+              </span>
+            </Button>
+          )}
+        </div>
         <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {TIPOS_TAREA_OPCIONES.map((opt) => (
             <button
@@ -348,18 +468,13 @@ export function TareaForm({
         </div>
 
         {!esEvaluacionConPreguntas && (
-          <div className="sm:col-span-2">
-            <Label htmlFor="input-tipos-archivo">Formatos de archivo permitidos</Label>
-            <Input
-              id="input-tipos-archivo"
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label>Formatos de archivo permitidos</Label>
+            <SelectorFormatosArchivo
               value={tiposArchivo}
-              onChange={(e) => setTiposArchivo(e.target.value)}
-              placeholder="pdf, docx, imagen"
-              className="mt-1"
+              onChange={setTiposArchivo}
+              disabled={isPending}
             />
-            <p className="text-muted-foreground mt-1 text-xs">
-              Separados por coma. Deje en blanco para permitir cualquier formato.
-            </p>
           </div>
         )}
       </div>
@@ -378,17 +493,18 @@ export function TareaForm({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div>
-              <Label htmlFor="input-intentos-max">Intentos máximos (1–10)</Label>
-              <Input
-                id="input-intentos-max"
-                type="number"
-                min={1}
-                max={10}
-                value={intentosMaximos}
-                onChange={(e) => setIntentosMaximos(Number(e.target.value) || 1)}
-                className="mt-1"
+          <div
+            className={`grid grid-cols-1 gap-4 ${
+              tipo === "examen" ? "sm:grid-cols-2" : "sm:grid-cols-3"
+            }`}
+          >
+            <div className="space-y-1.5">
+              <Label className="text-sm font-medium">Intentos máximos</Label>
+              <SelectOption
+                value={String(Math.min(10, Math.max(1, Math.round(intentosMaximos || 1))))}
+                onSelect={(val) => setIntentosMaximos(Number(val) || 1)}
+                options={OPCIONES_INTENTOS_MAXIMOS}
+                placeholder="Seleccione intentos"
               />
             </div>
 
@@ -413,20 +529,67 @@ export function TareaForm({
             </div>
 
             {tipo === "examen" && (
-              <div>
-                <Label htmlFor="input-limite-tiempo">Tiempo límite (minutos)</Label>
-                <Input
-                  id="input-limite-tiempo"
-                  type="number"
-                  min={1}
-                  max={300}
-                  value={limiteTiempoMinutos}
-                  onChange={(e) =>
-                    setLimiteTiempoMinutos(e.target.value ? Number(e.target.value) : "")
-                  }
-                  placeholder="Ej. 40"
-                  className="mt-1"
-                />
+              <div className="space-y-1.5">
+                <Label className="text-sm font-medium">Tiempo límite</Label>
+                <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <SelectOption
+                      value={
+                        tiempoPersonalizado
+                          ? "personalizado"
+                          : limiteTiempoMinutos
+                            ? String(limiteTiempoMinutos)
+                            : "sin_limite"
+                      }
+                      onSelect={(val) => {
+                        if (val === "sin_limite") {
+                          setTiempoPersonalizado(false);
+                          setLimiteTiempoMinutos("");
+                        } else if (val === "personalizado") {
+                          setTiempoPersonalizado(true);
+                          if (!limiteTiempoMinutos) setLimiteTiempoMinutos(40);
+                        } else {
+                          setTiempoPersonalizado(false);
+                          setLimiteTiempoMinutos(Number(val));
+                        }
+                      }}
+                      options={OPCIONES_TIEMPO_LIMITE}
+                      placeholder="Sin límite de tiempo"
+                    />
+                  </div>
+                  {tiempoPersonalizado && (
+                    <div className="flex w-28 shrink-0 items-center gap-1.5">
+                      <Input
+                        id="input-limite-tiempo"
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={300}
+                        step={1}
+                        value={limiteTiempoMinutos}
+                        onKeyDown={(e) => {
+                          if ([".", ",", "e", "E", "+", "-"].includes(e.key)) {
+                            e.preventDefault();
+                          }
+                        }}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          if (raw === "") {
+                            setLimiteTiempoMinutos("");
+                            return;
+                          }
+                          const parsed = Number.parseInt(raw, 10);
+                          if (!Number.isNaN(parsed)) {
+                            setLimiteTiempoMinutos(Math.min(300, Math.max(1, parsed)));
+                          }
+                        }}
+                        placeholder="40"
+                        className="h-9 text-center font-mono text-sm"
+                      />
+                      <span className="text-muted-foreground text-xs">min</span>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -624,6 +787,17 @@ export function TareaForm({
           <span>{isPending ? "Guardando..." : "Publicar ahora"}</span>
         </Button>
       </div>
+
+      <ModalAsistenteIaTarea
+        open={modalIaAbierto}
+        onOpenChange={setModalIaAbierto}
+        cursoSeccionId={cursoSeccionId}
+        tipo={tipo}
+        temaInicial={titulo.trim() || unidadSeleccionadaTitulo || ""}
+        unidadTitulo={unidadSeleccionadaTitulo}
+        tieneContenidoPrevio={tieneContenidoPrevio}
+        onAplicar={handleAplicarSugerenciaIa}
+      />
     </form>
   );
 }

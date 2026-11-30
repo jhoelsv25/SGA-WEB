@@ -4,7 +4,9 @@ import type {
   ContenidoMaterial,
   CursoAula,
   EstadoSolicitudFecha,
+  EstudiantesAula,
   MaterialExtra,
+  MisEstudiantesDocente,
   MutacionMaterial,
   NuevaUnidad,
   PlanificarMaterial,
@@ -17,13 +19,17 @@ const BASE = "/aula-virtual";
 
 export function aFormData(
   campos: Record<string, string | undefined>,
-  archivo?: File | null,
+  archivoOArchivos?: File | File[] | null,
 ): FormData {
   const formulario = new FormData();
   Object.entries(campos).forEach(([clave, valor]) => {
     if (valor !== undefined && valor !== "") formulario.append(clave, valor);
   });
-  if (archivo) formulario.append("archivo", archivo);
+  if (Array.isArray(archivoOArchivos)) {
+    archivoOArchivos.forEach((f) => formulario.append("archivos", f));
+  } else if (archivoOArchivos) {
+    formulario.append("archivo", archivoOArchivos);
+  }
   return formulario;
 }
 
@@ -40,8 +46,20 @@ export async function getMisCursos(): Promise<CursoAula[]> {
   return data;
 }
 
+export async function getMisEstudiantes(): Promise<MisEstudiantesDocente> {
+  const { data } = await apiClient.get<MisEstudiantesDocente>(`${BASE}/mis-estudiantes`);
+  return data;
+}
+
 export async function getAula(cursoSeccionId: string): Promise<AulaVirtual> {
   const { data } = await apiClient.get<AulaVirtual>(`${BASE}/cursos/${cursoSeccionId}`);
+  return data;
+}
+
+export async function getEstudiantesAula(cursoSeccionId: string): Promise<EstudiantesAula> {
+  const { data } = await apiClient.get<EstudiantesAula>(
+    `${BASE}/cursos/${cursoSeccionId}/estudiantes`,
+  );
   return data;
 }
 
@@ -89,7 +107,16 @@ export async function publicarMaterial(
 ): Promise<MutacionMaterial> {
   const { data } = await apiClient.post<MutacionMaterial>(
     `${BASE}/materiales/${materialId}/publicar`,
-    aFormData({ enlace: contenido.enlace }, contenido.archivo),
+    aFormData(
+      {
+        enlace: contenido.enlace,
+        enlaces: contenido.enlaces?.length ? JSON.stringify(contenido.enlaces) : undefined,
+        adjuntosConservados: contenido.adjuntosConservados
+          ? JSON.stringify(contenido.adjuntosConservados)
+          : undefined,
+      },
+      contenido.archivos?.length ? contenido.archivos : contenido.archivo,
+    ),
   );
   return data;
 }
@@ -106,8 +133,9 @@ export async function publicarExtra(
         descripcion: material.descripcion,
         tipo: material.tipo,
         enlace: material.enlace,
+        enlaces: material.enlaces?.length ? JSON.stringify(material.enlaces) : undefined,
       },
-      material.archivo,
+      material.archivos?.length ? material.archivos : material.archivo,
     ),
   );
   return data;
@@ -119,7 +147,16 @@ export async function reemplazarMaterial(
 ): Promise<MutacionMaterial> {
   const { data } = await apiClient.post<MutacionMaterial>(
     `${BASE}/materiales/${materialId}/reemplazar`,
-    aFormData({ enlace: contenido.enlace }, contenido.archivo),
+    aFormData(
+      {
+        enlace: contenido.enlace,
+        enlaces: contenido.enlaces?.length ? JSON.stringify(contenido.enlaces) : undefined,
+        adjuntosConservados: contenido.adjuntosConservados
+          ? JSON.stringify(contenido.adjuntosConservados)
+          : undefined,
+      },
+      contenido.archivos?.length ? contenido.archivos : contenido.archivo,
+    ),
   );
   return data;
 }

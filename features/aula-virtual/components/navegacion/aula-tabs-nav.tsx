@@ -9,11 +9,14 @@ import {
   Comment01Icon,
   ShieldAlertIcon,
   Task01Icon,
+  UserGroupIcon,
 } from "@hugeicons/core-free-icons";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export interface AulaTabsNavProps {
   unidadesCount?: number;
+  tareasPendientesCount?: number;
+  tareasActivasCount?: number;
   puedeAdministrar: boolean;
   puedeVerModeracion?: boolean;
   esDirectivo: boolean;
@@ -21,11 +24,16 @@ export interface AulaTabsNavProps {
 }
 
 export function AulaTabsNav({
+  tareasPendientesCount = 0,
+  tareasActivasCount = 0,
   puedeAdministrar,
   puedeVerModeracion = false,
   esDirectivo,
   esApoderado,
 }: AulaTabsNavProps) {
+  const esVistaEstudiante = !puedeAdministrar && !esDirectivo;
+  const mostrarBadgePendientes = esVistaEstudiante && tareasPendientesCount > 0;
+  const mostrarBadgeActivas = !esVistaEstudiante && tareasActivasCount > 0;
   return (
     <div className="border-border/70 flex flex-col gap-3 border-b pb-0 sm:flex-row sm:items-center sm:justify-between">
       {/* Lista de pestañas horizontales limpias estilo Google Classroom */}
@@ -54,6 +62,22 @@ export function AulaTabsNav({
             <span className="hidden xl:inline">Tareas y Evaluaciones</span>
             <span className="inline xl:hidden">Tareas</span>
           </span>
+          {mostrarBadgePendientes && (
+            <span
+              className="bg-primary text-primary-foreground inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[11px] font-bold shadow-2xs"
+              title={`${tareasPendientesCount} ${tareasPendientesCount === 1 ? "tarea pendiente" : "tareas pendientes"} por completar`}
+            >
+              {tareasPendientesCount > 99 ? "99+" : tareasPendientesCount}
+            </span>
+          )}
+          {mostrarBadgeActivas && (
+            <span
+              className="bg-muted text-foreground inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[11px] font-semibold"
+              title={`${tareasActivasCount} ${tareasActivasCount === 1 ? "actividad publicada" : "actividades publicadas"}`}
+            >
+              {tareasActivasCount > 99 ? "99+" : tareasActivasCount}
+            </span>
+          )}
         </TabsTrigger>
 
         {/* Pestaña: Muro */}
@@ -70,6 +94,14 @@ export function AulaTabsNav({
         {/* Pestañas para Docentes y Directivos */}
         {puedeAdministrar || esDirectivo ? (
           <>
+            <TabsTrigger
+              value="estudiantes"
+              className="data-[state=active]:text-primary data-[state=active]:border-b-primary hover:text-foreground text-muted-foreground relative -mb-px flex h-11 shrink-0 items-center gap-2 rounded-none border-b-2 border-transparent px-3.5 text-xs font-medium transition-all duration-200 data-[state=active]:font-semibold sm:text-sm"
+            >
+              <HugeiconsIcon icon={UserGroupIcon} size={18} />
+              <span>Estudiantes</span>
+            </TabsTrigger>
+
             <TabsTrigger
               value="libro-notas"
               className="data-[state=active]:text-primary data-[state=active]:border-b-primary hover:text-foreground text-muted-foreground relative -mb-px flex h-11 shrink-0 items-center gap-2 rounded-none border-b-2 border-transparent px-3.5 text-xs font-medium transition-all duration-200 data-[state=active]:font-semibold sm:text-sm"

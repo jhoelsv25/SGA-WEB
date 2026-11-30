@@ -26,6 +26,13 @@ export interface CambioFecha {
   respuesta: string | null;
 }
 
+export interface AdjuntoMaterial {
+  tipo: "archivo" | "enlace";
+  url: string;
+  nombre?: string | null;
+  tamanoBytes?: number | null;
+}
+
 export interface Material {
   id: string;
   unidadId: string;
@@ -34,6 +41,7 @@ export interface Material {
   tipo: TipoMaterial;
   url: string | null;
   archivoNombre: string | null;
+  adjuntos?: AdjuntoMaterial[];
   esPlanificado: boolean;
   esExtra: boolean;
   visible: boolean;
@@ -72,6 +80,58 @@ export interface HijoAula {
   personaId: string;
   matriculaId: string;
   nombreCompleto: string;
+}
+
+export interface ApoderadoEstudianteAula {
+  nombreCompleto: string;
+  parentesco: string;
+  telefono: string | null;
+  celular: string | null;
+  esPrincipal: boolean;
+  contactoEmergencia: boolean;
+}
+
+export interface EstudianteAula {
+  estudianteId: string;
+  matriculaId: string;
+  codigo: string;
+  numeroDocumento: string;
+  nombreCompleto: string;
+  fechaNacimiento: string | null;
+  fotoUrl: string | null;
+  correo: string | null;
+  celular: string | null;
+  estadoMatricula: string;
+  tieneDiscapacidad: boolean;
+  detalleDiscapacidad: string | null;
+  alergias: string | null;
+  condicionesMedicas: string | null;
+  grupoSanguineo: string | null;
+  apoderadoPrincipal: ApoderadoEstudianteAula | null;
+  apoderados: ApoderadoEstudianteAula[];
+}
+
+export interface EstudiantesAula {
+  cursoSeccionId: string;
+  cursoNombre: string;
+  seccionNombre: string;
+  total: number;
+  estudiantes: EstudianteAula[];
+}
+
+export interface SeccionConEstudiantes {
+  seccionId: string;
+  seccionNombre: string;
+  gradoNombre: string | null;
+  cursos: { cursoSeccionId: string; cursoNombre: string }[];
+  total: number;
+  estudiantes: EstudianteAula[];
+}
+
+export interface MisEstudiantesDocente {
+  totalUnicos: number;
+  totalSecciones: number;
+  secciones: SeccionConEstudiantes[];
 }
 
 export interface AulaVirtual {
@@ -154,7 +214,10 @@ export interface PlanificarMaterial {
 
 export interface ContenidoMaterial {
   enlace?: string;
+  enlaces?: string[];
   archivo?: File | null;
+  archivos?: File[];
+  adjuntosConservados?: AdjuntoMaterial[];
 }
 
 export interface MaterialExtra extends ContenidoMaterial {
@@ -292,6 +355,37 @@ export interface CrearTareaPayload {
   preguntas?: Pregunta[];
 }
 
+export type DificultadTareaIa = "basico" | "intermedio" | "avanzado";
+
+export interface EstadoIaTareas {
+  disponible: boolean;
+}
+
+export interface AsistirTareaIaPayload {
+  tipo: TipoTarea;
+  tema: string;
+  unidadTitulo?: string;
+  cantidadPreguntas?: number;
+  tiposPregunta?: TipoPregunta[];
+  dificultad?: DificultadTareaIa;
+  indicaciones?: string;
+}
+
+export interface SugerenciaTareaIa {
+  titulo: string;
+  instrucciones: string;
+  preguntas?: Pregunta[];
+}
+
+export interface RespuestaAsistirTareaIa {
+  sugerencia: SugerenciaTareaIa;
+  meta: {
+    proveedor: string;
+    modelo: string;
+    duracionMs: number;
+  };
+}
+
 export interface CalificarEntregaPayload {
   nota?: number;
   retroalimentacion?: string;
@@ -308,6 +402,7 @@ export interface TareaEstudianteNota {
   estadoEntrega: string;
   esTardia?: boolean;
   retroalimentacion?: string | null;
+  calificadaEn?: string | null;
 }
 
 export interface CursoNotasEstudiante {
@@ -315,12 +410,44 @@ export interface CursoNotasEstudiante {
   cursoNombre: string;
   seccionNombre: string;
   docenteNombre?: string | null;
+  periodoId?: string;
+  periodoNombre?: string;
+  promediosPorTipo?: Record<string, number | null>;
   notaFinal: number | null;
   notaLiteral: "AD" | "A" | "B" | "C" | null;
   tareas?: TareaEstudianteNota[];
 }
 
+export interface HijoApoderado {
+  estudianteId: string;
+  personaId: string;
+  codigo: string;
+  nombreCompleto: string;
+  seccionNombre: string;
+  gradoNombre: string;
+}
+
 export type TipoModeracion = "publicacion" | "comentario" | "chat";
+
+export interface AdjuntoPublicacion {
+  tipo: "archivo" | "enlace";
+  url: string;
+  nombre?: string | null;
+}
+
+export interface EncuestaOpcionResultado {
+  id: string;
+  texto: string;
+  votos: number;
+}
+
+export interface EncuestaMuro {
+  pregunta: string;
+  cerrada: boolean;
+  totalVotos: number;
+  miVotoOpcionId: string | null;
+  opciones: EncuestaOpcionResultado[];
+}
 
 export interface PublicacionMuro {
   id: string;
@@ -330,6 +457,8 @@ export interface PublicacionMuro {
   autorRol?: string;
   contenido: string;
   adjuntoUrl: string | null;
+  adjuntos?: AdjuntoPublicacion[];
+  encuesta?: EncuestaMuro | null;
   fijada: boolean;
   vigente: boolean;
   creadoEn: string;

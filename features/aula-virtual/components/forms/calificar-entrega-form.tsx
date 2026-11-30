@@ -8,19 +8,29 @@ import {
   ArrowTurnBackwardIcon,
   Cancel01Icon,
   CheckmarkCircle02Icon,
+  Download01Icon,
   File01Icon,
   Link01Icon,
+  ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { StatusBadge } from "@/components/common/status-badge";
+import { SelectOption, type SelectOptionItem } from "@/components/common/select";
 import { toast } from "@/lib/toast";
 import { useCalificarEntrega } from "../../hooks";
 import { urlDeArchivo } from "../../api";
 import { ETIQUETA_ESTADO_ENTREGA } from "../../consts";
+import { VisorArchivoModal } from "../modals/visor-archivo-modal";
+import { RevisionEvaluacionDocente } from "./revision-evaluacion-docente";
 import type { Entrega, Tarea } from "../../types";
+
+const OPCIONES_NOTA: SelectOptionItem<string>[] = Array.from({ length: 21 }, (_, i) => ({
+  value: String(i),
+  label:
+    i === 20 ? "20 — Excelente" : i >= 15 ? `${i} — Aprobado` : i > 0 ? `${i}` : "0 — Sin nota",
+}));
 
 export interface CalificarEntregaFormProps {
   entrega: Entrega;
@@ -38,8 +48,11 @@ export function CalificarEntregaForm({
   onSiguiente,
 }: CalificarEntregaFormProps) {
   const calificar = useCalificarEntrega();
+  const [visorAbierto, setVisorAbierto] = React.useState(false);
 
-  const [nota, setNota] = React.useState<number | "">(entrega.nota !== null ? entrega.nota : "");
+  const [nota, setNota] = React.useState<string>(
+    entrega.nota !== null ? String(Math.round(entrega.nota)) : "",
+  );
   const [retroalimentacion, setRetroalimentacion] = React.useState(entrega.retroalimentacion || "");
   const [calificacionesPreguntas, setCalificacionesPreguntas] = React.useState<
     Record<string, { puntajeObtenido: number; comentario?: string }>
@@ -79,15 +92,21 @@ export function CalificarEntregaForm({
       return;
     }
 
-    if (nota === "" || nota < 0 || nota > 20) {
-      toast.error("La nota debe estar entre 0 y 20.");
+    if (nota === "" || nota === null || nota === undefined) {
+      toast.error("Seleccione una calificación entre 0 y 20.");
+      return;
+    }
+
+    const notaNum = Number(nota);
+    if (!Number.isInteger(notaNum) || notaNum < 0 || notaNum > 20) {
+      toast.error("La nota debe ser un número entero entre 0 y 20.");
       return;
     }
 
     try {
       await calificar.mutateAsync({
         entregaId: entrega.id,
-        nota: Number(nota),
+        nota: notaNum,
         retroalimentacion: retroalimentacion.trim() || undefined,
       });
       onSuccess?.();
@@ -117,126 +136,113 @@ export function CalificarEntregaForm({
   return (
     <div className="space-y-4 py-2">
       {/* Badges de Estado */}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <StatusBadge tone="neutral">Intento #{entrega.intento}</StatusBadge>
         {entrega.esTardia && <StatusBadge tone="warning">Tardía</StatusBadge>}
         <StatusBadge tone={entrega.estado === "calificada" ? "success" : "neutral"}>
           {ETIQUETA_ESTADO_ENTREGA[entrega.estado] ?? entrega.estado}
         </StatusBadge>
-      </div>
-
-      {/* Contenido entregado */}
-      <div className="bg-muted/30 space-y-3 rounded-xl border p-4">
-        <h4 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-          Contenido de la entrega
-        </h4>
-
-        {entrega.archivoUrl && (
-          <div className="bg-background flex items-center justify-between rounded-lg border p-3 text-sm">
-            <div className="flex items-center gap-2 truncate">
-              <HugeiconsIcon icon={File01Icon} size={18} className="text-primary shrink-0" />
-              <span className="truncate font-medium">
-                {entrega.archivoNombre || "Archivo adjunto"}
-              </span>
-            </div>
-            <Button asChild size="sm" variant="outline" className="h-8 gap-1 text-xs">
-              <Link href={urlDeArchivo(entrega.archivoUrl)} target="_blank">
-                Descargar / Ver
-              </Link>
-            </Button>
-          </div>
-        )}
-
-        {entrega.enlaceUrl && (
-          <div className="bg-background flex items-center justify-between rounded-lg border p-3 text-sm">
-            <div className="flex items-center gap-2 truncate">
-              <HugeiconsIcon icon={Link01Icon} size={18} className="text-primary shrink-0" />
-              <span className="truncate text-xs font-medium">{entrega.enlaceUrl}</span>
-            </div>
-            <Button asChild size="sm" variant="outline" className="h-8 gap-1 text-xs">
-              <Link
-                href={urlDeArchivo(entrega.enlaceUrl)}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Abrir enlace
-              </Link>
-            </Button>
-          </div>
-        )}
-
-        {entrega.texto && (
-          <div className="bg-background rounded-lg border p-3 text-xs whitespace-pre-line">
-            <p className="text-muted-foreground mb-1 text-[11px] font-semibold">Texto ingresado:</p>
-            {entrega.texto}
-          </div>
+        {entrega.nota !== null && entrega.nota !== undefined && (
+          <StatusBadge tone="brand">Nota: {Number(entrega.nota).toFixed(1)} / 20</StatusBadge>
         )}
       </div>
 
-      {/* Preguntas abiertas por calificar */}
-      {tienePreguntasAbiertas && tarea.preguntas && (
-        <div className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/30 p-4 dark:border-indigo-950 dark:bg-indigo-950/20">
-          <h4 className="text-sm font-semibold text-indigo-950 dark:text-indigo-200">
-            Calificación de preguntas abiertas
+      {/* Contenido entregado (solo cuando hay archivo, enlace o texto) */}
+      {(entrega.archivoUrl || entrega.enlaceUrl || entrega.texto) && (
+        <div className="bg-muted/30 space-y-3 rounded-xl border p-4">
+          <h4 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+            Contenido de la entrega
           </h4>
-          {tarea.preguntas
-            .filter((p) => p.tipo === "respuesta_corta" && Boolean(p.id))
-            .map((preg) => {
-              const pregId = preg.id!;
-              const resp = entrega.respuestas?.[pregId] as
-                { respuesta?: string; puntajeObtenido?: number } | undefined;
-              const califActual = calificacionesPreguntas[pregId] || { puntajeObtenido: 0 };
-              return (
-                <div key={pregId} className="bg-background space-y-2 rounded-lg border p-3">
-                  <div className="flex items-center justify-between text-xs font-semibold">
-                    <span>{preg.enunciado}</span>
-                    <span className="text-muted-foreground">Máx: {preg.puntaje} pts</span>
-                  </div>
-                  <div className="bg-muted/40 rounded-md p-2 text-xs italic">
-                    &quot;{resp?.respuesta || "(Sin respuesta)"}&quot;
-                  </div>
-                  <div className="flex items-center gap-3 pt-1">
-                    <Label htmlFor={`input-pts-${pregId}`} className="text-xs">
-                      Puntaje otorgado:
-                    </Label>
-                    <Input
-                      id={`input-pts-${pregId}`}
-                      type="number"
-                      min={0}
-                      max={preg.puntaje}
-                      step={0.5}
-                      value={califActual.puntajeObtenido}
-                      onChange={(e) =>
-                        setCalificacionesPreguntas((prev) => ({
-                          ...prev,
-                          [pregId]: {
-                            ...prev[pregId],
-                            puntajeObtenido: Number(e.target.value) || 0,
-                          },
-                        }))
-                      }
-                      className="h-7 w-20 text-center text-xs"
-                    />
-                  </div>
-                </div>
-              );
-            })}
+
+          {entrega.archivoUrl && (
+            <div className="bg-background flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">
+              <div className="flex min-w-0 items-center gap-2">
+                <HugeiconsIcon icon={File01Icon} size={18} className="text-primary shrink-0" />
+                <span className="truncate font-medium">
+                  {entrega.archivoNombre || "Archivo adjunto"}
+                </span>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-8 gap-1.5 text-xs"
+                  onClick={() => setVisorAbierto(true)}
+                >
+                  <HugeiconsIcon icon={ViewIcon} size={14} />
+                  Ver archivo
+                </Button>
+                <Button asChild size="sm" variant="ghost" className="h-8 px-2 text-xs">
+                  <a
+                    href={urlDeArchivo(entrega.archivoUrl)}
+                    download={entrega.archivoNombre || "archivo-entregado"}
+                    title="Descargar archivo"
+                  >
+                    <HugeiconsIcon icon={Download01Icon} size={14} />
+                  </a>
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {entrega.enlaceUrl && (
+            <div className="bg-background flex items-center justify-between rounded-lg border p-3 text-sm">
+              <div className="flex items-center gap-2 truncate">
+                <HugeiconsIcon icon={Link01Icon} size={18} className="text-primary shrink-0" />
+                <span className="truncate text-xs font-medium">{entrega.enlaceUrl}</span>
+              </div>
+              <Button asChild size="sm" variant="outline" className="h-8 gap-1 text-xs">
+                <Link
+                  href={urlDeArchivo(entrega.enlaceUrl)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Abrir enlace
+                </Link>
+              </Button>
+            </div>
+          )}
+
+          {entrega.texto && (
+            <div className="bg-background rounded-lg border p-3 text-xs whitespace-pre-line">
+              <p className="text-muted-foreground mb-1 text-[11px] font-semibold">
+                Texto ingresado:
+              </p>
+              {entrega.texto}
+            </div>
+          )}
         </div>
+      )}
+
+      {/* Revisión completa de preguntas (cuestionarios y exámenes) */}
+      {tarea.preguntas && tarea.preguntas.length > 0 && (
+        <RevisionEvaluacionDocente
+          preguntas={tarea.preguntas}
+          entrega={entrega}
+          calificacionesPreguntas={calificacionesPreguntas}
+          onCambiarPuntajeAbierta={(pregId, puntajeObtenido) =>
+            setCalificacionesPreguntas((prev) => ({
+              ...prev,
+              [pregId]: {
+                ...prev[pregId],
+                puntajeObtenido,
+              },
+            }))
+          }
+        />
       )}
 
       {/* Calificación directa si no hay preguntas abiertas */}
       {!tienePreguntasAbiertas && (
         <div>
-          <Label htmlFor="input-nota-calificacion">Calificación vigesimal (0 a 20) *</Label>
-          <Input
-            id="input-nota-calificacion"
-            type="number"
-            min={0}
-            max={20}
-            step={0.25}
+          <Label>Calificación vigesimal (0 a 20) *</Label>
+          <SelectOption<string>
+            options={OPCIONES_NOTA}
             value={nota}
-            onChange={(e) => setNota(e.target.value ? Number(e.target.value) : "")}
-            placeholder="Ej. 15.5"
-            className="mt-1 h-10 text-base font-bold"
+            onSelect={(val) => setNota(val)}
+            placeholder="Seleccione una nota..."
+            className="mt-1"
           />
         </div>
       )}
@@ -300,6 +306,18 @@ export function CalificarEntregaForm({
           )}
         </div>
       </div>
+
+      <VisorArchivoModal
+        open={visorAbierto}
+        onOpenChange={setVisorAbierto}
+        archivoUrl={entrega.archivoUrl}
+        archivoNombre={entrega.archivoNombre}
+        subtitulo={
+          entrega.estudianteNombre
+            ? `Entrega de ${entrega.estudianteNombre} · ${tarea.titulo}`
+            : tarea.titulo
+        }
+      />
     </div>
   );
 }

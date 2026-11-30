@@ -2,9 +2,15 @@ import type { EstadoSolicitudFecha } from "../types";
 
 export const aulaKeys = {
   all: ["aula-virtual"] as const,
+  estadoIaTareas: () => [...aulaKeys.all, "tareas", "ia-estado"] as const,
   cursos: (anioId?: string) => [...aulaKeys.all, anioId ?? "vigente", "cursos"] as const,
+  misEstudiantes: (anioId?: string) =>
+    [...aulaKeys.all, anioId ?? "vigente", "mis-estudiantes"] as const,
+  misHijos: (anioId?: string) => [...aulaKeys.all, anioId ?? "vigente", "mis-hijos"] as const,
   aula: (anioId: string | undefined, id: string) =>
     [...aulaKeys.all, anioId ?? "vigente", "aula", id] as const,
+  estudiantes: (cursoSeccionId: string) =>
+    [...aulaKeys.all, "estudiantes", cursoSeccionId] as const,
   solicitudes: (anioId: string | undefined, estado?: EstadoSolicitudFecha) =>
     [...aulaKeys.all, anioId ?? "vigente", "solicitudes", estado ?? "todas"] as const,
   seguimiento: (anioId: string | undefined, periodoId?: string) =>

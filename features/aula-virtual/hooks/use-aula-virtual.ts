@@ -9,7 +9,9 @@ import {
   actualizarUnidad,
   crearUnidad,
   getAula,
+  getEstudiantesAula,
   getMisCursos,
+  getMisEstudiantes,
   getSeguimiento,
   getSolicitudes,
   planificarMaterial,
@@ -56,6 +58,16 @@ export function useMisCursos() {
   });
 }
 
+export function useMisEstudiantes() {
+  const { anio } = useAnioLectivo();
+  return useQuery({
+    queryKey: aulaKeys.misEstudiantes(anio?.id),
+    queryFn: getMisEstudiantes,
+    staleTime: 60_000,
+    gcTime: 5 * 60_000,
+  });
+}
+
 export function useAula(cursoSeccionId: string) {
   const { anio } = useAnioLectivo();
   return useQuery({
@@ -65,6 +77,16 @@ export function useAula(cursoSeccionId: string) {
     staleTime: 30_000,
     gcTime: 5 * 60_000,
     retry: false,
+  });
+}
+
+export function useEstudiantesAula(cursoSeccionId: string, habilitado = true) {
+  return useQuery({
+    queryKey: aulaKeys.estudiantes(cursoSeccionId),
+    queryFn: () => getEstudiantesAula(cursoSeccionId),
+    enabled: Boolean(cursoSeccionId) && habilitado,
+    staleTime: 60_000,
+    gcTime: 5 * 60_000,
   });
 }
 

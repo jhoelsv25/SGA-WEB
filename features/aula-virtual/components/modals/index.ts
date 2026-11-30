@@ -1,3 +1,4 @@
+export * from "./ficha-estudiante-docente-modal";
 export * from "./unidad-modal";
 export * from "./planificar-material-modal";
 export * from "./publicar-material-modal";
@@ -11,3 +12,5 @@ export * from "./entregas-tarea-modal";
 export * from "./ocultar-contenido-modal";
 export * from "./actividad-recurso-modal";
 export * from "./video-reproductor-modal";
+export * from "./visor-archivo-modal";
+export * from "./modal-asistente-ia-tarea";

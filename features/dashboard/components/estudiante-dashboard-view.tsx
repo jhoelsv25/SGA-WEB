@@ -193,7 +193,13 @@ export function EstudianteDashboardView({
                         )}
 
                         <Button asChild size="sm" variant="ghost" className="h-8 gap-1 text-xs">
-                          <Link href={`/admin/aula-virtual?tareaId=${tarea.id}`}>
+                          <Link
+                            href={
+                              tarea.cursoSeccionId
+                                ? `/admin/aula-virtual/${tarea.cursoSeccionId}?tab=tareas&tareaId=${tarea.id}`
+                                : `/admin/aula-virtual?tareaId=${tarea.id}`
+                            }
+                          >
                             {tarea.estadoEntrega === "pendiente" ? "Entregar" : "Ver"}
                             <HugeiconsIcon icon={ArrowRight01Icon} className="size-3.5" />
                           </Link>

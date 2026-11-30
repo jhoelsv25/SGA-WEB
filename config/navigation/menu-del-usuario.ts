@@ -56,6 +56,8 @@ export const RUTAS_CON_PAGINA: ReadonlySet<string> = new Set([
   "/admin/catalogo-curricular",
   "/admin/justificaciones-sesion",
   "/admin/aula-virtual",
+  "/admin/mis-estudiantes",
+  "/admin/mis-calificaciones",
   "/admin/solicitudes-cambio-fecha",
   "/admin/materiales-bimestre",
   "/admin/ausencias-docentes",

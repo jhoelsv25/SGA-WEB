@@ -6,6 +6,7 @@ import { ApiClientError } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import {
   actualizarTarea,
+  asistirTareaIa,
   calificarDirecto,
   calificarEntrega,
   cerrarTarea,
@@ -14,7 +15,9 @@ import {
   entregarTarea,
   getDetalleTarea,
   getEntregasDeTarea,
+  getEstadoIaTareas,
   getLibroNotas,
+  getMisHijos,
   getMisNotas,
   getNotasEstudiante,
   getTareas,
@@ -22,7 +25,12 @@ import {
   iniciarIntento,
   publicarTarea,
 } from "../api";
-import type { CalificarEntregaPayload, CrearTareaPayload, Tarea } from "../types";
+import type {
+  AsistirTareaIaPayload,
+  CalificarEntregaPayload,
+  CrearTareaPayload,
+  Tarea,
+} from "../types";
 import { aulaKeys } from "./query-keys";
 import { useMutacionAula } from "./use-aula-virtual";
 
@@ -63,11 +71,38 @@ export function useLibroNotas(cursoSeccionId: string, periodoId?: string) {
   });
 }
 
-export function useMisNotas(periodoId?: string, estudianteId?: string) {
+export function useEstadoIaTareas() {
   return useQuery({
-    queryKey: aulaKeys.misNotas(periodoId, estudianteId),
+    queryKey: aulaKeys.estadoIaTareas(),
+    queryFn: getEstadoIaTareas,
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
+}
+
+export function useAsistirTareaIa(cursoSeccionId: string) {
+  return useMutation({
+    mutationFn: (payload: AsistirTareaIaPayload) => asistirTareaIa(cursoSeccionId, payload),
+  });
+}
+
+export function useMisHijos(enabled = true) {
+  const { anio } = useAnioLectivo();
+  return useQuery({
+    queryKey: aulaKeys.misHijos(anio?.id),
+    queryFn: getMisHijos,
+    enabled,
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useMisNotas(periodoId?: string, estudianteId?: string, enabled = true) {
+  const { anio } = useAnioLectivo();
+  return useQuery({
+    queryKey: [...aulaKeys.misNotas(periodoId, estudianteId), anio?.id ?? "vigente"] as const,
     queryFn: () =>
       estudianteId ? getNotasEstudiante(estudianteId, periodoId) : getMisNotas(periodoId),
+    enabled,
     staleTime: 30_000,
   });
 }
