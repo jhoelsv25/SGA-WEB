@@ -72,6 +72,14 @@ export interface SolicitudKiosko extends EstadoSolicitudKiosko {
   id: string;
   equipoId?: string | null;
   equipoNombre?: string | null;
+  /** Nombre dado a la computadora. */
+  nombre?: string | null;
+  /** Hoy funciona como kiosko: no fue reemplazada ni desactivada. */
+  vigente?: boolean;
+  ubicacion?: string | null;
+  proposito?: string | null;
+  usuariosPermitidos?: string | null;
+  ultimoAcceso?: string | null;
   solicitadoEn: string;
   ultimaConsultaEn: string;
   resueltoEn?: string | null;

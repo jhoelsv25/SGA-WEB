@@ -39,15 +39,21 @@ export async function createEquipo(payload: CreateEquipoPayload): Promise<Equipo
 }
 
 export async function updateEquipo(id: string, payload: UpdateEquipoPayload): Promise<Equipo> {
-  const body = {
-    ...payload,
-    ...(payload.usuariosPermitidos !== undefined && {
-      usuariosPermitidos: Array.isArray(payload.usuariosPermitidos)
-        ? payload.usuariosPermitidos.join(",")
-        : payload.usuariosPermitidos,
-    }),
-  };
-  const response = await apiClient.patch<Equipo>(`/equipos/${id}`, body);
+  // La API solo admite estos campos al editar; el tipo y el propósito no cambian
+  const { nombre, ubicacion, usuariosPermitidos, numeroSerie } = payload;
+  const response = await apiClient.put<Equipo>(`/equipos/${id}`, {
+    nombre,
+    ubicacion,
+    numeroSerie,
+    usuariosPermitidos: Array.isArray(usuariosPermitidos)
+      ? usuariosPermitidos.join(",")
+      : usuariosPermitidos,
+  });
+  return response.data;
+}
+
+export async function cambiarEquipoActivo(id: string, activo: boolean): Promise<Equipo> {
+  const response = await apiClient.patch<Equipo>(`/equipos/${id}/toggle-activo`, { activo });
   return response.data;
 }
 
@@ -79,8 +85,20 @@ export async function getSolicitudesKiosko(): Promise<SolicitudKiosko[]> {
   return response.data;
 }
 
-export async function aprobarSolicitudKiosko(id: string, equipoId: string): Promise<void> {
-  await apiClient.post(`/solicitudes-kiosko/${id}/aprobar`, { equipoId });
+export async function aprobarSolicitudKiosko(
+  id: string,
+  equipoId: string,
+  nombre?: string,
+): Promise<void> {
+  await apiClient.post(`/solicitudes-kiosko/${id}/aprobar`, { equipoId, nombre });
+}
+
+export async function renombrarSolicitudKiosko(id: string, nombre: string): Promise<void> {
+  await apiClient.patch(`/solicitudes-kiosko/${id}/nombre`, { nombre });
+}
+
+export async function revocarSolicitudKiosko(id: string): Promise<void> {
+  await apiClient.post(`/solicitudes-kiosko/${id}/revocar`);
 }
 
 export async function rechazarSolicitudKiosko(id: string): Promise<void> {

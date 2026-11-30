@@ -8,6 +8,7 @@ import {
   createEquipo,
   getEquipos,
   updateEquipo,
+  cambiarEquipoActivo,
   validarKiosko,
   type GetEquiposFilters,
 } from "../api";
@@ -73,7 +74,8 @@ export function useToggleEquipoActivoMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, activo }: { id: string; activo: boolean }) => updateEquipo(id, { activo }),
+    mutationFn: ({ id, activo }: { id: string; activo: boolean }) =>
+      cambiarEquipoActivo(id, activo),
     onSuccess: (_data, { activo }) => {
       queryClient.invalidateQueries({ queryKey: equipoKeys.lists() });
       toast.success(

@@ -1,11 +1,6 @@
 import { apiClient } from "@/lib/api-client";
 import { firmarPeticionKiosko } from "@/lib/llave-kiosko";
-import type {
-  DatosRegistroMarcacion,
-  IdentificacionClave,
-  ResultadoMarcacion,
-  ResultadoResolucion,
-} from "../types";
+import type { DatosRegistroMarcacion, IdentificacionClave, ResultadoMarcacion } from "../types";
 import type { EstadoMarcacion } from "../types";
 
 /**
@@ -22,6 +17,7 @@ export class MarcacionNoDisponibleError extends Error {
 
 interface MarcacionKioskoApi {
   registrada: boolean;
+  requierePin?: boolean;
   mensaje: string;
   nombreCompleto: string;
   fotoUrl: string | null;
@@ -57,28 +53,14 @@ export async function identificarCodigo(codigo: string): Promise<IdentificacionC
  * Contrato tipado del servicio de marcación para el terminal Kiosko.
  */
 export interface ServicioMarcacion {
-  /**
-   * El servidor valida código y PIN en una sola llamada (para no revelar a quién
-   * pertenece un código sin PIN). Siempre pide el PIN.
-   */
-  resolverCodigo(codigo: string): Promise<ResultadoResolucion>;
-
   /** Registra la marcación; el servidor decide si es entrada o salida con su propia hora. */
   registrarMarcacion(datos: DatosRegistroMarcacion): Promise<ResultadoMarcacion>;
 }
 
 export class ServicioMarcacionKiosko implements ServicioMarcacion {
-  async resolverCodigo(_codigo: string): Promise<ResultadoResolucion> {
-    return {
-      persona: { nombre: "", rol: "" },
-      tipoSugerido: "entrada",
-      requierePin: true,
-    };
-  }
-
   async registrarMarcacion(datos: DatosRegistroMarcacion): Promise<ResultadoMarcacion> {
     const ruta = "/marcaciones/kiosko";
-    const cuerpo = { codigo: datos.codigo, pin: datos.pin ?? "" };
+    const cuerpo = { codigo: datos.codigo, ...(datos.pin ? { pin: datos.pin } : {}) };
     const respuesta = await apiClient.post<MarcacionKioskoApi>(
       ruta,
       cuerpo,
@@ -89,6 +71,7 @@ export class ServicioMarcacionKiosko implements ServicioMarcacion {
       ? "ya_marco"
       : ESTADO_POR_RESULTADO[api.resultado ?? "puntual"];
     return {
+      requierePin: api.requierePin,
       persona: {
         nombre: api.nombreCompleto,
         rol: "",

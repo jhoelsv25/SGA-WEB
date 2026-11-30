@@ -20,10 +20,14 @@ export const TIEMPO_INACTIVIDAD_REINICIO_MS = 20000;
  */
 export const LONGITUD_CODIGO_DEFECTO = 8;
 
+/** El código de estudiante del SIAGIE tiene 14 cifras y empieza con ceros. */
+export const LONGITUD_CODIGO_ESTUDIANTE = 14;
+export const PREFIJO_CODIGO_ESTUDIANTE = "0000";
+
 /**
  * Longitud máxima permitida en la entrada de código.
  */
-export const LONGITUD_CODIGO_MAXIMA = 12;
+export const LONGITUD_CODIGO_MAXIMA = 20;
 
 /**
  * Longitud por defecto para PIN de seguridad docente o administrativo.

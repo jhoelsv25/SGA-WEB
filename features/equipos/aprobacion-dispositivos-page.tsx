@@ -3,9 +3,11 @@
 import * as React from "react";
 import { RefreshIcon, ShieldCheckIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { TarjetaKiosko } from "./components/tarjeta-kiosko";
 import { PageHeader } from "@/components/common/page-header";
 import { SelectOption } from "@/components/common/select";
-import { StatusBadge } from "@/components/common/status-badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,8 +17,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatDateTime } from "@/lib/formatters";
-import { ESTADO_SOLICITUD_KIOSKO, ESTADO_SOLICITUD_KIOSKO_META } from "./consts";
 import {
   useEquiposQuery,
   useResolverSolicitudKioskoMutation,
@@ -35,12 +35,18 @@ export function AprobacionDispositivosPage() {
 
   const [porAprobar, setPorAprobar] = React.useState<SolicitudKiosko | null>(null);
   const [equipoId, setEquipoId] = React.useState("");
+  const [nombre, setNombre] = React.useState("");
+  const [porRenombrar, setPorRenombrar] = React.useState<SolicitudKiosko | null>(null);
+  const [porRevocar, setPorRevocar] = React.useState<SolicitudKiosko | null>(null);
 
   const opciones = equipos
     .filter((e) => e.activo)
     .map((e) => ({ value: e.id, label: `${e.nombre} (${e.ubicacion})` }));
   const equipoElegido = equipos.find((e) => e.id === equipoId);
-  const filas = solicitudes.data ?? [];
+  // Primero las que funcionan y las que esperan aprobación
+  const filas = [...(solicitudes.data ?? [])].sort(
+    (a, b) => Number(b.vigente) - Number(a.vigente) || a.estado - b.estado || a.numero - b.numero,
+  );
   const actualizando = solicitudes.isFetching || equiposQuery.isFetching;
 
   const actualizar = () => {
@@ -50,12 +56,24 @@ export function AprobacionDispositivosPage() {
 
   const abrir = (solicitud: SolicitudKiosko) => {
     setEquipoId("");
+    setNombre(solicitud.nombre ?? "");
     setPorAprobar(solicitud);
+  };
+
+  const guardarNombre = () => {
+    if (!porRenombrar || !nombre.trim()) return;
+    resolver.mutate(
+      { tipo: "renombrar", id: porRenombrar.id, nombre: nombre.trim() },
+      { onSuccess: () => setPorRenombrar(null) },
+    );
   };
 
   const aprobar = () => {
     if (!porAprobar || !equipoId) return;
-    resolver.mutate({ id: porAprobar.id, equipoId }, { onSuccess: () => setPorAprobar(null) });
+    resolver.mutate(
+      { tipo: "aprobar", id: porAprobar.id, equipoId, nombre: nombre.trim() || undefined },
+      { onSuccess: () => setPorAprobar(null) },
+    );
   };
 
   return (
@@ -97,46 +115,21 @@ export function AprobacionDispositivosPage() {
           No hay solicitudes. Abra la pantalla /kiosko en el equipo que quiere aprobar.
         </p>
       ) : (
-        <ul className="bg-card divide-border/50 divide-y rounded-2xl border">
-          {filas.map((s) => {
-            const meta = ESTADO_SOLICITUD_KIOSKO_META[s.estado];
-            return (
-              <li key={s.id} className="flex flex-wrap items-center gap-3 p-4">
-                <div className="min-w-0 flex-1">
-                  <p className="text-foreground text-lg font-bold">{nombreDeSolicitud(s.numero)}</p>
-                  <p className="text-foreground text-sm">
-                    {s.equipoNombre ? `Asignado a: ${s.equipoNombre}` : "Sin asignar"}
-                  </p>
-                  <p className="text-muted-foreground text-xs">
-                    Código de verificación:{" "}
-                    <span className="text-foreground font-mono font-semibold">{s.codigo}</span>
-                  </p>
-                  <p className="text-muted-foreground text-xs">
-                    Solicitado: {formatDateTime(s.solicitadoEn)} • Última conexión:{" "}
-                    {formatDateTime(s.ultimaConsultaEn)}
-                  </p>
-                </div>
-                <StatusBadge tone={meta?.tone ?? "neutral"} dot size="sm">
-                  {meta?.label ?? "Desconocido"}
-                </StatusBadge>
-                {s.estado !== ESTADO_SOLICITUD_KIOSKO.APROBADA && (
-                  <Button size="sm" onClick={() => abrir(s)} disabled={resolver.isPending}>
-                    Aprobar
-                  </Button>
-                )}
-                {s.estado === ESTADO_SOLICITUD_KIOSKO.PENDIENTE && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => resolver.mutate({ id: s.id })}
-                    disabled={resolver.isPending}
-                  >
-                    Rechazar
-                  </Button>
-                )}
-              </li>
-            );
-          })}
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {filas.map((s) => (
+            <TarjetaKiosko
+              key={s.id}
+              solicitud={s}
+              ocupado={resolver.isPending}
+              onAprobar={() => abrir(s)}
+              onRechazar={() => resolver.mutate({ tipo: "rechazar", id: s.id })}
+              onRenombrar={() => {
+                setNombre(s.nombre ?? "");
+                setPorRenombrar(s);
+              }}
+              onRevocar={() => setPorRevocar(s)}
+            />
+          ))}
         </ul>
       )}
 
@@ -152,6 +145,16 @@ export function AprobacionDispositivosPage() {
               está en la lista, regístrelo primero en Equipos autorizados.
             </DialogDescription>
           </DialogHeader>
+          <div className="space-y-1.5">
+            <Label htmlFor="nombre-al-aprobar">Nombre del kiosko (opcional)</Label>
+            <Input
+              id="nombre-al-aprobar"
+              value={nombre}
+              maxLength={100}
+              placeholder="Ej. PC puerta principal"
+              onChange={(e) => setNombre(e.target.value)}
+            />
+          </div>
           <SelectOption
             value={equipoId}
             onSelect={setEquipoId}
@@ -169,6 +172,75 @@ export function AprobacionDispositivosPage() {
             </Button>
             <Button onClick={aprobar} disabled={!equipoId || resolver.isPending}>
               {resolver.isPending ? "Aprobando…" : "Aprobar dispositivo"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={porRenombrar !== null}
+        onOpenChange={(abierto) => !abierto && setPorRenombrar(null)}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Nombre del kiosko</DialogTitle>
+            <DialogDescription>Código de verificación: {porRenombrar?.codigo}</DialogDescription>
+          </DialogHeader>
+          <form
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              guardarNombre();
+            }}
+          >
+            <Input
+              aria-label="Nombre del kiosko"
+              value={nombre}
+              maxLength={100}
+              placeholder="Ej. PC puerta principal"
+              onChange={(e) => setNombre(e.target.value)}
+            />
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setPorRenombrar(null)}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={!nombre.trim() || resolver.isPending}>
+                Guardar nombre
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={porRevocar !== null}
+        onOpenChange={(abierto) => !abierto && setPorRevocar(null)}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              ¿Revocar {porRevocar && (porRevocar.nombre ?? nombreDeSolicitud(porRevocar.numero))}?
+            </DialogTitle>
+            <DialogDescription>
+              La computadora dejará de funcionar como kiosko de inmediato. Podrá aprobarla de nuevo.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPorRevocar(null)}>
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={resolver.isPending}
+              onClick={() =>
+                porRevocar &&
+                resolver.mutate(
+                  { tipo: "revocar", id: porRevocar.id },
+                  { onSuccess: () => setPorRevocar(null) },
+                )
+              }
+            >
+              Revocar kiosko
             </Button>
           </DialogFooter>
         </DialogContent>
