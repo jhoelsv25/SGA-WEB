@@ -13,6 +13,7 @@ export const variableFilterDefs: readonly ListFilterDef[] = [
     allValue: "todos",
     options: [
       { label: "Todos", value: "todos" },
+      { label: "Permisos", value: "permisos" },
       { label: "Seguridad", value: "seguridad" },
       { label: "Sesiones", value: "sesiones" },
       { label: "Supervisión", value: "supervision" },
