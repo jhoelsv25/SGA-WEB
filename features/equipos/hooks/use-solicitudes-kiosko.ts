@@ -9,6 +9,8 @@ import {
   getSolicitudesKiosko,
   rechazarSolicitudKiosko,
   registrarSolicitudKiosko,
+  renombrarSolicitudKiosko,
+  revocarSolicitudKiosko,
 } from "../api";
 import { ESTADO_SOLICITUD_KIOSKO } from "../consts";
 import { equipoKeys } from "./use-equipos-query";
@@ -52,18 +54,31 @@ export function useSolicitudesKioskoQuery() {
   });
 }
 
+export type AccionSolicitud =
+  | { tipo: "aprobar"; id: string; equipoId: string; nombre?: string }
+  | { tipo: "renombrar"; id: string; nombre: string }
+  | { tipo: "rechazar" | "revocar"; id: string };
+
+const HECHO: Record<AccionSolicitud["tipo"], string> = {
+  aprobar: "Dispositivo aprobado. El kiosko se activará solo.",
+  renombrar: "Nombre guardado.",
+  rechazar: "Solicitud rechazada.",
+  revocar: "Kiosko revocado. Dejó de funcionar.",
+};
+
 export function useResolverSolicitudKioskoMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, equipoId }: { id: string; equipoId?: string }) =>
-      equipoId ? aprobarSolicitudKiosko(id, equipoId) : rechazarSolicitudKiosko(id),
-    onSuccess: (_data, { equipoId }) => {
+    mutationFn: (a: AccionSolicitud) => {
+      if (a.tipo === "aprobar") return aprobarSolicitudKiosko(a.id, a.equipoId, a.nombre);
+      if (a.tipo === "renombrar") return renombrarSolicitudKiosko(a.id, a.nombre);
+      return a.tipo === "revocar" ? revocarSolicitudKiosko(a.id) : rechazarSolicitudKiosko(a.id);
+    },
+    onSuccess: (_data, { tipo }) => {
       queryClient.invalidateQueries({ queryKey: solicitudKeys.lista });
       queryClient.invalidateQueries({ queryKey: equipoKeys.lists() });
-      toast.success(
-        equipoId ? "Dispositivo aprobado. El kiosko se activará solo." : "Solicitud rechazada.",
-      );
+      toast.success(HECHO[tipo]);
     },
     onError: (error: unknown) => {
       toast.error(

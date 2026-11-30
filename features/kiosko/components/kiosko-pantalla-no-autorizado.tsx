@@ -29,9 +29,11 @@ export function KioskoPantallaNoAutorizado({
     ? solicitud.error.message
     : solicitud.data?.estado === ESTADO_SOLICITUD_KIOSKO.RECHAZADA
       ? "La solicitud fue rechazada. Comuníquese con el administrador."
-      : solicitud.data?.estado === ESTADO_SOLICITUD_KIOSKO.APROBADA
-        ? "Equipo aprobado. Si no se activa, revise que el kiosko esté activo."
-        : `Pida al administrador que apruebe ${nombre ? `el ${nombre}` : "este equipo"}. La pantalla se activará sola.`;
+      : solicitud.data?.estado === ESTADO_SOLICITUD_KIOSKO.REVOCADA
+        ? "Se retiró la autorización de este equipo. Comuníquese con el administrador."
+        : solicitud.data?.estado === ESTADO_SOLICITUD_KIOSKO.APROBADA
+          ? "Equipo aprobado. Si no se activa, revise que el kiosko esté activo."
+          : `Pida al administrador que apruebe ${nombre ? `el ${nombre}` : "este equipo"}. La pantalla se activará sola.`;
 
   return (
     <div

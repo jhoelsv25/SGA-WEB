@@ -45,7 +45,7 @@ export function ListaAsistenciaSesion({
               <div
                 role="radiogroup"
                 aria-label={`Asistencia de ${e.nombreCompleto}`}
-                className="bg-muted/60 inline-flex rounded-xl p-1 text-xs"
+                className="flex gap-2"
               >
                 {OPCIONES_DOCENTE.map((opcion) => (
                   <button
@@ -53,20 +53,16 @@ export function ListaAsistenciaSesion({
                     type="button"
                     role="radio"
                     aria-checked={estado === opcion.value}
+                    aria-label={opcion.label}
+                    title={opcion.label}
                     disabled={!editable}
                     onClick={() => onCambiar(e.matriculaId, opcion.value)}
                     className={cn(
-                      "min-h-10 rounded-lg px-3 font-semibold transition-all disabled:cursor-not-allowed",
-                      estado === opcion.value
-                        ? opcion.value === "presente"
-                          ? "bg-success/15 text-success-text"
-                          : opcion.value === "tardanza"
-                            ? "bg-warning/20 text-warning-text"
-                            : "bg-destructive/15 text-destructive"
-                        : "text-muted-foreground hover:text-foreground",
+                      "size-11 rounded-full border-2 text-sm font-bold transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-60",
+                      estado === opcion.value ? opcion.activo : opcion.inactivo,
                     )}
                   >
-                    {opcion.label}
+                    {opcion.letra}
                   </button>
                 ))}
               </div>

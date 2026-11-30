@@ -1,7 +1,12 @@
 import type { StatusBadgeTone } from "@/components/common/status-badge";
 import type { PropositoEquipo, TipoEquipo, UsuarioPermitido } from "../types";
 
-export const ESTADO_SOLICITUD_KIOSKO = { PENDIENTE: 1, APROBADA: 2, RECHAZADA: 3 } as const;
+export const ESTADO_SOLICITUD_KIOSKO = {
+  PENDIENTE: 1,
+  APROBADA: 2,
+  RECHAZADA: 3,
+  REVOCADA: 4,
+} as const;
 
 export const ESTADO_SOLICITUD_KIOSKO_META: Record<
   number,
@@ -10,6 +15,7 @@ export const ESTADO_SOLICITUD_KIOSKO_META: Record<
   [ESTADO_SOLICITUD_KIOSKO.PENDIENTE]: { label: "Pendiente", tone: "warning" },
   [ESTADO_SOLICITUD_KIOSKO.APROBADA]: { label: "Aprobada", tone: "success" },
   [ESTADO_SOLICITUD_KIOSKO.RECHAZADA]: { label: "Rechazada", tone: "neutral" },
+  [ESTADO_SOLICITUD_KIOSKO.REVOCADA]: { label: "Revocada", tone: "danger" },
 };
 
 export const TIPO_EQUIPO_OPTIONS = [

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { BookOpen01Icon, Clock01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Spinner } from "@/components/common/spinner";
@@ -12,8 +13,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useSession } from "@/features/auth";
+import { useMiHorarioDocente } from "@/features/mi-horario/hooks/use-mi-horario-query";
 import { cn } from "@/lib/utils";
-import { MENU_MIS_SESIONES } from "../consts";
+import { MENU_MIS_SESIONES, rutaLlamarLista } from "../consts";
 import {
   useFirmarIngresoWeb,
   useFirmarSalidaWeb,
@@ -21,6 +23,7 @@ import {
   useSugerirTemaSesion,
 } from "../hooks";
 import { evaluarVentanaCliente, horaActualLima, horaDesdeMinutos, minutosDeHora } from "../utils";
+import { proximaClase } from "../utils/proxima-clase";
 import { EstadoSesionBadge } from "./estado-sesion";
 
 export function HeaderSesionDocente() {
@@ -41,7 +44,9 @@ export function HeaderSesionDocente() {
     return () => clearInterval(id);
   }, [esDocente]);
 
+  const router = useRouter();
   const { data, isLoading } = useMiJornadaHoy(esDocente);
+  const horario = useMiHorarioDocente(undefined, esDocente && open);
   const firmarIngresoMutation = useFirmarIngresoWeb();
   const firmarSalidaMutation = useFirmarSalidaWeb();
   const sugerirTemaMutation = useSugerirTemaSesion();
@@ -80,6 +85,9 @@ export function HeaderSesionDocente() {
           setTema("");
           setCrearEnAulaVirtual(false);
           setSugerenciasIa([]);
+          // Iniciada la clase, se pasa directo a la lista
+          setOpen(false);
+          router.push(rutaLlamarLista(elegida.id));
         },
       },
     );
@@ -109,21 +117,26 @@ export function HeaderSesionDocente() {
     ? horaDesdeMinutos(Math.max(0, minutosDeHora(elegida.horaInicio) - minutosAntes))
     : "";
 
+  const quedanHoy = sesiones.some((s) => s.estado === "pendiente" || s.estado === "en_curso");
+  const siguiente = quedanHoy ? null : proximaClase(horario.data?.bloques ?? []);
+  const tomaLista = elegida && ["en_curso", "cumplida", "parcial"].includes(elegida.estado);
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
-          variant="ghost"
-          size="icon"
-          title="Mis sesiones de hoy"
-          className="text-muted-foreground hover:text-foreground relative size-9 rounded-full"
-          aria-label="Mis sesiones de hoy y firma"
+          size="sm"
+          data-etiqueta-periodo
+          title="Mi clase"
+          className="relative h-9 gap-1.5 rounded-full px-3 text-xs font-semibold"
+          aria-label="Mi clase: lista y firma"
         >
-          <HugeiconsIcon icon={BookOpen01Icon} className="size-5" />
+          <HugeiconsIcon icon={BookOpen01Icon} className="size-4" />
+          <span className="hidden sm:inline">Mi clase</span>
           {(hayEnCurso || hayPorFirmarEnVentana) && (
             <span
               className={cn(
-                "ring-background absolute top-1 right-1 size-2 rounded-full ring-2",
+                "ring-background absolute -top-0.5 -right-0.5 size-2.5 rounded-full ring-2",
                 hayEnCurso ? "bg-emerald-500" : "animate-pulse bg-amber-500",
               )}
             />
@@ -138,7 +151,7 @@ export function HeaderSesionDocente() {
       >
         <div className="border-border/50 bg-muted/30 flex items-center justify-between border-b px-4 py-3">
           <div>
-            <p className="text-foreground text-xs font-bold">Sesiones de hoy</p>
+            <p className="text-foreground text-xs font-bold">Mi clase</p>
             <p className="text-muted-foreground mt-0.5 flex items-center gap-1 text-[11px]">
               <HugeiconsIcon icon={Clock01Icon} size={12} strokeWidth={2} />
               <span>Hora actual: {reloj.hhmm}</span>
@@ -154,6 +167,19 @@ export function HeaderSesionDocente() {
         </div>
 
         <div className="space-y-3 p-4">
+          {siguiente && (
+            <div className="border-primary/30 bg-primary/5 rounded-xl border px-3 py-2">
+              <p className="text-primary text-[11px] font-semibold">
+                Próxima clase según su horario · {siguiente.dia}
+              </p>
+              <p className="font-mono text-xs font-semibold">
+                {siguiente.horaInicio}–{siguiente.horaFin}
+              </p>
+              <p className="text-muted-foreground text-xs">
+                {siguiente.cursoNombre} · {siguiente.gradoNumero}.° {siguiente.seccionNombre}
+              </p>
+            </div>
+          )}
           {isLoading ? (
             <div className="text-muted-foreground flex items-center justify-center gap-2 py-6 text-xs">
               <Spinner className="size-4" />
@@ -209,6 +235,12 @@ export function HeaderSesionDocente() {
                   </li>
                 ))}
               </ul>
+
+              {tomaLista && (
+                <Button asChild size="sm" className="w-full" onClick={() => setOpen(false)}>
+                  <Link href={rutaLlamarLista(elegida.id)}>Llamar lista</Link>
+                </Button>
+              )}
 
               {enVistaSimulada ? (
                 <Badge
@@ -307,7 +339,7 @@ export function HeaderSesionDocente() {
                       onClick={handleFirmarIngreso}
                     >
                       {firmarIngresoMutation.isPending && <Spinner className="size-3.5" />}
-                      Firmar ingreso
+                      Iniciar clase y llamar lista
                     </Button>
                   </div>
                 )
@@ -325,12 +357,13 @@ export function HeaderSesionDocente() {
                   <Button
                     type="button"
                     size="sm"
+                    variant="outline"
                     className="w-full gap-1.5"
                     disabled={procesando}
                     onClick={handleFirmarSalida}
                   >
                     {firmarSalidaMutation.isPending && <Spinner className="size-3.5" />}
-                    Firmar salida
+                    Cerrar clase (firmar salida)
                   </Button>
                 </div>
               ) : null}

@@ -31,13 +31,6 @@ export interface IdentificacionClave {
   longitudVerificacion: number;
 }
 
-export interface ResultadoResolucion {
-  persona: PersonaMarcacion;
-  tipoSugerido: TipoMarcacion;
-  yaMarcoHoy?: boolean;
-  requierePin: boolean;
-}
-
 export interface DatosRegistroMarcacion {
   codigo: string;
   pin?: string;
@@ -65,6 +58,8 @@ export interface EstadoColaMarcaciones {
 }
 
 export interface ResultadoMarcacion {
+  /** No se registró: el servidor pide el PIN. */
+  requierePin?: boolean;
   persona: PersonaMarcacion;
   tipo: TipoMarcacion;
   estado: EstadoMarcacion;

@@ -19,6 +19,7 @@ import { PageState } from "@/components/common/page-state";
 import { SelectorBimestre, useRangoBimestre } from "@/features/asistencia/components";
 import { cn } from "@/lib/utils";
 import { ModalJustificar, ModalTexto } from "./components";
+import { HorarioSesiones } from "./components/horario-sesiones";
 import { getMisSesionesColumns } from "./views";
 import { useCorregirTema, useMisSesiones } from "./hooks";
 import type { Sesion } from "./types";
@@ -32,6 +33,7 @@ export function MisSesionesPage() {
   const [accion, setAccion] = React.useState<Accion>(null);
   const [busqueda, setBusqueda] = React.useState("");
   const [filtro, setFiltro] = React.useState<FiltroEstado>("todas");
+  const [vista, setVista] = React.useState<"horario" | "lista">("horario");
 
   const tema = useCorregirTema();
   const cerrar = () => setAccion(null);
@@ -84,6 +86,24 @@ export function MisSesionesPage() {
       />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SelectorBimestre bimestres={bimestres} valor={bimestreId} onCambiar={setElegido} />
+        <div role="group" aria-label="Forma de ver" className="bg-muted/60 rounded-xl p-1">
+          {(["horario", "lista"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={vista === v}
+              onClick={() => setVista(v)}
+              className={cn(
+                "rounded-lg px-4 py-1.5 text-xs font-semibold capitalize transition-all",
+                vista === v
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {v}
+            </button>
+          ))}
+        </div>
       </div>
 
       {esNoDocente ? (
@@ -219,17 +239,26 @@ export function MisSesionesPage() {
                 </div>
               </div>
 
-              <DataTable
-                columns={columns}
-                data={sesionesFiltradas}
-                pagination={false}
-                emptyState={{
-                  title: busqueda ? "No se encontraron sesiones" : "Sin sesiones en este periodo",
-                  description: busqueda
-                    ? `No hay sesiones que coincidan con «${busqueda}».`
-                    : "Elija otro bimestre para ver su historial.",
-                }}
-              />
+              {vista === "horario" ? (
+                <HorarioSesiones
+                  key={bimestreId}
+                  sesiones={sesionesFiltradas}
+                  onCorregirTema={handleCorregirTema}
+                  onSolicitarJustificacion={handleSolicitarJustificacion}
+                />
+              ) : (
+                <DataTable
+                  columns={columns}
+                  data={sesionesFiltradas}
+                  pagination={false}
+                  emptyState={{
+                    title: busqueda ? "No se encontraron sesiones" : "Sin sesiones en este periodo",
+                    description: busqueda
+                      ? `No hay sesiones que coincidan con «${busqueda}».`
+                      : "Elija otro bimestre para ver su historial.",
+                  }}
+                />
+              )}
             </div>
           )}
         </PageState>

@@ -22,6 +22,8 @@ import {
   LONGITUD_CODIGO_DEFECTO,
   LONGITUD_CODIGO_MAXIMA,
   LONGITUD_PIN_DEFECTO,
+  LONGITUD_CODIGO_ESTUDIANTE,
+  PREFIJO_CODIGO_ESTUDIANTE,
   MarcacionNoDisponibleError,
   TIEMPO_AUTO_CIERRE_AVISO_MS,
   TIEMPO_AUTO_LIMPIEZA_ERROR_MS,
@@ -40,7 +42,6 @@ import {
   useRelojDigital,
   type AvisoKiosko,
   type IdentificacionClave,
-  type PersonaMarcacion,
   type TipoMarcacion,
 } from "@/features/kiosko";
 import { KioskoSesiones } from "@/features/sesiones/kiosko";
@@ -101,7 +102,6 @@ function KioskoContent() {
   const [paso, setPaso] = React.useState<"codigo" | "pin">("codigo");
   const [codigoValor, setCodigoValor] = React.useState<string>("");
   const [pinValor, setPinValor] = React.useState<string>("");
-  const [personaResuelta, setPersonaResuelta] = React.useState<PersonaMarcacion | null>(null);
   const [procesando, setProcesando] = React.useState<boolean>(false);
   // RF-010 V9: presente cuando se ingresó un código de marcado del personal
   const [identificado, setIdentificado] = React.useState<IdentificacionClave | null>(null);
@@ -165,12 +165,11 @@ function KioskoContent() {
 
   // Borrado automático por inactividad tras 20 segundos sin uso
   useInactividad({
-    activo: Boolean(codigoValor || pinValor || personaResuelta),
+    activo: Boolean(codigoValor || pinValor),
     onInactividad: () => {
       setCodigoValor("");
       setPinValor("");
       setPaso("codigo");
-      setPersonaResuelta(null);
       setIdentificado(null);
       enfocarEntrada();
     },
@@ -187,7 +186,6 @@ function KioskoContent() {
     setCodigoValor("");
     setPinValor("");
     setPaso("codigo");
-    setPersonaResuelta(null);
     setIdentificado(null);
     enfocarEntrada();
   }, [enfocarEntrada]);
@@ -243,24 +241,19 @@ function KioskoContent() {
         }
 
         if (paso === "codigo") {
-          // Fase 1: Resolver código de identificación
-          const resolucion = await servicioMarcacion.resolverCodigo(codigoAProcesar.trim());
-
-          if (resolucion.requierePin) {
-            setPersonaResuelta(resolucion.persona);
-            setPaso("pin");
-            setPinValor("");
-            setProcesando(false);
-            enfocarEntrada();
-            return;
-          }
-
-          // Si no requiere PIN, registrar marcación directa
+          // El estudiante marca solo con su dato; a quien le falte el PIN, el servidor se lo pide
           const resultado = await servicioMarcacion.registrarMarcacion({
             codigo: codigoAProcesar.trim(),
             tipo: tipoEfectivo,
             equipoId: validationResult?.equipo?.id,
           });
+
+          if (resultado.requierePin) {
+            setPaso("pin");
+            setPinValor("");
+            enfocarEntrada();
+            return;
+          }
 
           locutarConNombre(resultado.persona.nombre, fraseDeVoz(resultado), sonidoHabilitado);
           if (resultado.estado === "ya_marco") kioskoAudio.reproducirError(sonidoHabilitado);
@@ -396,8 +389,11 @@ function KioskoContent() {
       const recortado = nuevoValor.slice(0, LONGITUD_CODIGO_MAXIMA);
       setCodigoValor(recortado);
 
-      // Auto-procesamiento al alcanzar longitud estándar configurada (ej. 8 dígitos de DNI)
-      if (recortado.length === LONGITUD_CODIGO_DEFECTO) {
+      // Se envía solo al completar un DNI o un código de estudiante
+      const longitud = recortado.startsWith(PREFIJO_CODIGO_ESTUDIANTE)
+        ? LONGITUD_CODIGO_ESTUDIANTE
+        : LONGITUD_CODIGO_DEFECTO;
+      if (recortado.length === longitud) {
         void procesarMarcacion(recortado);
       }
     } else {
@@ -541,7 +537,7 @@ function KioskoContent() {
               const usuarios = parseUsuariosPermitidos(equipo.usuariosPermitidos);
               return (
                 <>
-                  <p className="text-muted-foreground text-sm">Digite su código.</p>
+                  <p className="text-muted-foreground text-sm">Digite su DNI o código.</p>
 
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {usuarios.map((u) => (
@@ -576,12 +572,9 @@ function KioskoContent() {
               </div>
             )}
 
-            {/* Si ya se resolvió la persona y pide PIN, mostrar su nombre */}
-            {paso === "pin" && !identificado && personaResuelta && (
+            {paso === "pin" && !identificado && (
               <div className="border-primary/20 bg-primary/10 text-primary flex items-center justify-between rounded-2xl border p-3.5 text-sm font-bold">
-                <span>
-                  {personaResuelta.nombre ? `Hola, ${personaResuelta.nombre}` : "Código recibido"}
-                </span>
+                <span>Código recibido</span>
                 <span className="text-muted-foreground text-xs font-normal">Ingrese su PIN</span>
               </div>
             )}

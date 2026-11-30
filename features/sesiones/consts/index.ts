@@ -61,3 +61,5 @@ export const ESTADOS_JUSTIFICACION_LABEL: Record<EstadoJustificacion, string> = 
   aprobada: "Justificación aprobada",
   rechazada: "Justificación rechazada",
 };
+
+export const rutaLlamarLista = (sesionId: string) => `/admin/asistencia?sesionId=${sesionId}`;
