@@ -6,8 +6,10 @@ import {
   desbloquearPin,
   generarClaves,
   getAccesos,
-  type ClaveMarcado,
-} from "./api";
+  getSolicitudesAcceso,
+  resolverSolicitudAcceso,
+} from "../api";
+import type { ClaveMarcado, EstadoSolicitudAcceso, TipoSolicitudAcceso } from "../types";
 
 export const accesosKeys = ["accesos"] as const;
 
@@ -57,5 +59,35 @@ export function useAsignarClave(personaId: string) {
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: accesosKeys }),
     onError: (e: Error) => toast.error(e.message),
     gcTime: 0,
+  });
+}
+
+export function useSolicitudesAcceso(params?: {
+  estado?: EstadoSolicitudAcceso;
+  tipo?: TipoSolicitudAcceso;
+}) {
+  return useQuery({
+    queryKey: [...accesosKeys, "solicitudes", params ?? {}],
+    queryFn: () => getSolicitudesAcceso(params),
+  });
+}
+
+export function useResolverSolicitudAcceso() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      estado,
+      observacion,
+    }: {
+      id: string;
+      estado: "atendida" | "rechazada";
+      observacion?: string;
+    }) => resolverSolicitudAcceso(id, { estado, observacion }),
+    onSuccess: (r) => {
+      toast.success(r.mensaje);
+      void queryClient.invalidateQueries({ queryKey: [...accesosKeys, "solicitudes"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
   });
 }

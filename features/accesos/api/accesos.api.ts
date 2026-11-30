@@ -1,49 +1,13 @@
 import { apiClient, handleApiError } from "@/lib/api-client";
-
-export interface PersonaEncontrada {
-  personaId: string;
-  documento: string;
-  nombreCompleto: string;
-  grupos: string[];
-}
-
-export interface ClaveMarcado {
-  codigo: string;
-  /** La API la entrega una sola vez, al asignarla. */
-  verificacion: string;
-}
-
-export interface ClaveGenerada extends ClaveMarcado {
-  personaId: string;
-  documento: string;
-  nombreCompleto: string;
-}
-
-export interface GeneracionClaves {
-  generadas: ClaveGenerada[];
-  /** Personal sin carné activo, que aún no recibe código. */
-  sinCarne: number;
-}
-
-export interface AccesosPersona extends PersonaEncontrada {
-  codigoBiometrico: string | null;
-  /** RF-010 V9: solo el personal marca con código y verificación. */
-  esPersonal: boolean;
-  credencial: {
-    codigo: string;
-    tienePin: boolean;
-    emitidaEn: string;
-    /** Segundos que faltan para que se levante el bloqueo por PIN errado (0: sin bloqueo). */
-    segundosBloqueo: number;
-    codigoMarcado: string | null;
-  } | null;
-  cuenta: {
-    id: string;
-    nombreUsuario: string;
-    estado: string;
-    esAdministrador: boolean;
-  } | null;
-}
+import type {
+  AccesosPersona,
+  ClaveMarcado,
+  EstadoSolicitudAcceso,
+  GeneracionClaves,
+  PersonaEncontrada,
+  SolicitudAcceso,
+  TipoSolicitudAcceso,
+} from "../types";
 
 export async function buscarPersonas(q: string): Promise<PersonaEncontrada[]> {
   try {
@@ -97,5 +61,32 @@ export async function asignarClave(
     return data;
   } catch (error) {
     handleApiError(error, "Error al cambiar el código de marcado.");
+  }
+}
+
+export async function getSolicitudesAcceso(params?: {
+  estado?: EstadoSolicitudAcceso;
+  tipo?: TipoSolicitudAcceso;
+}): Promise<SolicitudAcceso[]> {
+  try {
+    const { data } = await apiClient.get<SolicitudAcceso[]>("/solicitudes-acceso", { params });
+    return data;
+  } catch (error) {
+    handleApiError(error, "Error al cargar las solicitudes de acceso.");
+  }
+}
+
+export async function resolverSolicitudAcceso(
+  id: string,
+  payload: { estado: "atendida" | "rechazada"; observacion?: string },
+): Promise<{ mensaje: string; solicitud: SolicitudAcceso }> {
+  try {
+    const { data } = await apiClient.patch<{ mensaje: string; solicitud: SolicitudAcceso }>(
+      `/solicitudes-acceso/${id}/resolver`,
+      payload,
+    );
+    return data;
+  } catch (error) {
+    handleApiError(error, "Error al resolver la solicitud de acceso.");
   }
 }

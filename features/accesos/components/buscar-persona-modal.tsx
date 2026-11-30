@@ -21,8 +21,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import type { PersonaEncontrada } from "./api";
-import { useBuscarPersonas } from "./hooks";
+import type { PersonaEncontrada } from "../types";
+import { useBuscarPersonas } from "../hooks";
 
 const POR_PAGINA = 5;
 const MAXIMO = 20;

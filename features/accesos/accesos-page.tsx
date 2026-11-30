@@ -6,9 +6,12 @@ import { Key01Icon, Search01Icon } from "@hugeicons/core-free-icons";
 import { PageHeader } from "@/components/common/page-header";
 import { Button } from "@/components/ui/button";
 import { usePermisos } from "@/features/permisos/use-permisos";
-import { BuscarPersonaAccesosModal } from "./buscar-persona-modal";
-import { FichaAccesos } from "./ficha-accesos";
-import { GenerarClaves } from "./generar-claves";
+import {
+  BandejaSolicitudes,
+  BuscarPersonaAccesosModal,
+  FichaAccesos,
+  GenerarClaves,
+} from "./components";
 
 export function AccesosPage() {
   const [buscando, setBuscando] = React.useState(false);
@@ -54,6 +57,7 @@ export function AccesosPage() {
         </div>
         {elegida && <FichaAccesos personaId={elegida} />}
       </section>
+      <BandejaSolicitudes onAtenderPersona={(personaId) => setElegida(personaId)} />
       {generando && <GenerarClaves onCerrar={() => setGenerando(false)} />}
       {buscando && (
         <BuscarPersonaAccesosModal
