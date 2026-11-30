@@ -181,6 +181,12 @@ function DetalleDelDia({
                       {marca.minutosTardanza > 0 && ` · ${marca.minutosTardanza} min`}
                     </StatusBadge>
                     <p className="text-muted-foreground text-xs">{ORIGENES[marca.origen]}</p>
+                    {marca.equipoCodigo && (
+                      <p className="text-muted-foreground text-xs select-text">
+                        {marca.equipoNombre} ·{" "}
+                        <span className="font-mono">{marca.equipoCodigo}</span>
+                      </p>
+                    )}
                     {marca.observacion && (
                       <p className="text-muted-foreground text-xs">{marca.observacion}</p>
                     )}

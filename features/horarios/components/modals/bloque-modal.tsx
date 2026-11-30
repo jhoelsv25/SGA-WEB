@@ -66,7 +66,7 @@ export function BloqueModal({
       open={open}
       onOpenChange={onOpenChange}
       title={bloque ? "Editar bloque de horario" : "Registrar bloque de horario"}
-      description="Configura la clase o receso escolar. Puedes definir franjas simples o bloques dobles."
+      description="Configura la clase o receso escolar. Puedes definir franjas de una o varias horas pedagógicas."
       icon={Calendar03Icon}
       size="lg"
     >

@@ -57,7 +57,7 @@ export function BloqueCard({ bloque, className, compacto = false }: BloqueCardPr
     `de ${bloque.horaInicio} a ${bloque.horaFin}`,
     bloque.subtitulo ? bloque.subtitulo : null,
     bloque.aula ? `en aula ${bloque.aula}` : null,
-    bloque.esBloqueDoble ? "bloque doble" : null,
+    bloque.esBloqueDoble ? `${bloque.duracionMinutos} minutos` : null,
   ]
     .filter(Boolean)
     .join(", ");
@@ -102,7 +102,7 @@ export function BloqueCard({ bloque, className, compacto = false }: BloqueCardPr
               }}
               className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
             >
-              Doble
+              {bloque.duracionMinutos} min
             </span>
           )}
         </div>

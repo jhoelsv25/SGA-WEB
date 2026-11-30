@@ -28,14 +28,16 @@ export async function getEquipoById(id: string): Promise<Equipo> {
 }
 
 export async function createEquipo(payload: CreateEquipoPayload): Promise<Equipo> {
+  // La API no recibe `activo` al crear: los equipos nacen activos
+  const { activo, ...datos } = payload;
   const body = {
-    ...payload,
-    usuariosPermitidos: Array.isArray(payload.usuariosPermitidos)
-      ? payload.usuariosPermitidos.join(",")
-      : payload.usuariosPermitidos,
+    ...datos,
+    usuariosPermitidos: Array.isArray(datos.usuariosPermitidos)
+      ? datos.usuariosPermitidos.join(",")
+      : datos.usuariosPermitidos,
   };
   const response = await apiClient.post<Equipo>("/equipos", body);
-  return response.data;
+  return activo === false ? cambiarEquipoActivo(response.data.id, false) : response.data;
 }
 
 export async function updateEquipo(id: string, payload: UpdateEquipoPayload): Promise<Equipo> {

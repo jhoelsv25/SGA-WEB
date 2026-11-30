@@ -4,7 +4,6 @@ import { ThemeToggle } from "@/components/common/theme-toggle";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { HeaderNotificationBell } from "@/features/notificaciones";
-import { HeaderSesionDocente } from "@/features/sesiones";
 import { HeaderAcademicYearSelect } from "./header-academic-year";
 import { HeaderBimestre } from "./header-bimestre";
 import { HeaderLiveClock } from "./header-live-clock";
@@ -36,7 +35,6 @@ export function AppHeader({ user }: { user?: UserProfileData }) {
           className="mx-1 hidden data-[orientation=vertical]:h-4 sm:block"
         />
 
-        <HeaderSesionDocente />
         <HeaderNotificationBell />
         <ThemeToggle />
         <HeaderUserMenu user={user} />

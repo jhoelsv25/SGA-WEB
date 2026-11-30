@@ -2,6 +2,12 @@ export type TipoEquipo = "kiosko";
 export type PropositoEquipo = "marcacion" | "sesiones";
 export type UsuarioPermitido = "estudiantes" | "docentes" | "administrativos";
 
+/** Computadora que pidió ser kiosko: el código no cambia, el nombre sí. */
+export interface ComputadoraKiosko {
+  codigo: string;
+  nombre: string | null;
+}
+
 export interface Equipo {
   id: string;
   nombre: string;
@@ -20,6 +26,8 @@ export interface Equipo {
   updatedAt?: string;
   creadoEn?: string;
   actualizadoEn?: string;
+  /** Computadora que hoy opera el kiosko. */
+  computadora?: ComputadoraKiosko | null;
 }
 
 export interface CreateEquipoPayload {
@@ -49,6 +57,8 @@ export interface AutorizarEquipoResponse {
 
 export interface ValidarEquipoResponse {
   valido: boolean;
+  /** Nombre y código de la computadora, los mismos de «Aprobación de dispositivos». */
+  computadora?: { nombre: string; codigo: string };
   mensaje?: string;
   message?: string;
   equipo?: {
