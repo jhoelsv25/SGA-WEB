@@ -28,7 +28,7 @@ export function MaterialesBimestreTable() {
   const [busqueda, setBusqueda] = React.useState("");
 
   const periodoId = periodoSeleccionado ?? enCurso?.id ?? "";
-  const { data, isLoading, isError, refetch } = useSeguimiento(periodoId || undefined);
+  const { data, isLoading, isError, error, refetch } = useSeguimiento(periodoId || undefined);
 
   const columns = React.useMemo(() => getMaterialesBimestreColumns(), []);
 
@@ -206,6 +206,7 @@ export function MaterialesBimestreTable() {
           data={filasFiltradas}
           isLoading={isLoading}
           isError={isError}
+          error={error}
           onRetry={() => void refetch()}
           pagination={false}
           caption="Seguimiento de cumplimiento de materiales planificados por docente y curso"

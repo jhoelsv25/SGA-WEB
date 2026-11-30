@@ -20,7 +20,7 @@ interface Pendiente {
 }
 
 export function EquiposAccesoTable() {
-  const { data: equipos = [], isLoading, isError, refetch } = useEquiposAccesoQuery();
+  const { data: equipos = [], isLoading, isError, error, refetch } = useEquiposAccesoQuery();
   const resolver = useResolverEquipoAccesoMutation();
 
   const [pendiente, setPendiente] = React.useState<Pendiente | null>(null);
@@ -50,6 +50,7 @@ export function EquiposAccesoTable() {
         data={equipos}
         isLoading={isLoading}
         isError={isError}
+        error={error}
         onRetry={() => refetch()}
         caption="Computadoras desde las que el programa del reloj pide autorización"
         searchKey="nombreUsuario"

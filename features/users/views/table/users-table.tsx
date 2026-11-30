@@ -61,6 +61,7 @@ export function UsersTable() {
     data: response,
     isLoading,
     isError,
+    error,
     refetch,
     isFetching,
   } = useUsersQuery({
@@ -266,6 +267,7 @@ export function UsersTable() {
         data={users}
         isLoading={isLoading}
         isError={isError}
+        error={error}
         onRetry={() => refetch()}
         hasActiveFilters={Boolean(search || estado)}
         caption="Listado de cuentas de usuario del sistema"

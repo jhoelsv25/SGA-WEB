@@ -54,6 +54,7 @@ export function PageState({
     const errorDescription = errorProps?.description ?? extractErrorMessage(error);
     return (
       <ErrorState
+        error={error}
         title={errorProps?.title ?? errorTitle}
         description={errorDescription}
         onRetry={errorProps?.onRetry ?? onRetry}

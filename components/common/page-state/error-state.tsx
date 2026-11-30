@@ -1,7 +1,9 @@
 import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertCircleIcon, RefreshIcon } from "@hugeicons/core-free-icons";
+import { AccesoNoPermitido } from "@/components/common/acceso-no-permitido";
 import { Button } from "@/components/ui/button";
+import { esSinPermiso } from "@/lib/sin-permiso";
 import { cn } from "@/lib/utils";
 import { ErrorStateProps } from "./types";
 
@@ -10,7 +12,11 @@ export function ErrorState({
   description,
   onRetry,
   className,
+  error,
 }: ErrorStateProps) {
+  if (esSinPermiso(error)) {
+    return <AccesoNoPermitido detalle={error.message} className={className} />;
+  }
   return (
     <div
       role="alert"

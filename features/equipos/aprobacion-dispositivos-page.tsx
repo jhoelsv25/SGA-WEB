@@ -24,6 +24,8 @@ import {
 } from "./hooks";
 import type { SolicitudKiosko } from "./types";
 import { nombreDeSolicitud } from "./utils";
+import { AccesoNoPermitido } from "@/components/common/acceso-no-permitido";
+import { esSinPermiso } from "@/lib/sin-permiso";
 
 export function AprobacionDispositivosPage() {
   const solicitudes = useSolicitudesKioskoQuery();
@@ -81,6 +83,8 @@ export function AprobacionDispositivosPage() {
 
       {solicitudes.isLoading ? (
         <p className="text-muted-foreground text-sm">Cargando solicitudes…</p>
+      ) : esSinPermiso(solicitudes.error) ? (
+        <AccesoNoPermitido detalle={solicitudes.error.message} />
       ) : solicitudes.isError ? (
         <div className="space-y-2" role="alert">
           <p className="text-destructive text-sm">No se pudieron cargar las solicitudes.</p>

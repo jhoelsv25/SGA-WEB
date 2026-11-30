@@ -38,10 +38,10 @@ export function CursoClassroomCard({
         </div>
 
         <div className="flex items-start justify-between gap-2">
-          <span className="inline-flex items-center rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-white backdrop-blur-md">
+          <span className="inline-flex items-center rounded-lg bg-white/25 px-2.5 py-0.5 text-xs font-bold tracking-wide text-white shadow-2xs backdrop-blur-md border border-white/20">
             {curso.seccionNombre}
           </span>
-          <span className="text-[11px] font-medium text-white/80">
+          <span className="text-xs font-medium text-white/85">
             {curso.gradoNombre || "Secundaria"}
           </span>
         </div>

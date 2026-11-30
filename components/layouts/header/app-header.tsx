@@ -6,6 +6,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { HeaderNotificationBell } from "@/features/notificaciones";
 import { HeaderSesionDocente } from "@/features/sesiones";
 import { HeaderAcademicYearSelect } from "./header-academic-year";
+import { HeaderBimestre } from "./header-bimestre";
 import { HeaderLiveClock } from "./header-live-clock";
 import { HeaderSearch } from "./header-search";
 import { HeaderUserMenu } from "./header-user-menu";
@@ -28,6 +29,7 @@ export function AppHeader({ user }: { user?: UserProfileData }) {
       <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
         <HeaderLiveClock />
         <HeaderAcademicYearSelect />
+        <HeaderBimestre />
 
         <Separator
           orientation="vertical"

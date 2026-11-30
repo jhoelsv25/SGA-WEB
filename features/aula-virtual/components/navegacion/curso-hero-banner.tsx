@@ -35,36 +35,47 @@ export function CursoHeroBanner({
       </div>
 
       <div className="relative z-10 flex flex-col justify-between gap-5">
-        {/* Chips superiores de ubicación curricular */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center rounded-full bg-white/20 px-3 py-1 text-xs font-bold tracking-wide text-white shadow-xs backdrop-blur-md">
-            {seccionNombre || "Sección"}
-          </span>
-          <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white/95 shadow-xs backdrop-blur-sm">
-            {gradoNombre || "Secundaria"}
-          </span>
-          {periodoActualLabel && (
-            <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white/95 shadow-xs backdrop-blur-sm">
-              {periodoActualLabel}
-            </span>
-          )}
-          {typeof totalEstudiantes === "number" && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white/95 shadow-xs backdrop-blur-sm">
-              <HugeiconsIcon icon={UserGroupIcon} size={14} />
-              <span>
-                {totalEstudiantes > 0
-                  ? `${totalEstudiantes} ${totalEstudiantes === 1 ? "alumno matriculado" : "alumnos matriculados"}`
-                  : "Sin alumnos matriculados"}
+        {/* Metadatos superiores de contexto (Periodo y número de estudiantes) */}
+        {(periodoActualLabel || typeof totalEstudiantes === "number") && (
+          <div className="flex flex-wrap items-center gap-2">
+            {periodoActualLabel && (
+              <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white/95 shadow-xs backdrop-blur-sm">
+                {periodoActualLabel}
               </span>
-            </span>
-          )}
-        </div>
+            )}
+            {typeof totalEstudiantes === "number" && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white/95 shadow-xs backdrop-blur-sm">
+                <HugeiconsIcon icon={UserGroupIcon} size={14} />
+                <span>
+                  {totalEstudiantes > 0
+                    ? `${totalEstudiantes} ${totalEstudiantes === 1 ? "alumno matriculado" : "alumnos matriculados"}`
+                    : "Sin alumnos matriculados"}
+                </span>
+              </span>
+            )}
+          </div>
+        )}
 
-        {/* Título de la materia y ficha del docente */}
+        {/* Título de la materia y Grado/Sección destacados en grande */}
         <div className="space-y-3">
-          <h1 className="text-2xl font-extrabold tracking-tight text-white drop-shadow-md sm:text-3xl md:text-4xl">
-            {cursoNombre || "Materia"}
-          </h1>
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3.5">
+              <h1 className="text-2xl font-extrabold tracking-tight text-white drop-shadow-md sm:text-3xl md:text-4xl">
+                {cursoNombre || "Materia"}
+              </h1>
+              {seccionNombre && (
+                <span className="inline-flex items-center rounded-xl bg-white/25 px-3.5 py-1 text-xl font-black tracking-wide text-white shadow-xs backdrop-blur-md sm:text-2xl md:text-3xl border border-white/25">
+                  {seccionNombre}
+                </span>
+              )}
+            </div>
+
+            {gradoNombre && (
+              <p className="text-sm font-semibold tracking-wide text-white/90 sm:text-base drop-shadow-xs">
+                {gradoNombre}
+              </p>
+            )}
+          </div>
 
           <div className="flex items-center gap-2.5 text-sm font-medium text-white/90">
             <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/25 text-xs font-bold text-white backdrop-blur-xs">

@@ -26,6 +26,8 @@ import type {
   MedicionBimestreResponseDto,
 } from "../../types";
 import { cn } from "@/lib/utils";
+import { AccesoNoPermitido } from "@/components/common/acceso-no-permitido";
+import { esSinPermiso } from "@/lib/sin-permiso";
 
 export interface HistorialMedicionesPanelProps {
   periodoId: string;
@@ -93,6 +95,7 @@ export function HistorialMedicionesPanel({
   }
 
   if (isError) {
+    if (esSinPermiso(error)) return <AccesoNoPermitido detalle={error.message} />;
     return (
       <div
         className={cn(

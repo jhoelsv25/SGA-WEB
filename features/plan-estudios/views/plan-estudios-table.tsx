@@ -47,6 +47,7 @@ export function PlanEstudiosTable({
     data: planData,
     isLoading: isLoadingPlan,
     isError: isErrorPlan,
+    error: errorPlan,
     refetch: refetchPlan,
   } = usePlanEstudioQuery(effectiveGradoId);
   const { data: allCursos = [] } = useCursosQuery({ estado: "activo" });
@@ -230,6 +231,7 @@ export function PlanEstudiosTable({
         data={planData?.cursos ?? []}
         isLoading={isLoadingPlan}
         isError={isErrorPlan}
+        error={errorPlan}
         onRetry={() => void refetchPlan()}
         caption={`Plan de estudios del grado ${currentGrado?.nombre ?? ""}`}
         mobileCard={renderPlanMobileCard}

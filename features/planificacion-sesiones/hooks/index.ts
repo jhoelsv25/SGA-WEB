@@ -10,11 +10,13 @@ import {
   crearDesempeno,
   editarDesempeno,
   getAreas,
+  getCabecera,
   getCompetencias,
   getDesempenos,
   getDocumento,
   getDocumentoSupervision,
   getEnfoques,
+  getEstudiantes,
   getEstadoIaPlanificacion,
   getHistorial,
   getHistorialSupervision,
@@ -79,12 +81,28 @@ export function usePlanificacion(id?: string) {
   });
 }
 
-export function usePredeterminados(habilitado: boolean) {
+export function usePredeterminados(habilitado: boolean, horarioId?: string) {
   return useQuery({
-    queryKey: ["planificacion-sesiones", "predeterminados"] as const,
-    queryFn: getPredeterminados,
+    queryKey: ["planificacion-sesiones", "predeterminados", horarioId ?? ""] as const,
+    queryFn: () => getPredeterminados(horarioId),
     enabled: habilitado,
     gcTime: 0,
+  });
+}
+
+export function useEstudiantes(horarioId: string, secciones: string[]) {
+  return useQuery({
+    queryKey: [...planKeys.all, "estudiantes", horarioId, secciones] as const,
+    queryFn: () => getEstudiantes(horarioId, secciones),
+    enabled: Boolean(horarioId),
+  });
+}
+
+export function useCabecera(fecha: string) {
+  return useQuery({
+    queryKey: [...planKeys.all, "cabecera", fecha] as const,
+    queryFn: () => getCabecera(fecha),
+    enabled: Boolean(fecha),
   });
 }
 

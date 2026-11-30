@@ -14,7 +14,7 @@ import { useCargosQuery } from "../../hooks/use-cargos-query";
 import type { CargoItem } from "../../types/cargos.types";
 
 export function CargosTable() {
-  const { data: cargos = [], isLoading, isError, refetch } = useCargosQuery(false);
+  const { data: cargos = [], isLoading, isError, error, refetch } = useCargosQuery(false);
 
   const [cargoModalOpen, setCargoModalOpen] = React.useState(false);
   const [cargoToEdit, setCargoToEdit] = React.useState<CargoItem | null>(null);
@@ -85,6 +85,7 @@ export function CargosTable() {
         data={cargos}
         isLoading={isLoading}
         isError={isError}
+        error={error}
         onRetry={() => void refetch()}
         searchKey="nombre"
         searchPlaceholder="Buscar cargo por nombre..."

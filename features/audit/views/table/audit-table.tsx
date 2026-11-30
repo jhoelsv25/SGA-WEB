@@ -221,6 +221,7 @@ export function AuditTable() {
     data: response,
     isLoading,
     isError,
+    error,
     refetch,
     isFetching,
   } = useAuditQuery({
@@ -341,6 +342,7 @@ export function AuditTable() {
         data={validationError ? [] : auditLogs}
         isLoading={isLoading}
         isError={isError}
+        error={error}
         onRetry={() => refetch()}
         hasActiveFilters={listFilters.hasActive}
         emptyMessage="No hay registros de auditoría para los filtros seleccionados."

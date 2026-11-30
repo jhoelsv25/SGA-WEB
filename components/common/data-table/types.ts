@@ -49,6 +49,8 @@ export interface DataTableProps<TData, TValue> {
 
   /** Indica si ocurrió un error al cargar la información. Muestra ErrorState con opción de reintento. */
   isError?: boolean;
+  /** El error recibido: distingue la falta de permiso de un fallo de carga. */
+  error?: unknown;
   /** Función para reintentar la carga en caso de error. */
   onRetry?: () => void;
   /** Indica si hay filtros aplicados para ajustar el mensaje de estado vacío. */

@@ -6,13 +6,9 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-
-/**
- * Campos que se escriben directamente sobre la hoja: sin caja propia, con el mismo tipo de letra
- * del documento, y un sombreado suave al pasar o escribir (como los campos de un formulario Word).
- */
-const CAMPO =
-  "w-full min-w-0 resize-none rounded-[2px] bg-transparent p-0 text-inherit [font:inherit] outline-none placeholder:text-(--hoja-tenue) placeholder:italic hover:bg-(--hoja-campo) focus-visible:bg-(--hoja-campo) focus-visible:ring-2 focus-visible:ring-(--hoja-accion)/60 disabled:cursor-default disabled:bg-transparent";
+import { ponerCursor } from "../../utils/formato-dom";
+import { CAMPO } from "./estilo-campo";
+import { TextoRico } from "./texto-rico";
 
 interface TextoProps {
   valor: string;
@@ -22,6 +18,7 @@ interface TextoProps {
   disabled?: boolean;
   /** Una sola línea (Enter no hace salto): título, unidad, campo temático. */
   unaLinea?: boolean;
+  maxLength?: number;
   className?: string;
   onKeyDown?: React.KeyboardEventHandler<HTMLTextAreaElement>;
   autoFocus?: boolean;
@@ -36,6 +33,7 @@ export function TextoHoja({
   placeholder,
   disabled,
   unaLinea,
+  maxLength,
   className,
   onKeyDown,
   autoFocus,
@@ -56,6 +54,7 @@ export function TextoHoja({
       aria-label={etiqueta}
       placeholder={placeholder}
       disabled={disabled}
+      maxLength={maxLength}
       autoFocus={autoFocus}
       value={valor}
       className={cn(CAMPO, "block overflow-hidden", className)}
@@ -125,7 +124,7 @@ export function ListaHoja<T>({
   disabled?: boolean;
   textoAgregar?: string;
 }) {
-  const refs = React.useRef<(HTMLTextAreaElement | null)[]>([]);
+  const refs = React.useRef<(HTMLDivElement | null)[]>([]);
   // Viñeta que debe tomar el foco cuando la lista ya se volvió a dibujar (al crear o borrar).
   const enfocar = React.useRef<number | null>(null);
   React.useEffect(() => {
@@ -135,7 +134,7 @@ export function ListaHoja<T>({
     const el = refs.current[i];
     if (el) {
       el.focus();
-      el.setSelectionRange(el.value.length, el.value.length);
+      ponerCursor(el);
     }
   }, [items]);
 
@@ -151,7 +150,7 @@ export function ListaHoja<T>({
         <ul className="list-disc space-y-[2pt] pl-[14pt]">
           {items.map((item, i) => (
             <li key={i}>
-              <TextoHoja
+              <TextoRico
                 ref={(el) => {
                   refs.current[i] = el;
                 }}
@@ -161,6 +160,15 @@ export function ListaHoja<T>({
                 disabled={disabled}
                 unaLinea
                 onCambio={(t) => onCambio(items.map((x, k) => (k === i ? conTexto(x, t) : x)))}
+                onVarios={([primero, ...resto]) => {
+                  enfocar.current = i + resto.length;
+                  onCambio([
+                    ...items.slice(0, i),
+                    conTexto(item, primero),
+                    ...resto.map(nuevo),
+                    ...items.slice(i + 1),
+                  ]);
+                }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") insertar(i + 1);
                   if (e.key === "Backspace" && texto(item) === "") {

@@ -15,6 +15,7 @@ import {
   Edit01Icon,
   Delete02Icon,
   ShieldCheckIcon,
+  UserGroupIcon,
 } from "@hugeicons/core-free-icons";
 import type { Apoderado } from "../../types/apoderados.types";
 
@@ -23,6 +24,7 @@ interface ApoderadoActionsProps {
   onEdit: (apoderado: Apoderado) => void;
   onDelete: (apoderado: Apoderado) => void;
   onVerHistorial?: (apoderado: Apoderado) => void;
+  onEstudiantes: (apoderado: Apoderado) => void;
 }
 
 export function ApoderadoActions({
@@ -30,6 +32,7 @@ export function ApoderadoActions({
   onEdit,
   onDelete,
   onVerHistorial,
+  onEstudiantes,
 }: ApoderadoActionsProps) {
   return (
     <DropdownMenu>
@@ -44,6 +47,11 @@ export function ApoderadoActions({
         <DropdownMenuItem onClick={() => onEdit(apoderado)} className="cursor-pointer gap-2">
           <HugeiconsIcon icon={Edit01Icon} className="h-4 w-4" />
           Editar ficha
+        </DropdownMenuItem>
+
+        <DropdownMenuItem onClick={() => onEstudiantes(apoderado)} className="cursor-pointer gap-2">
+          <HugeiconsIcon icon={UserGroupIcon} className="h-4 w-4" />
+          Hijos a cargo
         </DropdownMenuItem>
 
         {onVerHistorial && (

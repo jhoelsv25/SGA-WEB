@@ -26,7 +26,7 @@ function Estado({ valor }: { valor: PendienteProyecto["estado"] }) {
 }
 
 export function PendientesProyectoPage() {
-  const { data = [], isLoading, isError, refetch } = usePendientesQuery();
+  const { data = [], isLoading, isError, error, refetch } = usePendientesQuery();
   const [estado, setEstado] = React.useState<string>(ABIERTOS);
   const [responsable, setResponsable] = React.useState<string>(TODOS);
   /** undefined: cerrado; null: nuevo. */
@@ -120,6 +120,7 @@ export function PendientesProyectoPage() {
         data={filas}
         isLoading={isLoading}
         isError={isError}
+        error={error}
         onRetry={() => void refetch()}
         searchKey="titulo"
         searchPlaceholder="Buscar pendiente..."

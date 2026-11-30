@@ -27,6 +27,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { formatDate } from "@/lib/formatters/date";
 import { HistorialCriticoModal } from "@/features/personas";
+import { ApoderadosDelEstudiante } from "@/features/apoderados/components/vinculos/apoderados-del-estudiante";
 import { useEstudianteQuery } from "../hooks/use-estudiantes";
 import { EditEstudianteModal } from "../components/modals/edit-estudiante-modal";
 import { CredentialsModal } from "../components/modals/credentials-modal";
@@ -35,6 +36,8 @@ import { ReemitirCredencialModal } from "../../credenciales/components/modals/re
 import { calcularEdad } from "../utils/edad.util";
 import type { EstadoEstudiante } from "../types/estudiantes.types";
 import type { CredencialResponse } from "../../credenciales/types/credenciales.types";
+import { AccesoNoPermitido } from "@/components/common/acceso-no-permitido";
+import { esSinPermiso } from "@/lib/sin-permiso";
 
 interface EstudianteDetalleViewProps {
   estudianteId: string;
@@ -97,7 +100,7 @@ function copiarAlPortapapeles(texto: string, etiqueta: string) {
 }
 
 export function EstudianteDetalleView({ estudianteId }: EstudianteDetalleViewProps) {
-  const { data: estudiante, isLoading, isError, refetch } = useEstudianteQuery(estudianteId);
+  const { data: estudiante, isLoading, isError, error, refetch } = useEstudianteQuery(estudianteId);
   const [editModalOpen, setEditModalOpen] = React.useState(false);
   const [carneModalOpen, setCarneModalOpen] = React.useState(false);
   const [reemitirModalOpen, setReemitirModalOpen] = React.useState(false);
@@ -140,6 +143,8 @@ export function EstudianteDetalleView({ estudianteId }: EstudianteDetalleViewPro
       </div>
     );
   }
+
+  if (esSinPermiso(error)) return <AccesoNoPermitido detalle={error.message} />;
 
   if (isError || !estudiante) {
     return (
@@ -372,6 +377,13 @@ export function EstudianteDetalleView({ estudianteId }: EstudianteDetalleViewPro
               />
             </dl>
           </section>
+
+          <Separator className="bg-border/60" />
+
+          <ApoderadosDelEstudiante
+            estudianteId={estudiante.id}
+            estudianteNombre={p.nombreCompleto}
+          />
 
           <Separator className="bg-border/60" />
 

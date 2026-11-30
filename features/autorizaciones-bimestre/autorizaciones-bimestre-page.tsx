@@ -60,7 +60,7 @@ const columnas: ColumnDef<AutorizacionBimestre>[] = [
 ];
 
 export function AutorizacionesBimestrePage() {
-  const { data, isLoading, isError, refetch } = useAutorizacionesBimestre();
+  const { data, isLoading, isError, error, refetch } = useAutorizacionesBimestre();
   const { data: sesion } = useSession();
   // La API aplica la misma regla: aquí solo se ocultan los botones
   const esDirector = sesion?.user.activeRoleName === "Director";
@@ -132,6 +132,7 @@ export function AutorizacionesBimestrePage() {
         data={data?.historial ?? []}
         isLoading={isLoading}
         isError={isError}
+        error={error}
         onRetry={() => void refetch()}
         searchKey="motivo"
         searchPlaceholder="Buscar por motivo..."

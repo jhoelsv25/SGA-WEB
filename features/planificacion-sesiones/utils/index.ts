@@ -66,6 +66,8 @@ export function aPayload(p: Planificacion): GuardarPlanificacionPayload {
     coordinador: p.coordinador ?? undefined,
     acuerdos: p.acuerdos,
     mapaVisual: p.mapaVisual,
+    mapaVisualTitulo: p.mapaVisualTitulo ?? undefined,
+    autoguardado: p.autoguardado ?? true,
     seccionesAdicionales: p.seccionesAdicionales,
     momentos: p.momentos.map((m) => ({
       momento: m.momento,

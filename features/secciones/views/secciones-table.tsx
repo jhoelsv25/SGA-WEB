@@ -357,6 +357,7 @@ export function SeccionesTable() {
         </div>
       ) : isError ? (
         <ErrorState
+          error={error}
           title="Error al cargar las secciones"
           description={
             error instanceof Error

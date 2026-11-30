@@ -1,6 +1,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { DOCUMENTO_SESION, HOJA_A4 } from "../../consts";
+import { aCaracteres, deCaracteres, leer, PREFIJO_LISTA, textoPlano } from "../../utils/formato";
 
 const COLORES = DOCUMENTO_SESION.colores;
 
@@ -24,6 +25,8 @@ const PAPEL: React.CSSProperties & Record<`--${string}`, string> = {
   "--hoja-ok": "#166534",
   "--hoja-aviso": "#92400e",
   "--hoja-peligro": "#b91c1c",
+  "--hoja-falta": "#f3d3dd",
+  "--hoja-copiado": "#e9ddfb",
   width: HOJA_A4.ancho,
   minHeight: HOJA_A4.alto,
   padding: HOJA_A4.margen,
@@ -58,7 +61,7 @@ export function TablaHoja({
   id,
 }: {
   anchos: readonly number[];
-  titulo?: string;
+  titulo?: React.ReactNode;
   columnas?: readonly React.ReactNode[] | null;
   children: React.ReactNode;
   etiqueta?: string;
@@ -68,7 +71,7 @@ export function TablaHoja({
   return (
     <table
       id={id}
-      aria-label={etiqueta ?? titulo}
+      aria-label={etiqueta ?? (typeof titulo === "string" ? titulo : undefined)}
       className="mt-[3pt] w-full table-fixed border-collapse scroll-mt-24 border border-(--hoja-borde)"
     >
       <colgroup>
@@ -116,6 +119,8 @@ export function CeldaHoja({
   centrada,
   encabezadoFila,
   etiqueta,
+  falta,
+  copiado,
 }: {
   children?: React.ReactNode;
   className?: string;
@@ -125,12 +130,18 @@ export function CeldaHoja({
   encabezadoFila?: boolean;
   /** Etiqueta sombreada y en negrita, como en el modelo. */
   etiqueta?: boolean;
+  /** Obligatorio sin llenar: se pinta de guindo. */
+  falta?: boolean;
+  /** Copiado de la sesión anterior: se pinta de morado. */
+  copiado?: boolean;
 }) {
   const clases = cn(
     "group/celda relative border border-(--hoja-borde) px-[4pt] py-[1pt] text-left align-top break-words",
     (negrita || etiqueta) && "font-bold",
     etiqueta && "bg-(--hoja-encabezado)",
     centrada && "text-center",
+    copiado && "bg-(--hoja-copiado) print:bg-transparent",
+    falta && "bg-(--hoja-falta) ring-1 ring-[#7a1f3d] ring-inset print:bg-transparent",
     className,
   );
   return encabezadoFila ? (
@@ -142,22 +153,53 @@ export function CeldaHoja({
   );
 }
 
+/** Texto con su negrita, cursiva, subrayado y saltos de línea. */
+export function Formato({ texto, sinPrimeros = 0 }: { texto: string; sinPrimeros?: number }) {
+  const lineas = sinPrimeros
+    ? deCaracteres(aCaracteres(leer(texto)).slice(sinPrimeros))
+    : leer(texto);
+  return (
+    <span className="whitespace-pre-wrap">
+      {lineas.map((linea, n) => (
+        <React.Fragment key={n}>
+          {n > 0 && "\n"}
+          {linea.map((x, k) => (
+            <span key={k} className={cn(x.b && "font-bold", x.i && "italic", x.u && "underline")}>
+              {x.t}
+            </span>
+          ))}
+        </React.Fragment>
+      ))}
+    </span>
+  );
+}
+
 /** Lista con viñetas como las del Word; si no hay elementos, el documento pone «—». */
 export function VinetasHoja({ items, vacio = "—" }: { items: readonly string[]; vacio?: string }) {
   const llenos = items.filter((i) => i.trim());
   if (llenos.length === 0) return <p>{vacio}</p>;
   return (
     <ul className="list-disc pl-[12pt]">
-      {llenos.map((i, k) => (
-        <li key={`${k}-${i}`}>{i}</li>
-      ))}
+      {llenos.map((item, k) => {
+        const plano = textoPlano(item);
+        // Lo que ya trae viñeta o número no lleva una segunda
+        const vineta = plano.startsWith("• ");
+        return (
+          <li
+            key={`${k}-${item}`}
+            className={cn(!vineta && PREFIJO_LISTA.test(plano) && "list-none")}
+          >
+            <Formato texto={item} sinPrimeros={vineta ? 2 : 0} />
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
 /** Texto con saltos de línea; vacío se ve «—» como en el Word. */
 export function LineasHoja({ texto, vacio = "—" }: { texto: string | null; vacio?: string }) {
-  return <p className="whitespace-pre-wrap">{texto?.trim() ? texto : vacio}</p>;
+  return <p className="whitespace-pre-wrap">{texto?.trim() ? <Formato texto={texto} /> : vacio}</p>;
 }
 
 /** Espacio de firmas al pie, sin bordes, con el nombre de quien firma. */

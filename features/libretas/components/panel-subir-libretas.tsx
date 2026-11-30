@@ -17,6 +17,7 @@ import type { AsignacionManual, ContextoLibretas, EstadoLibreta } from "../types
 
 const MENSAJE_INVALIDO = "Solo se aceptan archivos PDF de hasta 5 MB.";
 const MENSAJE_DEMASIADOS = "Puede subir hasta 50 archivos por carga.";
+const MENSAJE_SIN_SECCION = "Primero elija la sección.";
 
 function esReemplazo(estado: EstadoLibreta | null): boolean {
   return Boolean(estado && estado !== "pendiente");
@@ -93,6 +94,11 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
   }, [preview, asignadasVisibles, motivos, manuales]);
 
   function incorporar(entrantes: File[]) {
+    // Sin sección no se sabe de quién son las libretas
+    if (!seccionId) {
+      toast.warning(MENSAJE_SIN_SECCION);
+      return;
+    }
     if (archivos.length + entrantes.length > MAX_ARCHIVOS) {
       toast.error(MENSAJE_DEMASIADOS);
       return;
@@ -202,10 +208,11 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
       </ol>
 
       <div
-        className={`flex w-full flex-col items-center gap-3 rounded-xl border-2 border-dashed px-4 py-8 text-center ${arrastrando ? "border-primary bg-primary/5" : "border-border"}`}
+        className={`flex w-full flex-col items-center gap-3 rounded-xl border-2 border-dashed px-4 py-8 text-center ${arrastrando ? "border-primary bg-primary/5" : "border-border"} ${seccionId ? "" : "bg-muted/30"}`}
         onDragOver={(evento) => {
+          // Se evita siempre que el navegador abra el archivo soltado
           evento.preventDefault();
-          setArrastrando(true);
+          setArrastrando(Boolean(seccionId));
         }}
         onDragLeave={() => setArrastrando(false)}
         onDrop={(evento) => {
@@ -214,11 +221,25 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
           incorporar(Array.from(evento.dataTransfer.files));
         }}
       >
-        <Button type="button" size="lg" className="gap-2" onClick={() => inputRef.current?.click()}>
+        <Button
+          type="button"
+          size="lg"
+          className="gap-2"
+          disabled={!seccionId}
+          onClick={() => inputRef.current?.click()}
+        >
           <HugeiconsIcon icon={Upload01Icon} className="size-5" aria-hidden="true" />
           Elegir PDF (uno o varios)
         </Button>
-        <span className="text-sm">o arrastra aquí todos los archivos para una carga masiva</span>
+        {seccionId ? (
+          <span className="text-sm">o arrastra aquí todos los archivos para una carga masiva</span>
+        ) : (
+          <span className="text-warning-text text-sm font-medium" role="status">
+            {contexto.secciones.length === 0
+              ? "No tiene secciones asignadas para subir libretas."
+              : "Elija la sección para poder subir las libretas."}
+          </span>
+        )}
         <span className="text-muted-foreground text-xs">
           Hasta {MAX_ARCHIVOS} archivos, 5 MB cada uno. Si el nombre no incluye el código del
           estudiante, se intentará leer automáticamente del PDF.
@@ -229,6 +250,7 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
         type="file"
         accept="application/pdf,.pdf"
         multiple
+        disabled={!seccionId}
         className="hidden"
         onChange={(evento) => {
           incorporar(Array.from(evento.target.files ?? []));

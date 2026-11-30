@@ -3,6 +3,10 @@ import { EmptyStateProps } from "@/components/common/empty-state";
 
 export interface ErrorStateProps {
   /**
+   * El error recibido. Si es de falta de permiso, se muestra la advertencia con candado.
+   */
+  error?: unknown;
+  /**
    * Título accesible y visible del error.
    * Por defecto: «No se pudo cargar la información».
    */

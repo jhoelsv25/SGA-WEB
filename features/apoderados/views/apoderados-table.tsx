@@ -6,6 +6,7 @@ import { getApoderadoColumns } from "./columns/apoderado-columns";
 import { EditApoderadoModal } from "../components/modals/edit-apoderado-modal";
 import { DeleteApoderadoModal } from "../components/modals/delete-apoderado-modal";
 import { HistorialCriticoModal } from "@/features/personas";
+import { EstudiantesDelApoderadoModal } from "../components/modals/estudiantes-del-apoderado-modal";
 import type { Apoderado } from "../types/apoderados.types";
 
 interface ApoderadosTableProps {
@@ -42,12 +43,15 @@ export function ApoderadosTable({ apoderados, isLoading, cursorPagination }: Apo
     setHistorialModalOpen(true);
   }, []);
 
+  const [estudiantesDe, setEstudiantesDe] = React.useState<Apoderado | null>(null);
+
   const columns = React.useMemo(
     () =>
       getApoderadoColumns({
         onEdit: handleEdit,
         onDelete: handleDelete,
         onVerHistorial: handleVerHistorial,
+        onEstudiantes: setEstudiantesDe,
       }),
     [handleEdit, handleDelete, handleVerHistorial],
   );
@@ -73,6 +77,15 @@ export function ApoderadosTable({ apoderados, isLoading, cursorPagination }: Apo
         open={deleteModalOpen}
         onOpenChange={setDeleteModalOpen}
       />
+
+      {estudiantesDe && (
+        <EstudiantesDelApoderadoModal
+          key={estudiantesDe.id}
+          apoderado={estudiantesDe}
+          open
+          onOpenChange={(abierto) => !abierto && setEstudiantesDe(null)}
+        />
+      )}
 
       {/* Bitácora de Correcciones Críticas (RF-007 HU6) */}
       {selectedApoderado && (

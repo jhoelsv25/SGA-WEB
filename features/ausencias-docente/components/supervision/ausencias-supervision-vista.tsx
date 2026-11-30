@@ -74,6 +74,7 @@ export function AusenciasSupervisionVista() {
     data: resumenResponse,
     isLoading,
     isError,
+    error,
     isFetching,
     refetch,
   } = useAusenciasSupervisor(queryParams);
@@ -160,6 +161,7 @@ export function AusenciasSupervisionVista() {
         data={ausenciasFiltradas}
         isLoading={isLoading}
         isError={isError}
+        error={error}
         onRetry={() => void refetch()}
         usuarioActualId={usuarioActual?.id}
         onVerDetalle={(a) => setAusenciaDetalle(a)}

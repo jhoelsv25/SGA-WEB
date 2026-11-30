@@ -116,6 +116,7 @@ export function SeccionApoyo({ modo }: SeccionApoyoProps) {
 
       {isError && !isLoading && (
         <ErrorState
+          error={error}
           title="No se pudieron cargar los indicadores de apoyo"
           description={error instanceof Error ? error.message : undefined}
           onRetry={() => void refetch()}

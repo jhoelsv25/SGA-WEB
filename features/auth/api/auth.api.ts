@@ -45,7 +45,7 @@ export const authApi = {
     }
   },
 
-  /** RF-001 V3: fija el rol elegido en el segundo paso del inicio de sesión. */
+  /** Fija el rol al iniciar sesión o lo cambia dentro del sistema. */
   async switchRole(roleId: string): Promise<AuthResponse> {
     try {
       const { data } = await apiClient.post<AuthResponse>("/auth/switch-role", { roleId });
