@@ -49,7 +49,7 @@ function ChipAnioLectivo({
     <div
       role="status"
       aria-label={ariaLabel}
-      className="border-primary bg-primary text-primary-foreground flex h-11 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold sm:h-auto sm:min-h-8 sm:px-3.5 sm:py-1"
+      className="bg-primary text-primary-foreground flex h-9 items-center gap-1.5 px-2.5 text-xs font-semibold sm:h-8 sm:px-3"
     >
       <HugeiconsIcon icon={Calendar03Icon} className="size-3.5 shrink-0" />
       {children}
@@ -74,7 +74,7 @@ export function HeaderAcademicYearSelect() {
         })
         .map((item) => ({
           value: item.id,
-          label: isMobile ? `Año ${item.anio}` : `Año académico ${item.anio}`,
+          label: isMobile ? String(item.anio) : `Año ${item.anio}`,
           description: descripcionDeOpcion(item, referencia),
           disabled: !sePuedeElegir(item, referencia),
           group: grupoDe(item, referencia),
@@ -87,7 +87,7 @@ export function HeaderAcademicYearSelect() {
     return (
       <ChipAnioLectivo ariaLabel="Cargando año académico">
         <span className="text-xs font-semibold sm:hidden">…</span>
-        <span className="hidden text-xs font-semibold sm:inline">Cargando año…</span>
+        <span className="hidden text-xs font-semibold sm:inline">Cargando…</span>
       </ChipAnioLectivo>
     );
   }
@@ -97,11 +97,11 @@ export function HeaderAcademicYearSelect() {
       options={opciones}
       value={anio?.id}
       onSelect={seleccionar}
-      placeholder="Sin año en curso"
+      placeholder="Sin año"
       searchPlaceholder="Buscar año académico..."
       emptyMessage="No hay años académicos."
-      // En color primario sólido: es el contexto de todo lo que se ve y debe notarse.
-      className="border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground hover:border-primary dark:border-primary dark:bg-primary dark:hover:bg-primary/90 aria-expanded:bg-primary aria-expanded:text-primary-foreground dark:aria-expanded:bg-primary [&_span.text-muted-foreground]:text-primary-foreground/85 [&_svg]:text-primary-foreground h-11 min-h-11 w-auto max-w-44 min-w-24 shrink rounded-full px-2 py-1 text-xs font-semibold shadow-none sm:h-auto sm:min-h-8 sm:max-w-42 sm:min-w-36 sm:px-3.5 lg:max-w-64 lg:min-w-44 [&_span>span.text-muted-foreground]:hidden sm:[&_span>span.text-muted-foreground]:block [&_svg]:opacity-100"
+      // Segmento izquierdo de la píldora: fondo sólido primario en una sola línea.
+      className="bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground dark:bg-primary dark:hover:bg-primary/90 aria-expanded:bg-primary aria-expanded:text-primary-foreground dark:aria-expanded:bg-primary [&_svg]:text-primary-foreground h-9 min-h-9 w-auto min-w-0 shrink rounded-none border-0 px-2.5 py-1 text-xs font-semibold shadow-none sm:h-8 sm:min-h-8 sm:px-3 [&_span>span.text-muted-foreground]:hidden [&_svg]:opacity-100"
     />
   );
 }

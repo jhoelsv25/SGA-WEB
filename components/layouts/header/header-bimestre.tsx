@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { BookOpen01Icon } from "@hugeicons/core-free-icons";
+import { BookOpen01Icon, Calendar03Icon, CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
+import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { bimestreDelDia, type MomentoDelAnio } from "@/features/anio-escolar/bimestre-del-dia";
 import { useAnioVigenteQuery } from "@/features/anio-escolar/hooks";
@@ -55,38 +56,69 @@ export function HeaderBimestre() {
       <PopoverTrigger
         data-etiqueta-periodo
         aria-label={`Hoy: ${titulo}. ${detalle}`}
-        className="border-primary/40 bg-primary/10 text-primary hover:bg-primary/15 focus-visible:ring-primary/25 dark:text-foreground flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-2 text-xs font-semibold outline-none focus-visible:ring-2 sm:h-auto sm:min-h-8 sm:px-3.5 sm:py-1"
+        className="border-primary/25 bg-primary/10 text-primary hover:bg-primary/15 focus-visible:ring-primary/25 dark:text-foreground flex h-9 shrink-0 items-center gap-1.5 border-l px-2.5 text-xs font-semibold outline-none focus-visible:ring-2 sm:h-8 sm:px-3"
       >
         <HugeiconsIcon icon={BookOpen01Icon} className="hidden size-3.5 shrink-0 sm:block" />
         <span className="whitespace-nowrap lg:hidden">{corto}</span>
-        <span className="hidden flex-col text-left lg:flex">
-          <span>{titulo}</span>
-          <span className="font-normal opacity-85">{detalle}</span>
-        </span>
+        <span className="hidden whitespace-nowrap lg:inline">{titulo}</span>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72">
-        <p className="font-semibold">Bimestres {anio.anio}</p>
-        <p className="text-muted-foreground text-xs">
-          Hoy {formatoFecha(hoy)}: {titulo}. {detalle}.
-        </p>
-        <ul className="space-y-1">
+      <PopoverContent align="end" className="w-80 overflow-hidden p-0">
+        <div className="bg-muted/35 border-b px-3.5 py-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <HugeiconsIcon icon={Calendar03Icon} className="text-primary size-4 shrink-0" />
+              <p className="text-sm font-semibold">Bimestres {anio.anio}</p>
+            </div>
+            <Badge variant="secondary" className="text-[11px] font-medium tabular-nums">
+              Hoy {formatoFecha(hoy)}
+            </Badge>
+          </div>
+          <p className="text-muted-foreground mt-0.5 text-xs">
+            {titulo} · {detalle}
+          </p>
+        </div>
+
+        <ul className="space-y-1 p-2">
           {[...anio.bimestres]
             .sort((a, b) => a.numero - b.numero)
-            .map((b) => (
-              <li
-                key={b.id}
-                aria-current={b.id === actual ? "date" : undefined}
-                className={cn(
-                  "flex justify-between gap-3 rounded-lg px-2 py-1.5 text-xs",
-                  b.id === actual && "bg-primary/10 font-semibold",
-                )}
-              >
-                <span>{b.nombre} Bimestre</span>
-                <span className="tabular-nums">
-                  {formatoFecha(b.fechaInicio)} – {formatoFecha(b.fechaFin)}
-                </span>
-              </li>
-            ))}
+            .map((b) => {
+              const esActual = b.id === actual;
+              const yaConcluyo = !esActual && hoy > b.fechaFin;
+              return (
+                <li
+                  key={b.id}
+                  aria-current={esActual ? "date" : undefined}
+                  className={cn(
+                    "flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs transition-colors",
+                    esActual
+                      ? "bg-primary/10 text-primary ring-primary/20 font-semibold ring-1"
+                      : yaConcluyo
+                        ? "text-muted-foreground"
+                        : "text-foreground",
+                  )}
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    {esActual ? (
+                      <span className="bg-primary size-2 shrink-0 rounded-full" />
+                    ) : yaConcluyo ? (
+                      <HugeiconsIcon
+                        icon={CheckmarkCircle02Icon}
+                        className="text-muted-foreground/70 size-3.5 shrink-0"
+                      />
+                    ) : (
+                      <span className="border-muted-foreground/40 size-2 shrink-0 rounded-full border" />
+                    )}
+                    <span className="truncate">{b.nombre} Bimestre</span>
+                    {esActual && (
+                      <Badge className="h-4 px-1.5 text-[10px] font-semibold">Actual</Badge>
+                    )}
+                  </div>
+                  <span className="shrink-0 text-[11px] tabular-nums opacity-85">
+                    {formatoFecha(b.fechaInicio)} – {formatoFecha(b.fechaFin)}
+                  </span>
+                </li>
+              );
+            })}
         </ul>
       </PopoverContent>
     </Popover>
