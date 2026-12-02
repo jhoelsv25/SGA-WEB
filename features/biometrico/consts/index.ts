@@ -14,3 +14,27 @@ export const DIAS_SEMANA = [
 ] as const;
 
 export const DIAS_LABORABLES = "1,2,3,4,5";
+
+/** Horas sin sincronizar a partir de las cuales se avisa. */
+export const HORAS_AVISO_SIN_SINCRONIZAR = 24;
+
+export const ACCION_EQUIPO_AGENTE_TEXTOS = {
+  aprobar: {
+    titulo: "Aprobar equipo",
+    descripcion: "El programa del reloj podrá enviar marcas desde este equipo.",
+    confirmar: "Sí, aprobar",
+    exito: "Equipo aprobado.",
+  },
+  rechazar: {
+    titulo: "Rechazar equipo",
+    descripcion: "El programa del reloj no podrá enviar marcas desde este equipo.",
+    confirmar: "Sí, rechazar",
+    exito: "Solicitud rechazada.",
+  },
+  revocar: {
+    titulo: "Revocar equipo",
+    descripcion: "El equipo dejará de poder enviar marcas de inmediato.",
+    confirmar: "Sí, revocar",
+    exito: "Equipo revocado.",
+  },
+} as const;

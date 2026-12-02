@@ -25,3 +25,6 @@ export interface SincronizacionReloj {
   ultimaSincronizacion: string;
   equipo: string | null;
 }
+
+/** Acciones sobre un equipo del programa del reloj (`/biometrico/equipos/:id/<accion>`). */
+export type AccionEquipoAgente = "aprobar" | "rechazar" | "revocar";

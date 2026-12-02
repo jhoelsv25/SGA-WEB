@@ -1,5 +1,7 @@
 import { apiClient } from "@/lib/api-client";
+import type { EquipoAcceso } from "@/features/equipos-acceso/types";
 import type {
+  AccionEquipoAgente,
   CodigoBiometricoApi,
   HoraProgramada,
   ProgramacionBiometrico,
@@ -47,5 +49,27 @@ export async function guardarProgramacionBiometrico(
 
 export async function getSincronizacionesReloj(): Promise<SincronizacionReloj[]> {
   const { data } = await apiClient.get<SincronizacionReloj[]>("/biometrico/sincronizaciones");
+  return data;
+}
+
+export async function getEquiposAgente(): Promise<EquipoAcceso[]> {
+  const { data } = await apiClient.get<EquipoAcceso[]>("/biometrico/equipos");
+  return data;
+}
+
+/** Aprueba (con vigencia opcional), rechaza o revoca un equipo del programa del reloj. */
+export async function resolverEquipoAgente(
+  id: string,
+  accion: AccionEquipoAgente,
+  datos: { motivo?: string; vigenteHasta?: string },
+): Promise<EquipoAcceso> {
+  const cuerpo =
+    accion === "aprobar"
+      ? { vigenteHasta: datos.vigenteHasta || undefined }
+      : { motivo: datos.motivo?.trim() || undefined };
+  const { data } = await apiClient.post<EquipoAcceso>(
+    `/biometrico/equipos/${id}/${accion}`,
+    cuerpo,
+  );
   return data;
 }
