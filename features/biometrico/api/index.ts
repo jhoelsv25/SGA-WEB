@@ -2,6 +2,10 @@ import { apiClient } from "@/lib/api-client";
 import type { EquipoAcceso } from "@/features/equipos-acceso/types";
 import type {
   AccionEquipoAgente,
+  FiltrosMarcasRechazadas,
+  MarcasRechazadasPagina,
+  ReprocesarMarcasResultado,
+  ResumenMarcasRechazadas,
   CodigoBiometricoApi,
   HoraProgramada,
   ProgramacionBiometrico,
@@ -67,6 +71,50 @@ export async function resolverEquipoAgente(
   const { data } = await apiClient.post<EquipoAcceso>(
     `/biometrico/equipos/${id}/${accion}`,
     cuerpo,
+  );
+  return data;
+}
+
+const sinVacios = <T extends object>(filtros: T) =>
+  Object.fromEntries(Object.entries(filtros).filter(([, v]) => v !== undefined && v !== ""));
+
+export async function getMarcasRechazadas(
+  filtros: FiltrosMarcasRechazadas,
+): Promise<MarcasRechazadasPagina> {
+  const { data } = await apiClient.get<MarcasRechazadasPagina>("/biometrico/marcas-rechazadas", {
+    params: sinVacios(filtros),
+  });
+  return data;
+}
+
+export async function getResumenMarcasRechazadas(
+  rango: Pick<FiltrosMarcasRechazadas, "desde" | "hasta">,
+): Promise<ResumenMarcasRechazadas> {
+  const { data } = await apiClient.get<ResumenMarcasRechazadas>(
+    "/biometrico/marcas-rechazadas/resumen",
+    { params: sinVacios(rango) },
+  );
+  return data;
+}
+
+export async function reprocesarMarcas(
+  codigoUsuario: string,
+  relojSerie?: string,
+): Promise<ReprocesarMarcasResultado> {
+  const { data } = await apiClient.post<ReprocesarMarcasResultado>(
+    "/biometrico/marcas-rechazadas/reprocesar",
+    { codigoUsuario, relojSerie },
+  );
+  return data;
+}
+
+export async function descartarMarcas(
+  ids: string[],
+  motivo: string,
+): Promise<{ descartadas: number }> {
+  const { data } = await apiClient.post<{ descartadas: number }>(
+    "/biometrico/marcas-rechazadas/descartar",
+    { ids, motivo },
   );
   return data;
 }
