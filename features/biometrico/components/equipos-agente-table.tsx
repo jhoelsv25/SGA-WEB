@@ -1,17 +1,16 @@
 "use client";
 
 import * as React from "react";
-import type { ColumnDef } from "@tanstack/react-table";
-import { Cancel01Icon, CheckmarkCircle02Icon, Delete02Icon } from "@hugeicons/core-free-icons";
+import { ComputerIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
-import { DataTable } from "@/components/common/data-table";
-import { DataTableColumnHeader } from "@/components/common/data-table/data-table-column-header";
-import { TableRowActions } from "@/components/common/row-actions";
 import { StatusBadge } from "@/components/common/status-badge";
+import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ESTADO_EQUIPO_ACCESO, ESTADO_EQUIPO_ACCESO_META } from "@/features/equipos-acceso/consts";
 import type { EquipoAcceso } from "@/features/equipos-acceso/types";
 import { formatDateTime } from "@/lib/formatters";
+import { cn } from "@/lib/utils";
 import { ACCION_EQUIPO_AGENTE_TEXTOS } from "../consts";
 import { useEquiposAgente, useResolverEquipoAgente } from "../hooks";
 import type { AccionEquipoAgente } from "../types";
@@ -21,158 +20,146 @@ interface Pendiente {
   accion: AccionEquipoAgente;
 }
 
-function Acciones({
+function TarjetaEquipo({
   equipo,
+  ocupado,
   onResolver,
 }: {
   equipo: EquipoAcceso;
-  onResolver: (equipo: EquipoAcceso, accion: AccionEquipoAgente) => void;
+  ocupado: boolean;
+  onResolver: (accion: AccionEquipoAgente) => void;
 }) {
-  const { PENDIENTE, AUTORIZADO, RECHAZADO, REVOCADO } = ESTADO_EQUIPO_ACCESO;
-  const items = [];
-  if (equipo.estado === PENDIENTE || equipo.estado === RECHAZADO || equipo.estado === REVOCADO) {
-    items.push({
-      label: "Aprobar",
-      icon: CheckmarkCircle02Icon,
-      onClick: () => onResolver(equipo, "aprobar"),
-    });
-  }
-  if (equipo.estado === PENDIENTE) {
-    items.push({
-      label: "Rechazar",
-      icon: Cancel01Icon,
-      variant: "destructive" as const,
-      onClick: () => onResolver(equipo, "rechazar"),
-    });
-  }
-  if (equipo.estado === AUTORIZADO) {
-    items.push({
-      label: "Revocar",
-      icon: Delete02Icon,
-      variant: "destructive" as const,
-      onClick: () => onResolver(equipo, "revocar"),
-    });
-  }
+  const aprobado = equipo.estado === ESTADO_EQUIPO_ACCESO.AUTORIZADO;
+  const pendiente = equipo.estado === ESTADO_EQUIPO_ACCESO.PENDIENTE;
+  const meta = ESTADO_EQUIPO_ACCESO_META[equipo.estado];
+  const datos = [
+    ["Cuenta", equipo.nombreUsuario],
+    ["IP", equipo.ip],
+    ["Solicitado", formatDateTime(equipo.solicitadoEn)],
+    ["Último acceso", equipo.ultimoAcceso ? formatDateTime(equipo.ultimoAcceso) : null],
+    ["Resuelto por", equipo.resueltoPor],
+    ["Motivo", equipo.motivo],
+  ].filter(([, valor]) => valor);
+
   return (
-    <TableRowActions
-      header={{ title: equipo.nombre, subtitle: `Cuenta: ${equipo.nombreUsuario}` }}
-      items={items}
-    />
+    <li
+      className={cn(
+        "bg-card flex flex-col gap-4 rounded-2xl border p-4 shadow-xs",
+        aprobado && "border-emerald-500/50",
+        pendiente && "border-amber-500/60",
+      )}
+    >
+      <div className="flex items-start gap-3">
+        <span
+          className={cn(
+            "flex size-16 shrink-0 items-center justify-center rounded-2xl",
+            aprobado
+              ? "bg-emerald-500/10 text-emerald-600"
+              : pendiente
+                ? "bg-amber-500/10 text-amber-600"
+                : "bg-muted text-muted-foreground",
+          )}
+        >
+          <HugeiconsIcon icon={ComputerIcon} className="size-9" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="text-foreground text-base font-bold wrap-break-word">{equipo.nombre}</p>
+          <StatusBadge tone={meta?.tone ?? "neutral"} dot size="sm">
+            {aprobado ? "Aprobado" : (meta?.label ?? "Desconocido")}
+          </StatusBadge>
+        </div>
+      </div>
+
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+        {datos.map(([titulo, valor]) => (
+          <div key={titulo} className="contents">
+            <dt className="text-muted-foreground">{titulo}</dt>
+            <dd className="text-foreground font-medium">{valor}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="mt-auto flex justify-end gap-2">
+        {pendiente && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => onResolver("rechazar")}
+            disabled={ocupado}
+          >
+            Rechazar
+          </Button>
+        )}
+        {aprobado ? (
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-destructive/50 text-destructive"
+            onClick={() => onResolver("revocar")}
+            disabled={ocupado}
+          >
+            Revocar
+          </Button>
+        ) : (
+          <Button size="sm" onClick={() => onResolver("aprobar")} disabled={ocupado}>
+            Aprobar
+          </Button>
+        )}
+      </div>
+    </li>
   );
 }
 
-/** Equipos del programa del reloj: aprobar rechazar y revocar. */
+/** Equipos del programa del reloj: aprobar, rechazar y revocar. */
 export function EquiposAgenteTable() {
-  const { data: equipos = [], isLoading, isError, error, refetch } = useEquiposAgente();
+  const { data: equipos = [], isLoading, isError, refetch } = useEquiposAgente();
   const resolver = useResolverEquipoAgente();
   const [pendiente, setPendiente] = React.useState<Pendiente | null>(null);
   const [motivo, setMotivo] = React.useState("");
 
-  const abrir = React.useCallback((equipo: EquipoAcceso, accion: AccionEquipoAgente) => {
+  const abrir = (equipo: EquipoAcceso, accion: AccionEquipoAgente) => {
     setMotivo("");
     setPendiente({ equipo, accion });
-  }, []);
+  };
 
   const confirmar = () => {
     if (!pendiente) return;
     resolver.mutate(
-      {
-        id: pendiente.equipo.id,
-        accion: pendiente.accion,
-        motivo,
-      },
+      { id: pendiente.equipo.id, accion: pendiente.accion, motivo },
       { onSuccess: () => setPendiente(null) },
     );
   };
-
-  const columns = React.useMemo<ColumnDef<EquipoAcceso>[]>(
-    () => [
-      {
-        accessorKey: "nombre",
-        header: ({ column }) => <DataTableColumnHeader column={column} title="Equipo" />,
-        cell: ({ row }) => (
-          <div>
-            <div className="text-foreground text-sm font-semibold">{row.original.nombre}</div>
-            <div className="text-muted-foreground text-xs">
-              Cuenta {row.original.nombreUsuario}
-              {row.original.ip ? ` • ${row.original.ip}` : ""}
-            </div>
-          </div>
-        ),
-      },
-      {
-        id: "plataforma",
-        header: "Plataforma",
-        cell: () => <span className="text-xs">Programa del reloj</span>,
-      },
-      {
-        accessorKey: "estado",
-        header: ({ column }) => <DataTableColumnHeader column={column} title="Estado" />,
-        cell: ({ row }) => {
-          const meta = ESTADO_EQUIPO_ACCESO_META[row.original.estado];
-          return (
-            <StatusBadge tone={meta?.tone ?? "neutral"} dot size="sm">
-              {meta?.label ?? "Desconocido"}
-            </StatusBadge>
-          );
-        },
-      },
-      {
-        accessorKey: "ultimoAcceso",
-        header: ({ column }) => <DataTableColumnHeader column={column} title="Último acceso" />,
-        cell: ({ row }) => (
-          <span className="text-muted-foreground text-xs">
-            {formatDateTime(row.original.ultimoAcceso)}
-          </span>
-        ),
-      },
-      {
-        id: "actions",
-        cell: ({ row }) => <Acciones equipo={row.original} onResolver={abrir} />,
-      },
-    ],
-    [abrir],
-  );
 
   const textos = pendiente ? ACCION_EQUIPO_AGENTE_TEXTOS[pendiente.accion] : null;
 
   return (
     <>
-      <DataTable
-        columns={columns}
-        data={equipos}
-        isLoading={isLoading}
-        isError={isError}
-        error={error}
-        onRetry={() => refetch()}
-        caption="Equipos desde los que el programa del reloj pide aprobación"
-        searchKey="nombre"
-        searchPlaceholder="Buscar por equipo..."
-        emptyState={{
-          title: "Aún no hay solicitudes",
-          description:
-            "Cuando el programa del reloj se conecte desde un equipo nuevo, aparecerá aquí como pendiente.",
-        }}
-        mobileCard={(equipo: EquipoAcceso) => {
-          const meta = ESTADO_EQUIPO_ACCESO_META[equipo.estado];
-          return (
-            <div className="border-border/70 bg-card space-y-2 rounded-xl border p-4 shadow-2xs">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-foreground truncate text-sm font-semibold">{equipo.nombre}</p>
-                  <p className="text-muted-foreground text-xs">
-                    Último acceso: {formatDateTime(equipo.ultimoAcceso)}
-                  </p>
-                </div>
-                <Acciones equipo={equipo} onResolver={abrir} />
-              </div>
-              <StatusBadge tone={meta?.tone ?? "neutral"} dot size="sm">
-                {meta?.label ?? "Desconocido"}
-              </StatusBadge>
-            </div>
-          );
-        }}
-      />
+      {isLoading ? (
+        <p className="text-muted-foreground text-sm">Cargando equipos…</p>
+      ) : isError ? (
+        <div className="space-y-2" role="alert">
+          <p className="text-destructive text-sm">No se pudieron cargar los equipos.</p>
+          <Button variant="outline" size="sm" onClick={() => void refetch()}>
+            Reintentar
+          </Button>
+        </div>
+      ) : equipos.length === 0 ? (
+        <p className="text-muted-foreground rounded-xl border border-dashed p-8 text-center text-sm">
+          Aún no hay solicitudes. Cuando el programa del reloj se conecte desde un equipo nuevo,
+          aparecerá aquí como pendiente.
+        </p>
+      ) : (
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {equipos.map((equipo) => (
+            <TarjetaEquipo
+              key={equipo.id}
+              equipo={equipo}
+              ocupado={resolver.isPending}
+              onResolver={(accion) => abrir(equipo, accion)}
+            />
+          ))}
+        </ul>
+      )}
 
       <ConfirmDialog
         open={pendiente !== null}
@@ -186,7 +173,7 @@ export function EquiposAgenteTable() {
         isLoading={resolver.isPending}
         onConfirm={confirmar}
       >
-        {pendiente?.accion !== "aprobar" && (
+        {pendiente && pendiente.accion !== "aprobar" && (
           <Textarea
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}
