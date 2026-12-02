@@ -8,7 +8,6 @@ import { DataTable } from "@/components/common/data-table";
 import { DataTableColumnHeader } from "@/components/common/data-table/data-table-column-header";
 import { TableRowActions } from "@/components/common/row-actions";
 import { StatusBadge } from "@/components/common/status-badge";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ESTADO_EQUIPO_ACCESO, ESTADO_EQUIPO_ACCESO_META } from "@/features/equipos-acceso/consts";
 import type { EquipoAcceso } from "@/features/equipos-acceso/types";
@@ -62,17 +61,15 @@ function Acciones({
   );
 }
 
-/** Equipos del programa del reloj: aprobar (con vigencia opcional), rechazar y revocar. */
+/** Equipos del programa del reloj: aprobar rechazar y revocar. */
 export function EquiposAgenteTable() {
   const { data: equipos = [], isLoading, isError, error, refetch } = useEquiposAgente();
   const resolver = useResolverEquipoAgente();
   const [pendiente, setPendiente] = React.useState<Pendiente | null>(null);
   const [motivo, setMotivo] = React.useState("");
-  const [vigencia, setVigencia] = React.useState("");
 
   const abrir = React.useCallback((equipo: EquipoAcceso, accion: AccionEquipoAgente) => {
     setMotivo("");
-    setVigencia("");
     setPendiente({ equipo, accion });
   }, []);
 
@@ -83,7 +80,6 @@ export function EquiposAgenteTable() {
         id: pendiente.equipo.id,
         accion: pendiente.accion,
         motivo,
-        vigenteHasta: vigencia ? new Date(vigencia).toISOString() : undefined,
       },
       { onSuccess: () => setPendiente(null) },
     );
@@ -127,19 +123,6 @@ export function EquiposAgenteTable() {
         cell: ({ row }) => (
           <span className="text-muted-foreground text-xs">
             {formatDateTime(row.original.ultimoAcceso)}
-          </span>
-        ),
-      },
-      {
-        accessorKey: "vigenteHasta",
-        header: "Vigencia",
-        cell: ({ row }) => (
-          <span className="text-muted-foreground text-xs">
-            {row.original.estado === ESTADO_EQUIPO_ACCESO.AUTORIZADO
-              ? row.original.vigenteHasta
-                ? `Hasta ${formatDateTime(row.original.vigenteHasta)}`
-                : "Sin vencimiento"
-              : "-"}
           </span>
         ),
       },
@@ -203,17 +186,7 @@ export function EquiposAgenteTable() {
         isLoading={resolver.isPending}
         onConfirm={confirmar}
       >
-        {pendiente?.accion === "aprobar" ? (
-          <label className="block space-y-1 text-xs">
-            <span className="text-muted-foreground">Vigente hasta (opcional)</span>
-            <Input
-              type="datetime-local"
-              value={vigencia}
-              onChange={(e) => setVigencia(e.target.value)}
-              aria-label="Vigente hasta"
-            />
-          </label>
-        ) : (
+        {pendiente?.accion !== "aprobar" && (
           <Textarea
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}

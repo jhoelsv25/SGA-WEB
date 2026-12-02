@@ -57,16 +57,13 @@ export async function getEquiposAgente(): Promise<EquipoAcceso[]> {
   return data;
 }
 
-/** Aprueba (con vigencia opcional), rechaza o revoca un equipo del programa del reloj. */
+/** Aprueba, rechaza o revoca un equipo del programa del reloj. */
 export async function resolverEquipoAgente(
   id: string,
   accion: AccionEquipoAgente,
-  datos: { motivo?: string; vigenteHasta?: string },
+  datos: { motivo?: string },
 ): Promise<EquipoAcceso> {
-  const cuerpo =
-    accion === "aprobar"
-      ? { vigenteHasta: datos.vigenteHasta || undefined }
-      : { motivo: datos.motivo?.trim() || undefined };
+  const cuerpo = accion === "aprobar" ? {} : { motivo: datos.motivo?.trim() || undefined };
   const { data } = await apiClient.post<EquipoAcceso>(
     `/biometrico/equipos/${id}/${accion}`,
     cuerpo,
