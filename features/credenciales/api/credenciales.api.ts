@@ -28,6 +28,15 @@ export const credencialesApi = {
     }
   },
 
+  async getMiCarne(): Promise<CarneDatos> {
+    try {
+      const { data } = await apiClient.get<CarneDatos>("/credenciales/mi-carne");
+      return data;
+    } catch (error) {
+      handleApiError(error, "Error al obtener su carnet.");
+    }
+  },
+
   async getCarneDatos(personaId: string): Promise<CarneDatos> {
     try {
       const { data } = await apiClient.get<CarneDatos>(`/credenciales/personas/${personaId}/carne`);
