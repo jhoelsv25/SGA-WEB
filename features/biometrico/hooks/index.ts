@@ -101,13 +101,11 @@ export function useResolverEquipoAgente() {
       id,
       accion,
       motivo,
-      vigenteHasta,
     }: {
       id: string;
       accion: AccionEquipoAgente;
       motivo?: string;
-      vigenteHasta?: string;
-    }) => resolverEquipoAgente(id, accion, { motivo, vigenteHasta }),
+    }) => resolverEquipoAgente(id, accion, { motivo }),
     onSuccess: (_data, { accion }) => {
       void queryClient.invalidateQueries({ queryKey: biometricoKeys.equipos() });
       toast.success(ACCION_EQUIPO_AGENTE_TEXTOS[accion].exito);
