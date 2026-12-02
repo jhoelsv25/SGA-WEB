@@ -37,6 +37,7 @@ import {
   Time04Icon,
   UserAccountIcon,
   UserAdd01Icon,
+  IdCardIcon,
   UserCheck01Icon,
   UserGroupIcon,
 } from "@hugeicons/core-free-icons";
@@ -91,6 +92,14 @@ export const adminNavigation: NavSection[] = [
         icon: UserCheck01Icon,
         roles: ["admin"],
         description: "Asistencia al colegio y por curso del estudiante",
+      },
+      {
+        id: "admin-mi-carne",
+        label: "Mi carnet",
+        link: "/admin/mi-carne",
+        icon: IdCardIcon,
+        roles: ["admin"],
+        description: "Carnet virtual con el código QR para marcar en el kiosko",
       },
       {
         id: "admin-mis-calificaciones",

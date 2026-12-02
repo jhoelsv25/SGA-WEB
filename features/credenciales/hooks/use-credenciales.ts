@@ -11,6 +11,13 @@ import type {
 
 export const CREDENCIALES_QUERY_KEY = ["credenciales"] as const;
 
+export function useMiCarneQuery() {
+  return useQuery<CarneDatos, ApiClientError>({
+    queryKey: [...CREDENCIALES_QUERY_KEY, "mi-carne"],
+    queryFn: () => credencialesApi.getMiCarne(),
+  });
+}
+
 export function useCarneDatosQuery(personaId?: string) {
   return useQuery<CarneDatos, ApiClientError>({
     queryKey: [...CREDENCIALES_QUERY_KEY, "carne", personaId],
