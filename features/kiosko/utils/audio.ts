@@ -1,14 +1,11 @@
-import { ApiClientError } from "@/lib/api-client";
-import { nombreParaVoz } from "./formato";
-import type { EstadoMarcacion, ResultadoMarcacion } from "../types";
+import type { ResultadoMarcacion } from "../types";
 
 /**
- * Gestor de audio y síntesis de voz para el terminal Kiosko.
+ * Gestor de audio para el terminal Kiosko (RF-010 V11: solo tonos, sin voz).
  *
- * Utiliza Web Audio API para tonos sintéticos de tecla, éxito y error,
- * y Web Speech API (speechSynthesis) para locución en español (es-PE).
- * Si el navegador o dispositivo no soporta alguna de estas APIs, degrada
- * silenciosamente sin provocar errores en tiempo de ejecución.
+ * Utiliza Web Audio API para tonos sintéticos de tecla, éxito, advertencia y error.
+ * Si el navegador o dispositivo no soporta la API, degrada silenciosamente
+ * sin provocar errores en tiempo de ejecución.
  */
 class KioskoAudioManager {
   private ctx: AudioContext | null = null;
@@ -98,6 +95,40 @@ class KioskoAudioManager {
   }
 
   /**
+   * Reproduce un tono intermedio de dos notas iguales: la marca se registró, pero con tardanza,
+   * antes de la hora o fuera de horario.
+   */
+  public reproducirAdvertencia(sonidoHabilitado = true): void {
+    try {
+      const ctx = this.getContext(sonidoHabilitado);
+      if (!ctx) return;
+
+      const playTone = (freq: number, startOffset: number) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + startOffset);
+
+        gain.gain.setValueAtTime(0.001, ctx.currentTime + startOffset);
+        gain.gain.linearRampToValueAtTime(0.1, ctx.currentTime + startOffset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startOffset + 0.18);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(ctx.currentTime + startOffset);
+        osc.stop(ctx.currentTime + startOffset + 0.19);
+      };
+
+      playTone(660, 0);
+      playTone(660, 0.22);
+    } catch {
+      // Degrada silenciosamente
+    }
+  }
+
+  /**
    * Reproduce un tono de alerta suave cuando ocurre un error o el servicio no está disponible.
    */
   public reproducirError(sonidoHabilitado = true): void {
@@ -133,97 +164,22 @@ class KioskoAudioManager {
 export const kioskoAudio = new KioskoAudioManager();
 
 /**
- * Busca la voz más natural en español disponible en el navegador,
- * dando prioridad a acentos de Perú, Latinoamérica y español neutro.
+ * Suena según el resultado de la marcación: éxito si quedó a tiempo, advertencia si quedó con
+ * tardanza, antes de la hora o fuera de horario, y aviso (error) si ya estaba registrada.
  */
-function buscarVozEspanol(): SpeechSynthesisVoice | null {
-  if (typeof window === "undefined" || !("speechSynthesis" in window) || !window.speechSynthesis) {
-    return null;
-  }
-  try {
-    const voces = window.speechSynthesis.getVoices();
-    if (!voces || voces.length === 0) return null;
-
-    const prefijos = ["es-pe", "es-419", "es-mx", "es-us", "es-es", "es"];
-    for (const prefijo of prefijos) {
-      const encontrada = voces.find((v) =>
-        v.lang?.toLowerCase().replace("_", "-").startsWith(prefijo),
-      );
-      if (encontrada) return encontrada;
-    }
-    return voces.find((v) => v.lang?.toLowerCase().startsWith("es")) ?? null;
-  } catch {
-    return null;
-  }
-}
-
-/** Dice un texto en voz alta. Sin soporte de voz en el navegador, no hace nada. */
-export function locutar(texto: string, sonidoHabilitado = true): void {
-  if (!sonidoHabilitado || !texto) return;
-
-  try {
-    if (
-      typeof window === "undefined" ||
-      !("speechSynthesis" in window) ||
-      !window.speechSynthesis
-    ) {
-      return;
-    }
-
-    const utterance = new SpeechSynthesisUtterance(texto);
-    const voz = buscarVozEspanol();
-    if (voz) {
-      utterance.voice = voz;
-      utterance.lang = voz.lang;
-    } else {
-      utterance.lang = "es-PE";
-    }
-
-    utterance.rate = 1.05;
-    utterance.pitch = 1.0;
-    utterance.volume = 1.0;
-
-    // Corta la frase anterior: en una fila de personas solo importa la de quien está marcando.
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utterance);
-  } catch {
-    // Degrada silenciosamente
-  }
-}
-
-/** Dice el nombre de la persona seguido del resultado, en una sola frase. */
-export function locutarConNombre(
-  nombreCompleto: string,
-  frase: string,
+export function reproducirResultadoMarcacion(
+  resultado: Pick<ResultadoMarcacion, "estado">,
   sonidoHabilitado = true,
 ): void {
-  const nombre = nombreParaVoz(nombreCompleto);
-  locutar(nombre ? `${nombre}. ${frase}` : frase, sonidoHabilitado);
-}
-
-/** Lo que se dice cuando la persona intenta marcar algo que ya está registrado en el turno. */
-export const FRASE_YA_MARCADO = "Ya marcó en este turno.";
-
-/**
- * Dice en voz alta los rechazos que la persona debe oír: clave bloqueada, con el tiempo que falta
- * (423), y marca o firma ya registrada (409).
- */
-export function locutarRechazo(error: unknown, sonidoHabilitado = true, nombre = ""): void {
-  if (!(error instanceof ApiClientError)) return;
-  if (error.statusCode !== 423 && error.statusCode !== 409) return;
-  const frase = error.statusCode === 409 ? `${FRASE_YA_MARCADO} ${error.message}` : error.message;
-  locutarConNombre(nombre, frase, sonidoHabilitado);
-}
-
-const FRASE_POR_ESTADO: Partial<Record<EstadoMarcacion, string>> = {
-  tardanza: ", con tardanza",
-  salida_anticipada: ", antes de la hora",
-  fuera_de_horario: ", fuera de horario",
-};
-
-/** Lo que dice el kiosko de asistencia después del nombre. */
-export function fraseDeVoz(resultado: Pick<ResultadoMarcacion, "tipo" | "estado">): string {
-  if (resultado.estado === "ya_marco") return FRASE_YA_MARCADO;
-  const base = resultado.tipo === "salida" ? "Salida registrada" : "Entrada registrada";
-  return `${base}${FRASE_POR_ESTADO[resultado.estado] ?? ""}.`;
+  if (resultado.estado === "ya_marco") {
+    kioskoAudio.reproducirError(sonidoHabilitado);
+  } else if (
+    resultado.estado === "tardanza" ||
+    resultado.estado === "salida_anticipada" ||
+    resultado.estado === "fuera_de_horario"
+  ) {
+    kioskoAudio.reproducirAdvertencia(sonidoHabilitado);
+  } else {
+    kioskoAudio.reproducirExito(sonidoHabilitado);
+  }
 }

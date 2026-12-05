@@ -16,11 +16,6 @@ import {
   esCodigoDeMarcado,
   identificarCodigo,
   kioskoAudio,
-  locutar,
-  locutarConNombre,
-  locutarRechazo,
-  FRASE_YA_MARCADO,
-  nombreCompletoParaVoz,
   useConexionRed,
   useInactividad,
   useRelojDigital,
@@ -98,20 +93,15 @@ export function KioskoSesiones({ equipo }: KioskoSesionesProps) {
   const avisarError = React.useCallback(
     (error: unknown) => {
       kioskoAudio.reproducirError(sonido);
-      locutarRechazo(error, sonido, datos?.docenteNombre);
       mostrarAviso(
         { tipo: "error", titulo: "No se registró", mensaje: mensajeDeError(error, estaEnLinea) },
         TIEMPO_AUTO_LIMPIEZA_ERROR_MS,
       );
     },
-    [datos?.docenteNombre, estaEnLinea, mostrarAviso, sonido],
+    [estaEnLinea, mostrarAviso, sonido],
   );
 
   useInactividad({ activo: paso !== "codigo" || Boolean(codigo), onInactividad: reiniciar });
-
-  /** Con código de marcado el nombre ya se dijo: después solo se confirma. */
-  const decir = (nombre: string, frase: string) =>
-    identificado ? locutar(frase, sonido) : locutarConNombre(nombre, frase, sonido);
 
   /** Del código se pasa al segundo dato; un código de marcado muestra antes de quién es. */
   const continuar = async (codigoIngresado: string) => {
@@ -124,7 +114,6 @@ export function KioskoSesiones({ equipo }: KioskoSesionesProps) {
       const quien = await identificarCodigo(codigoIngresado);
       setIdentificado(quien);
       setPaso("pin");
-      locutar(nombreCompletoParaVoz(quien.nombreCompleto), sonido);
     } catch (error) {
       avisarError(error);
       reiniciar();
@@ -140,14 +129,8 @@ export function KioskoSesiones({ equipo }: KioskoSesionesProps) {
     try {
       const respuesta = await sesionesEnKiosko(cred);
       const destacada = respuesta.sesiones.find((s) => s.id === respuesta.destacadaId);
-      decir(
-        respuesta.docenteNombre,
-        respuesta.sesiones.length === 0
-          ? (respuesta.mensaje ?? "")
-          : yaFirmada(destacada)
-            ? FRASE_YA_MARCADO
-            : "Elija su clase.",
-      );
+      if (respuesta.sesiones.length > 0 && yaFirmada(destacada))
+        kioskoAudio.reproducirError(sonido);
       if (respuesta.sesiones.length === 0) {
         mostrarAviso(
           { tipo: "info", titulo: respuesta.docenteNombre, mensaje: respuesta.mensaje ?? "" },
@@ -178,10 +161,6 @@ export function KioskoSesiones({ equipo }: KioskoSesionesProps) {
           ? await firmarIngreso(elegidaId, { ...cred, tema })
           : await firmarSalida(elegidaId, cred);
       kioskoAudio.reproducirExito(sonido);
-      decir(
-        datos?.docenteNombre ?? "",
-        tipo === "ingreso" ? "Sesión marcada. Ingreso firmado." : "Sesión marcada. Salida firmada.",
-      );
       mostrarAviso(
         {
           tipo: "exito",
@@ -252,7 +231,7 @@ export function KioskoSesiones({ equipo }: KioskoSesionesProps) {
                 onElegir={(id) => {
                   setElegidaId(id);
                   if (yaFirmada(datos.sesiones.find((s) => s.id === id))) {
-                    locutarConNombre(datos.docenteNombre, FRASE_YA_MARCADO, sonido);
+                    kioskoAudio.reproducirError(sonido);
                   }
                 }}
                 tema={tema}

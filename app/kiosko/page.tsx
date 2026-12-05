@@ -30,11 +30,7 @@ import {
   esCodigoDeMarcado,
   identificarCodigo,
   kioskoAudio,
-  locutar,
-  locutarConNombre,
-  locutarRechazo,
-  nombreCompletoParaVoz,
-  fraseDeVoz,
+  reproducirResultadoMarcacion,
   servicioMarcacion,
   useColaMarcaciones,
   useConexionRed,
@@ -205,7 +201,6 @@ function KioskoContent() {
             equipoId: validationResult?.equipo?.id,
           });
 
-          locutar("Marcación guardada.", sonidoHabilitado);
           kioskoAudio.reproducirExito(sonidoHabilitado);
 
           mostrarAvisoConTiempo(
@@ -230,12 +225,11 @@ function KioskoContent() {
 
       try {
         if (paso === "codigo" && esCodigoDeMarcado(codigoAProcesar)) {
-          // Se muestran los datos y se dice el nombre completo antes de pedir la verificación
+          // Se muestran los datos de la persona antes de pedir la verificación
           const quien = await identificarCodigo(codigoAProcesar);
           setIdentificado(quien);
           setPaso("pin");
           setPinValor("");
-          locutar(nombreCompletoParaVoz(quien.nombreCompleto), sonidoHabilitado);
           enfocarEntrada();
           return;
         }
@@ -255,9 +249,7 @@ function KioskoContent() {
             return;
           }
 
-          locutarConNombre(resultado.persona.nombre, fraseDeVoz(resultado), sonidoHabilitado);
-          if (resultado.estado === "ya_marco") kioskoAudio.reproducirError(sonidoHabilitado);
-          else kioskoAudio.reproducirExito(sonidoHabilitado);
+          reproducirResultadoMarcacion(resultado, sonidoHabilitado);
 
           mostrarAvisoConTiempo(
             {
@@ -285,11 +277,7 @@ function KioskoContent() {
             equipoId: validationResult?.equipo?.id,
           });
 
-          // Con código de marcado el nombre ya se dijo: se confirma solo el resultado
-          if (identificado) locutar(fraseDeVoz(resultado), sonidoHabilitado);
-          else locutarConNombre(resultado.persona.nombre, fraseDeVoz(resultado), sonidoHabilitado);
-          if (resultado.estado === "ya_marco") kioskoAudio.reproducirError(sonidoHabilitado);
-          else kioskoAudio.reproducirExito(sonidoHabilitado);
+          reproducirResultadoMarcacion(resultado, sonidoHabilitado);
 
           mostrarAvisoConTiempo(
             {
@@ -319,7 +307,6 @@ function KioskoContent() {
               equipoId: validationResult?.equipo?.id,
             });
 
-            locutar("Marcación guardada.", sonidoHabilitado);
             kioskoAudio.reproducirExito(sonidoHabilitado);
 
             mostrarAvisoConTiempo(
@@ -342,7 +329,6 @@ function KioskoContent() {
 
         // Manejo amigable sin alert()
         kioskoAudio.reproducirError(sonidoHabilitado);
-        locutarRechazo(err, sonidoHabilitado);
 
         const mensajeError =
           err instanceof MarcacionNoDisponibleError
@@ -367,7 +353,6 @@ function KioskoContent() {
     },
     [
       paso,
-      identificado,
       procesando,
       sonidoHabilitado,
       tipoEfectivo,

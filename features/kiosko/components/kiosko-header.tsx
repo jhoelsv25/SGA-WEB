@@ -92,7 +92,7 @@ export function KioskoHeader({
           size="icon"
           aria-pressed={sonidoHabilitado}
           aria-label={
-            sonidoHabilitado ? "Silenciar audio y voz del kiosko" : "Activar audio y voz del kiosko"
+            sonidoHabilitado ? "Silenciar sonido del kiosko" : "Activar sonido del kiosko"
           }
           onClick={onAlternarSonido}
           className="size-11 shrink-0 rounded-full"
