@@ -36,6 +36,7 @@ export const RUTAS_CON_PAGINA: ReadonlySet<string> = new Set([
   "/admin/biometrico",
   "/admin/biometrico/sincronizaciones",
   "/admin/biometrico/equipos",
+  "/admin/biometrico/marcas-rechazadas",
   "/admin/aprobacion-dispositivos",
   "/admin/academic-years",
   "/admin/calendario",

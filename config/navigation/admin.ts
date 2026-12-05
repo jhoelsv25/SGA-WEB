@@ -1,5 +1,6 @@
 import {
   Agreement01Icon,
+  Alert02Icon,
   Audit01Icon,
   Award01Icon,
   BookEditIcon,
@@ -625,6 +626,15 @@ export const adminNavigation: NavSection[] = [
         permissions: ["parametros:ver"],
         roles: ["admin"],
         description: "Estado de sincronización de cada reloj",
+      },
+      {
+        id: "admin-biometrico-marcas-rechazadas",
+        label: "Marcas rechazadas",
+        link: "/admin/biometrico/marcas-rechazadas",
+        icon: Alert02Icon,
+        permissions: ["parametros:ver"],
+        roles: ["admin"],
+        description: "Marcas del reloj que no se convirtieron en asistencia",
       },
       {
         id: "admin-conciliacion-marcaciones",

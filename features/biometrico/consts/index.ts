@@ -38,3 +38,6 @@ export const ACCION_EQUIPO_AGENTE_TEXTOS = {
     exito: "Equipo revocado.",
   },
 } as const;
+
+/** Parte del motivo con el que el procesador rechaza un código que no corresponde a nadie. */
+export const FRAGMENTO_MOTIVO_SIN_PERSONA = "no corresponde a ninguna persona";

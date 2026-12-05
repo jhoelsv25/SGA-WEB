@@ -18,18 +18,32 @@ interface CodigoBiometricoModalProps {
   personaId: string | null;
   nombreCompleto: string;
   onOpenChange: (open: boolean) => void;
+  /** Código con el que se abre el formulario (por ejemplo, el de una marca rechazada). */
+  codigoInicial?: string;
+  /** Se llama con el código guardado, después de asignarlo. */
+  onAsignado?: (codigo: string) => void;
 }
 
 const FORMATO_CODIGO = /^[A-Za-z0-9]{1,20}$/;
 
-function Formulario({ personaId, onCerrar }: { personaId: string; onCerrar: () => void }) {
+function Formulario({
+  personaId,
+  onCerrar,
+  codigoInicial,
+  onAsignado,
+}: {
+  personaId: string;
+  onCerrar: () => void;
+  codigoInicial?: string;
+  onAsignado?: (codigo: string) => void;
+}) {
   const { data, isLoading } = useCodigoBiometrico(personaId);
   const asignar = useAsignarCodigoBiometrico();
   const quitar = useQuitarCodigoBiometrico();
   const [codigo, setCodigo] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
 
-  const valor = codigo ?? data?.codigoBiometrico ?? "";
+  const valor = codigo ?? codigoInicial ?? data?.codigoBiometrico ?? "";
   const ocupado = asignar.isPending || quitar.isPending;
 
   const enviar = (event: React.FormEvent) => {
@@ -38,7 +52,15 @@ function Formulario({ personaId, onCerrar }: { personaId: string; onCerrar: () =
       setError(MENSAJE_CODIGO_BIOMETRICO);
       return;
     }
-    asignar.mutate({ personaId, codigo: valor.trim() }, { onSuccess: onCerrar });
+    asignar.mutate(
+      { personaId, codigo: valor.trim() },
+      {
+        onSuccess: () => {
+          onAsignado?.(valor.trim());
+          onCerrar();
+        },
+      },
+    );
   };
 
   return (
@@ -98,6 +120,8 @@ export function CodigoBiometricoModal({
   personaId,
   nombreCompleto,
   onOpenChange,
+  codigoInicial,
+  onAsignado,
 }: CodigoBiometricoModalProps) {
   return (
     <Modal
@@ -109,7 +133,13 @@ export function CodigoBiometricoModal({
       size="md"
     >
       {personaId && (
-        <Formulario key={personaId} personaId={personaId} onCerrar={() => onOpenChange(false)} />
+        <Formulario
+          key={personaId}
+          personaId={personaId}
+          onCerrar={() => onOpenChange(false)}
+          codigoInicial={codigoInicial}
+          onAsignado={onAsignado}
+        />
       )}
     </Modal>
   );

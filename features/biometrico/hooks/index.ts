@@ -5,21 +5,26 @@ import { ApiClientError } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import {
   asignarCodigoBiometrico,
+  descartarMarcas,
   getCodigoBiometrico,
   getEquiposAgente,
+  getMarcasRechazadas,
+  getResumenMarcasRechazadas,
   getProgramacionBiometrico,
   getSincronizacionesReloj,
   guardarProgramacionBiometrico,
   quitarCodigoBiometrico,
+  reprocesarMarcas,
   resolverEquipoAgente,
 } from "../api";
 import { ACCION_EQUIPO_AGENTE_TEXTOS } from "../consts";
-import type { AccionEquipoAgente, HoraProgramada } from "../types";
+import type { AccionEquipoAgente, FiltrosMarcasRechazadas, HoraProgramada } from "../types";
 
 export const biometricoKeys = {
   all: ["biometrico"] as const,
   programacion: () => [...biometricoKeys.all, "programacion"] as const,
   sincronizaciones: () => [...biometricoKeys.all, "sincronizaciones"] as const,
+  marcas: () => [...biometricoKeys.all, "marcas-rechazadas"] as const,
   equipos: () => [...biometricoKeys.all, "equipos"] as const,
   codigo: (personaId: string) => [...biometricoKeys.all, "codigo", personaId] as const,
 };
@@ -109,6 +114,56 @@ export function useResolverEquipoAgente() {
     onSuccess: (_data, { accion }) => {
       void queryClient.invalidateQueries({ queryKey: biometricoKeys.equipos() });
       toast.success(ACCION_EQUIPO_AGENTE_TEXTOS[accion].exito);
+    },
+    onError: (error: ApiClientError) => toast.error(error.message),
+  });
+}
+
+export function useMarcasRechazadas(filtros: FiltrosMarcasRechazadas) {
+  return useQuery({
+    queryKey: [...biometricoKeys.marcas(), "lista", filtros] as const,
+    queryFn: () => getMarcasRechazadas(filtros),
+    staleTime: 1000 * 30,
+    placeholderData: (previa) => previa,
+  });
+}
+
+export function useResumenMarcasRechazadas(
+  rango: Pick<FiltrosMarcasRechazadas, "desde" | "hasta">,
+) {
+  return useQuery({
+    queryKey: [...biometricoKeys.marcas(), "resumen", rango] as const,
+    queryFn: () => getResumenMarcasRechazadas(rango),
+    staleTime: 1000 * 30,
+  });
+}
+
+/** Tras asignar el código a una persona: vuelve a procesar las marcas «sin persona» de ese código. */
+export function useReprocesarMarcas() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ codigoUsuario, relojSerie }: { codigoUsuario: string; relojSerie?: string }) =>
+      reprocesarMarcas(codigoUsuario, relojSerie),
+    onSuccess: (data) => {
+      void queryClient.invalidateQueries({ queryKey: biometricoKeys.marcas() });
+      toast.success(
+        data.reabiertas === 0
+          ? "No había marcas «sin persona» para ese código."
+          : `${data.reabiertas} marca(s) reprocesada(s): ${data.procesadas} convertida(s) en asistencia, ${data.rechazadas} rechazada(s), ${data.enEspera} en espera.`,
+      );
+    },
+    onError: (error: ApiClientError) => toast.error(error.message),
+  });
+}
+
+export function useDescartarMarcas() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ ids, motivo }: { ids: string[]; motivo: string }) =>
+      descartarMarcas(ids, motivo),
+    onSuccess: (data) => {
+      void queryClient.invalidateQueries({ queryKey: biometricoKeys.marcas() });
+      toast.success(`${data.descartadas} marca(s) descartada(s).`);
     },
     onError: (error: ApiClientError) => toast.error(error.message),
   });
