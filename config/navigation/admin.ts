@@ -28,6 +28,7 @@ import {
   School01Icon,
   SchoolReportCardIcon,
   Settings02Icon,
+  UserSearch01Icon,
   ShieldCheckIcon,
   SlidersHorizontalIcon,
   StudentIcon,
@@ -626,6 +627,15 @@ export const adminNavigation: NavSection[] = [
         permissions: ["parametros:ver"],
         roles: ["admin"],
         description: "Estado de sincronización de cada reloj",
+      },
+      {
+        id: "admin-biometrico-usuarios-reloj",
+        label: "Usuarios del reloj",
+        link: "/admin/biometrico/usuarios-reloj",
+        icon: UserSearch01Icon,
+        permissions: ["parametros:ver"],
+        roles: ["admin"],
+        description: "Usuarios del reloj y a qué persona corresponde cada uno",
       },
       {
         id: "admin-biometrico-marcas-rechazadas",

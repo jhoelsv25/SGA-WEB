@@ -41,3 +41,24 @@ export const ACCION_EQUIPO_AGENTE_TEXTOS = {
 
 /** Parte del motivo con el que el procesador rechaza un código que no corresponde a nadie. */
 export const FRAGMENTO_MOTIVO_SIN_PERSONA = "no corresponde a ninguna persona";
+
+/** Por debajo de este puntaje casi ninguna palabra del nombre coincide (el mismo umbral de la API). */
+export const UMBRAL_NO_COINCIDE = 0.5;
+
+export const ESTADOS_USUARIO_RELOJ = {
+  coincide: { etiqueta: "Coincide", tono: "success" },
+  sin_persona: { etiqueta: "Sin persona", tono: "warning" },
+  no_coincide: { etiqueta: "No coincide", tono: "danger" },
+  deshabilitado: { etiqueta: "Deshabilitado", tono: "neutral" },
+  fuera_del_reloj: { etiqueta: "Ya no está en el reloj", tono: "neutral" },
+  persona_sin_reloj: { etiqueta: "Persona sin reloj", tono: "info" },
+} as const;
+
+export const OPCIONES_FILTRO_ESTADO_USUARIO = [
+  { value: "todos", label: "Todos" },
+  { value: "sin_persona", label: "Sin persona" },
+  { value: "no_coincide", label: "No coincide" },
+  { value: "persona_sin_reloj", label: "Persona sin reloj" },
+  { value: "deshabilitado", label: "Deshabilitado" },
+  { value: "fuera_del_reloj", label: "Ya no está en el reloj" },
+] as const;
