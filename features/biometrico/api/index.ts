@@ -7,6 +7,10 @@ import type {
   ReprocesarMarcasResultado,
   ResumenMarcasRechazadas,
   CodigoBiometricoApi,
+  FiltrosUsuariosReloj,
+  PersonasSinCodigoPagina,
+  ResumenUsuariosReloj,
+  UsuariosRelojPagina,
   HoraProgramada,
   ProgramacionBiometrico,
   SincronizacionReloj,
@@ -116,5 +120,35 @@ export async function descartarMarcas(
     "/biometrico/marcas-rechazadas/descartar",
     { ids, motivo },
   );
+  return data;
+}
+
+export async function getUsuariosReloj(
+  filtros: FiltrosUsuariosReloj,
+): Promise<UsuariosRelojPagina> {
+  const { data } = await apiClient.get<UsuariosRelojPagina>("/biometrico/usuarios-reloj", {
+    params: sinVacios({
+      ...filtros,
+      estado: filtros.estado === "todos" ? undefined : filtros.estado,
+    }),
+  });
+  return data;
+}
+
+export async function getResumenUsuariosReloj(relojSerie?: string): Promise<ResumenUsuariosReloj> {
+  const { data } = await apiClient.get<ResumenUsuariosReloj>("/biometrico/usuarios-reloj/resumen", {
+    params: sinVacios({ relojSerie }),
+  });
+  return data;
+}
+
+export async function getPersonasSinCodigo(filtros: {
+  busqueda?: string;
+  pagina?: number;
+  limite?: number;
+}): Promise<PersonasSinCodigoPagina> {
+  const { data } = await apiClient.get<PersonasSinCodigoPagina>("/biometrico/personas-sin-codigo", {
+    params: sinVacios(filtros),
+  });
   return data;
 }

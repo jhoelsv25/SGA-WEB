@@ -9,6 +9,9 @@ import {
   getCodigoBiometrico,
   getEquiposAgente,
   getMarcasRechazadas,
+  getPersonasSinCodigo,
+  getResumenUsuariosReloj,
+  getUsuariosReloj,
   getResumenMarcasRechazadas,
   getProgramacionBiometrico,
   getSincronizacionesReloj,
@@ -18,7 +21,12 @@ import {
   resolverEquipoAgente,
 } from "../api";
 import { ACCION_EQUIPO_AGENTE_TEXTOS } from "../consts";
-import type { AccionEquipoAgente, FiltrosMarcasRechazadas, HoraProgramada } from "../types";
+import type {
+  AccionEquipoAgente,
+  FiltrosMarcasRechazadas,
+  FiltrosUsuariosReloj,
+  HoraProgramada,
+} from "../types";
 
 export const biometricoKeys = {
   all: ["biometrico"] as const,
@@ -26,6 +34,8 @@ export const biometricoKeys = {
   sincronizaciones: () => [...biometricoKeys.all, "sincronizaciones"] as const,
   marcas: () => [...biometricoKeys.all, "marcas-rechazadas"] as const,
   equipos: () => [...biometricoKeys.all, "equipos"] as const,
+  usuarios: () => [...biometricoKeys.all, "usuarios-reloj"] as const,
+  personasSinCodigo: () => [...biometricoKeys.all, "personas-sin-codigo"] as const,
   codigo: (personaId: string) => [...biometricoKeys.all, "codigo", personaId] as const,
 };
 
@@ -45,6 +55,8 @@ export function useAsignarCodigoBiometrico() {
       asignarCodigoBiometrico(personaId, codigo),
     onSuccess: (data) => {
       void queryClient.invalidateQueries({ queryKey: biometricoKeys.codigo(data.personaId) });
+      void queryClient.invalidateQueries({ queryKey: biometricoKeys.usuarios() });
+      void queryClient.invalidateQueries({ queryKey: biometricoKeys.personasSinCodigo() });
       toast.success(data.mensaje);
     },
     onError: (error: ApiClientError) => toast.error(error.message),
@@ -57,6 +69,8 @@ export function useQuitarCodigoBiometrico() {
     mutationFn: (personaId: string) => quitarCodigoBiometrico(personaId),
     onSuccess: (data) => {
       void queryClient.invalidateQueries({ queryKey: biometricoKeys.codigo(data.personaId) });
+      void queryClient.invalidateQueries({ queryKey: biometricoKeys.usuarios() });
+      void queryClient.invalidateQueries({ queryKey: biometricoKeys.personasSinCodigo() });
       toast.success(data.mensaje);
     },
     onError: (error: ApiClientError) => toast.error(error.message),
@@ -166,5 +180,38 @@ export function useDescartarMarcas() {
       toast.success(`${data.descartadas} marca(s) descartada(s).`);
     },
     onError: (error: ApiClientError) => toast.error(error.message),
+  });
+}
+
+/** Usuarios del reloj cruzados con las personas. `enabled` evita la consulta a quien no tiene el permiso. */
+export function useUsuariosReloj(filtros: FiltrosUsuariosReloj, enabled = true) {
+  return useQuery({
+    queryKey: [...biometricoKeys.usuarios(), "lista", filtros] as const,
+    queryFn: () => getUsuariosReloj(filtros),
+    enabled,
+    staleTime: 1000 * 30,
+    placeholderData: (previa) => previa,
+  });
+}
+
+export function useResumenUsuariosReloj(relojSerie?: string, enabled = true) {
+  return useQuery({
+    queryKey: [...biometricoKeys.usuarios(), "resumen", relojSerie ?? null] as const,
+    queryFn: () => getResumenUsuariosReloj(relojSerie),
+    enabled,
+    staleTime: 1000 * 30,
+  });
+}
+
+export function usePersonasSinCodigo(
+  filtros: { busqueda?: string; pagina?: number; limite?: number },
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: [...biometricoKeys.personasSinCodigo(), filtros] as const,
+    queryFn: () => getPersonasSinCodigo(filtros),
+    enabled,
+    staleTime: 1000 * 30,
+    placeholderData: (previa) => previa,
   });
 }
