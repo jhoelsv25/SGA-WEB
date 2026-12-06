@@ -15,6 +15,7 @@ export const variableFilterDefs: readonly ListFilterDef[] = [
       { label: "Todos", value: "todos" },
       { label: "Permisos", value: "permisos" },
       { label: "Seguridad", value: "seguridad" },
+      { label: "Asistencia", value: "asistencia" },
       { label: "Sesiones", value: "sesiones" },
       { label: "Supervisión", value: "supervision" },
       { label: "Aula Virtual", value: "aula_virtual" },
@@ -24,6 +25,8 @@ export const variableFilterDefs: readonly ListFilterDef[] = [
       { label: "Observación", value: "observacion" },
       { label: "Auditoría", value: "auditoria" },
       { label: "Convivencia", value: "convivencia" },
+      { label: "Configuración", value: "configuracion" },
+      { label: "Notificaciones", value: "notificaciones" },
     ],
   },
 ] as const;

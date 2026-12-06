@@ -14,7 +14,7 @@ import { VariablesGroupedList } from "./components/variables-grouped-list";
 import { EditVariableModal } from "./components/modals/edit-variable-modal";
 import { HistorialVariableModal } from "./components/modals/historial-variable-modal";
 import { PesosNotaModal } from "./components/modals/pesos-nota-modal";
-import { PREFIJO_PESO_NOTA } from "./consts";
+import { PREFIJO_PESO_NOTA, ubicacionDePermiso } from "./consts";
 import type { VariableSistema } from "./types";
 
 export function VariablesPage() {
@@ -54,11 +54,15 @@ export function VariablesPage() {
   };
 
   const handleUpdateSubmit = async (codigo: string, valor: string, motivoCambio: string) => {
-    await updateMutation.mutateAsync({
-      codigo,
-      payload: { valor, motivoCambio },
-    });
-    setEditModalOpen(false);
+    try {
+      await updateMutation.mutateAsync({
+        codigo,
+        payload: { valor, motivoCambio },
+      });
+      setEditModalOpen(false);
+    } catch {
+      // El aviso lo muestra el hook y el modal permanece abierto para corregir.
+    }
   };
 
   // Filtrado local por término de búsqueda (inmediato con searchInput o valor en URL)
@@ -68,13 +72,25 @@ export function VariablesPage() {
 
   const filteredVariables = React.useMemo(() => {
     if (!searchTerm) return variables;
-    return variables.filter(
-      (v) =>
+    return variables.filter((v) => {
+      if (
         v.codigo.toLowerCase().includes(searchTerm) ||
         v.descripcion.toLowerCase().includes(searchTerm) ||
-        v.modulo.toLowerCase().includes(searchTerm),
-    );
+        v.modulo.toLowerCase().includes(searchTerm)
+      ) {
+        return true;
+      }
+      if (v.codigo.startsWith("permiso.")) {
+        const { seccion, opcion } = ubicacionDePermiso(v.codigo);
+        return (
+          seccion.toLowerCase().includes(searchTerm) || opcion.toLowerCase().includes(searchTerm)
+        );
+      }
+      return false;
+    });
   }, [variables, searchTerm]);
+
+  const autoExpandPermisos = Boolean(searchTerm || selectedModulo === "permisos");
 
   const hasActiveFilters = Boolean(searchTerm || (selectedModulo && selectedModulo !== "todos"));
 
@@ -130,6 +146,7 @@ export function VariablesPage() {
           variables={filteredVariables}
           onEdit={handleEdit}
           onHistorial={handleHistorial}
+          autoExpandPermisos={autoExpandPermisos}
         />
       </PageState>
 

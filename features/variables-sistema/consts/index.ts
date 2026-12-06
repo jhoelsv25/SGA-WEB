@@ -9,6 +9,8 @@ import {
   Award01Icon,
   SlidersHorizontalIcon,
   UserGroupIcon,
+  Notification01Icon,
+  UserCheck01Icon,
 } from "@hugeicons/core-free-icons";
 
 export interface ModuloInfo {
@@ -61,7 +63,22 @@ export const MODULO_CONFIG: Record<string, ModuloInfo> = {
     label: "Convivencia y Conducta",
     icon: UserGroupIcon,
   },
+  asistencia: {
+    label: "Asistencia y Marcación",
+    icon: UserCheck01Icon,
+  },
+  configuracion: {
+    label: "Tablas y Configuración",
+    icon: SlidersHorizontalIcon,
+  },
+  notificaciones: {
+    label: "Notificaciones y Alertas",
+    icon: Notification01Icon,
+  },
 };
+
+export * from "./dependencias";
+export * from "./permisos-mapa";
 
 /** Los pesos de la nota comparten prefijo y se editan juntos porque deben sumar 100 %. */
 export const PREFIJO_PESO_NOTA = "nota.peso_";
