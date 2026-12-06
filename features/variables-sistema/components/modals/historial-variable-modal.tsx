@@ -9,6 +9,7 @@ import { Spinner } from "@/components/common/spinner";
 import { formatDateTime } from "@/lib/formatters/date";
 import { cn } from "@/lib/utils";
 import { useVariableHistorialQuery } from "../../hooks";
+import { separarLista } from "../../consts";
 import { cleanDescription } from "../../utils";
 import type { VariableSistema } from "../../types";
 
@@ -74,7 +75,13 @@ export function HistorialVariableModal({
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-baseline gap-2">
                     <span className="text-foreground font-mono text-base font-bold">
-                      {item.valor}
+                      {item.tipo === "booleano"
+                        ? item.valor === "true" || item.valor === "1"
+                          ? "Activado"
+                          : "Desactivado"
+                        : item.tipo === "lista"
+                          ? separarLista(item.valor).join(", ") || "Sin valores (desactivado)"
+                          : item.valor.trim() || "Sin definir"}
                     </span>
                     {item.unidad && (
                       <span className="text-muted-foreground text-xs font-normal">
