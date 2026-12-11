@@ -21,9 +21,11 @@ import { RegistrarAusenciaModal } from "@/features/ausencias-docente/components/
 import { ModalHorasReales } from "@/features/planificacion-sesiones";
 import {
   ModalContingencia,
+  ModalCorregirTema,
   ModalReemplazo,
   SalidasSinFirma,
   useContingenciaDisponible,
+  useEdicionTemaDisponible,
 } from "./components";
 import { getSesionesHoyColumns } from "./views";
 import { usePanelSesionesHoy, usePuedeGestionarSesiones } from "./hooks";
@@ -36,6 +38,8 @@ export function SesionesHoyPage() {
   const puedeGestionar = usePuedeGestionarSesiones();
   const puedeGestionarAusencias = usePuedeGestionarAusencias();
   const puedeFirmarContingencia = useContingenciaDisponible();
+  const puedeCorregirTema = useEdicionTemaDisponible();
+  const [aCorregirTema, setACorregirTema] = React.useState<Sesion | null>(null);
   const [aFirmar, setAFirmar] = React.useState<Sesion | null>(null);
   const [aReemplazar, setAReemplazar] = React.useState<Sesion | null>(null);
   const [aRegistrarAusencia, setARegistrarAusencia] = React.useState<Sesion | null>(null);
@@ -68,11 +72,14 @@ export function SesionesHoyPage() {
         onHorasReales: setAHorasReales,
         puedeFirmarContingencia,
         onContingencia: setAFirmar,
+        puedeCorregirTema,
+        onCorregirTema: setACorregirTema,
       }),
     [
       puedeGestionar,
       puedeGestionarAusencias,
       puedeFirmarContingencia,
+      puedeCorregirTema,
       handleReemplazo,
       handleRegistrarAusencia,
     ],
@@ -372,6 +379,11 @@ export function SesionesHoyPage() {
       <ModalContingencia
         sesion={aFirmar}
         onOpenChange={(abierto) => !abierto && setAFirmar(null)}
+      />
+
+      <ModalCorregirTema
+        sesion={aCorregirTema}
+        onOpenChange={(abierto) => !abierto && setACorregirTema(null)}
       />
 
       <ModalReemplazo
