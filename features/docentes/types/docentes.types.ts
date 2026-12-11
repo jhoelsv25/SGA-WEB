@@ -106,9 +106,19 @@ export interface CesarDocenteInput {
   motivo?: string;
 }
 
+export type VistaDetalleDocente = "resumen" | "secciones" | "horario" | "historico" | "todo";
+
 export interface DocenteDetalle {
   docente: Docente;
   anioAcademico: { id: string; anio: number; estado: string } | null;
+  conteos?: {
+    cursos: number;
+    tutorias: number;
+    horasPlan: number;
+    bloquesHorario: number;
+    notasHorario: number;
+    observacionesAula: number;
+  };
   cargaActual: Array<{
     cursoSeccionId: string;
     cursoNombre: string;
@@ -171,5 +181,21 @@ export interface DocenteDetalle {
     cursoNombre: string;
     seccionNombre: string;
     estado: string;
+  }>;
+  observacionesHorario?: Array<{
+    id: string;
+    seccionId: string;
+    horarioId: string | null;
+    diaSemana: number | null;
+    horaInicio: string | null;
+    horaFin: string | null;
+    cursoNombre: string | null;
+    seccionNombre: string;
+    tipo: "nota" | "observacion" | "cambio";
+    contenido: string;
+    documentoUrl: string | null;
+    autorNombre: string;
+    autorRol: string | null;
+    creadoEn: string;
   }>;
 }

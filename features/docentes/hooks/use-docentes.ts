@@ -12,6 +12,7 @@ import type {
   PaginatedDocentesResponse,
   ResumenDocentesResponse,
   UpdateDocenteInput,
+  VistaDetalleDocente,
 } from "../types/docentes.types";
 
 export const DOCENTES_QUERY_KEY = ["docentes"] as const;
@@ -45,11 +46,15 @@ export function useDocenteQuery(id?: string) {
   });
 }
 
-export function useDocenteDetalleQuery(id?: string) {
+export function useDocenteDetalleQuery(
+  id?: string,
+  vista: VistaDetalleDocente = "resumen",
+  enabled = true,
+) {
   return useQuery<DocenteDetalle, ApiClientError>({
-    queryKey: [...DOCENTES_QUERY_KEY, "detalle", id],
-    queryFn: () => docentesApi.getDocenteDetalle(id!),
-    enabled: Boolean(id),
+    queryKey: [...DOCENTES_QUERY_KEY, "detalle", id, vista],
+    queryFn: () => docentesApi.getDocenteDetalle(id!, vista),
+    enabled: Boolean(id) && enabled,
   });
 }
 

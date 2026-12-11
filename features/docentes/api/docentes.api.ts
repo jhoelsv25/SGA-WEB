@@ -9,6 +9,7 @@ import type {
   PaginatedDocentesResponse,
   ResumenDocentesResponse,
   UpdateDocenteInput,
+  VistaDetalleDocente,
 } from "../types/docentes.types";
 
 export const docentesApi = {
@@ -43,9 +44,14 @@ export const docentesApi = {
     }
   },
 
-  async getDocenteDetalle(id: string): Promise<DocenteDetalle> {
+  async getDocenteDetalle(
+    id: string,
+    vista: VistaDetalleDocente = "resumen",
+  ): Promise<DocenteDetalle> {
     try {
-      const { data } = await apiClient.get<DocenteDetalle>(`/docentes/${id}/detalle`);
+      const { data } = await apiClient.get<DocenteDetalle>(`/docentes/${id}/detalle`, {
+        params: { vista },
+      });
       return data;
     } catch (error) {
       handleApiError(error, "Error al cargar el perfil completo del docente.");
