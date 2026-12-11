@@ -37,7 +37,7 @@ import {
   useProponerHorarioIaMutation,
   usePuedeGestionarHorarios,
 } from "./hooks";
-import type { PropuestaHorarioIaResponse } from "./types";
+import type { BloqueHorario, PropuestaHorarioIaResponse } from "./types";
 import { GrillaSemanal } from "./views";
 import { ajustarHoraFinAlHueco } from "./utils";
 import { toast } from "@/lib/toast";
@@ -102,6 +102,7 @@ export function HorariosPage() {
   const [propuestaIa, setPropuestaIa] = useState<PropuestaHorarioIaResponse | null>(null);
   const [modalHorasOpen, setModalHorasOpen] = useState(false);
   const [modalObservacionesOpen, setModalObservacionesOpen] = useState(false);
+  const [bloqueObservacion, setBloqueObservacion] = useState<BloqueHorario | null>(null);
   const { data: observacionesHorario = [] } = useObservacionesHorarioQuery(seccionId);
 
   const cargaItems = useMemo(() => cargaData?.items ?? [], [cargaData]);
@@ -408,7 +409,10 @@ export function HorariosPage() {
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => setModalObservacionesOpen(true)}
+                      onClick={() => {
+                        setBloqueObservacion(null);
+                        setModalObservacionesOpen(true);
+                      }}
                       className="h-8 gap-1.5 rounded-lg px-3 text-xs font-semibold"
                     >
                       <HugeiconsIcon icon={FileEditIcon} className="size-3.5" />
@@ -442,7 +446,10 @@ export function HorariosPage() {
             {seccionId && (
               <Modal
                 open={modalObservacionesOpen}
-                onOpenChange={setModalObservacionesOpen}
+                onOpenChange={(open) => {
+                  setModalObservacionesOpen(open);
+                  if (!open) setBloqueObservacion(null);
+                }}
                 title="Histórico de notas y observaciones"
                 description="Registre acuerdos, observaciones o motivos de modificación de este horario escolar."
                 icon={FileEditIcon}
@@ -451,6 +458,8 @@ export function HorariosPage() {
                 <HistoricoObservacionesHorario
                   seccionId={seccionId}
                   puedeComentar={permisoGestionar}
+                  bloqueSeleccionado={bloqueObservacion}
+                  onLimpiarBloque={() => setBloqueObservacion(null)}
                 />
               </Modal>
             )}
@@ -473,6 +482,10 @@ export function HorariosPage() {
                 }}
                 onEditarBloque={(b) => dialogs.abrirEditarBloque(b)}
                 onEliminarBloque={(b) => dialogs.abrirEliminarBloque(b)}
+                onObservarBloque={(b) => {
+                  setBloqueObservacion(b);
+                  setModalObservacionesOpen(true);
+                }}
                 onProponerGrilla={() => dialogs.setProponerModalOpen(true)}
               />
             </section>

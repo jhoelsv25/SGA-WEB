@@ -12,7 +12,7 @@ import {
   useCrearObservacionHorarioMutation,
   useObservacionesHorarioQuery,
 } from "../hooks/use-horarios-query";
-import type { TipoObservacionHorario } from "../types";
+import type { BloqueHorario, TipoObservacionHorario } from "../types";
 
 const TIPOS: {
   id: TipoObservacionHorario;
@@ -23,6 +23,16 @@ const TIPOS: {
   { id: "nota", label: "Nota", tone: "info" },
   { id: "cambio", label: "Registro de cambio", tone: "neutral" },
 ];
+
+const NOMBRES_DIA: Record<number, string> = {
+  1: "Lunes",
+  2: "Martes",
+  3: "Miércoles",
+  4: "Jueves",
+  5: "Viernes",
+  6: "Sábado",
+  7: "Domingo",
+};
 
 function formatearFechaHora(iso: string): string {
   const fecha = new Date(iso.includes("T") ? iso : iso.replace(" ", "T"));
@@ -36,24 +46,64 @@ function formatearFechaHora(iso: string): string {
   });
 }
 
+function etiquetaBloque(params: {
+  diaSemana: number | null;
+  horaInicio: string | null;
+  horaFin: string | null;
+  cursoNombre: string | null;
+}): string | null {
+  if (!params.diaSemana && !params.horaInicio && !params.cursoNombre) return null;
+  const partes = [
+    params.diaSemana ? (NOMBRES_DIA[params.diaSemana] ?? `Día ${params.diaSemana}`) : null,
+    params.horaInicio && params.horaFin ? `${params.horaInicio}–${params.horaFin}` : null,
+    params.cursoNombre,
+  ].filter(Boolean);
+  return partes.join(" · ");
+}
+
 export function HistoricoObservacionesHorario({
   seccionId,
   puedeComentar,
+  bloqueSeleccionado,
+  onLimpiarBloque,
 }: {
   seccionId: string;
   puedeComentar: boolean;
+  bloqueSeleccionado?: BloqueHorario | null;
+  onLimpiarBloque?: () => void;
 }) {
   const { data: observaciones = [], isLoading } = useObservacionesHorarioQuery(seccionId);
   const crear = useCrearObservacionHorarioMutation();
   const [tipo, setTipo] = React.useState<TipoObservacionHorario>("observacion");
   const [contenido, setContenido] = React.useState("");
+  const [bloqueFiltroId, setBloqueFiltroId] = React.useState<string | null>(
+    bloqueSeleccionado?.id ?? null,
+  );
+  const [soloEsteBloque, setSoloEsteBloque] = React.useState(Boolean(bloqueSeleccionado));
+
+  if ((bloqueSeleccionado?.id ?? null) !== bloqueFiltroId) {
+    setBloqueFiltroId(bloqueSeleccionado?.id ?? null);
+    setSoloEsteBloque(Boolean(bloqueSeleccionado));
+  }
+
+  const observacionesVisibles = React.useMemo(() => {
+    if (!bloqueSeleccionado || !soloEsteBloque) return observaciones;
+    return observaciones.filter((o) => o.horarioId === bloqueSeleccionado.id);
+  }, [observaciones, bloqueSeleccionado, soloEsteBloque]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const texto = contenido.trim();
     if (!texto || crear.isPending) return;
     crear.mutate(
-      { seccionId, payload: { tipo, contenido: texto } },
+      {
+        seccionId,
+        payload: {
+          horarioId: bloqueSeleccionado?.id,
+          tipo,
+          contenido: texto,
+        },
+      },
       {
         onSuccess: () => {
           setContenido("");
@@ -77,11 +127,51 @@ export function HistoricoObservacionesHorario({
           </div>
         </div>
         <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-0.5 text-xs font-semibold">
-          {observaciones.length} {observaciones.length === 1 ? "registro" : "registros"}
+          {observacionesVisibles.length}{" "}
+          {observacionesVisibles.length === 1 ? "registro" : "registros"}
         </span>
       </div>
 
       <div className="space-y-4 p-4 sm:p-5">
+        {bloqueSeleccionado && (
+          <div className="border-primary/30 bg-primary/5 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs">
+            <div className="space-y-0.5">
+              <p className="text-primary font-semibold">
+                Bloque seleccionado:{" "}
+                {etiquetaBloque({
+                  diaSemana: bloqueSeleccionado.diaSemana,
+                  horaInicio: bloqueSeleccionado.horaInicio,
+                  horaFin: bloqueSeleccionado.horaFin,
+                  cursoNombre: bloqueSeleccionado.cursoNombre ?? "Clase",
+                })}
+              </p>
+              <p className="text-muted-foreground text-[11px]">
+                El ID del bloque, día, hora y curso se guardarán automáticamente.
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSoloEsteBloque((prev) => !prev)}
+                className="border-border/70 bg-background text-foreground hover:border-primary/40 cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors"
+              >
+                {soloEsteBloque
+                  ? `Ver todo el horario (${observaciones.length})`
+                  : "Solo este bloque"}
+              </button>
+              {onLimpiarBloque && (
+                <button
+                  type="button"
+                  onClick={onLimpiarBloque}
+                  className="text-muted-foreground hover:text-foreground cursor-pointer px-2 py-1 text-[11px] font-medium underline-offset-2 hover:underline"
+                >
+                  Nota general
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         {puedeComentar && (
           <form onSubmit={handleSubmit} className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -104,7 +194,11 @@ export function HistoricoObservacionesHorario({
             <Textarea
               value={contenido}
               onChange={(e) => setContenido(e.target.value)}
-              placeholder="Escriba una nota, observación o motivo de modificación del horario..."
+              placeholder={
+                bloqueSeleccionado
+                  ? `Escriba la observación para ${bloqueSeleccionado.cursoNombre ?? "este bloque"}...`
+                  : "Escriba una nota, observación o motivo de modificación del horario..."
+              }
               maxLength={1000}
               rows={2}
               disabled={crear.isPending}
@@ -112,7 +206,7 @@ export function HistoricoObservacionesHorario({
             />
             <div className="flex items-center justify-between gap-2">
               <span className="text-muted-foreground text-[11px]">
-                {contenido.length}/1000 caracteres · Se registrará su usuario, rol y fecha.
+                {contenido.length}/1000 caracteres · Se registrará su usuario, rol y fecha/hora.
               </span>
               <Button
                 type="submit"
@@ -132,14 +226,17 @@ export function HistoricoObservacionesHorario({
             <Spinner className="size-4" />
             <span>Cargando histórico...</span>
           </div>
-        ) : observaciones.length === 0 ? (
+        ) : observacionesVisibles.length === 0 ? (
           <p className="border-border/60 text-muted-foreground rounded-xl border border-dashed py-6 text-center text-xs">
-            Aún no hay notas ni observaciones registradas para este horario.
+            {bloqueSeleccionado && soloEsteBloque
+              ? "Aún no hay observaciones registradas para este bloque."
+              : "Aún no hay notas ni observaciones registradas para este horario."}
           </p>
         ) : (
           <ul className="divide-border/60 divide-y">
-            {observaciones.map((obs) => {
+            {observacionesVisibles.map((obs) => {
               const metaTipo = TIPOS.find((t) => t.id === obs.tipo) ?? TIPOS[0];
+              const bloqueLabel = etiquetaBloque(obs);
               return (
                 <li key={obs.id} className="space-y-1.5 py-3 first:pt-0 last:pb-0">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -147,6 +244,11 @@ export function HistoricoObservacionesHorario({
                       <StatusBadge tone={metaTipo.tone} size="sm">
                         {metaTipo.label}
                       </StatusBadge>
+                      {bloqueLabel && (
+                        <span className="border-primary/25 bg-primary/5 text-primary rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold">
+                          {bloqueLabel}
+                        </span>
+                      )}
                       <span className="text-foreground text-xs font-semibold">
                         {obs.autorNombre}
                       </span>

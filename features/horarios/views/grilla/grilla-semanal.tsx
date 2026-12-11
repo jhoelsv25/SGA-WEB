@@ -31,6 +31,7 @@ interface GrillaSemanalProps {
   ) => void;
   onEditarBloque: (bloque: BloqueHorario) => void;
   onEliminarBloque: (bloque: BloqueHorario) => void;
+  onObservarBloque?: (bloque: BloqueHorario) => void;
   onProponerGrilla?: () => void;
 }
 
@@ -45,6 +46,7 @@ export function GrillaSemanal({
   onAbrirNuevoBloque,
   onEditarBloque,
   onEliminarBloque,
+  onObservarBloque,
   onProponerGrilla,
 }: GrillaSemanalProps) {
   // Franjas horarias y duración base calculadas exclusivamente a partir de los datos
@@ -188,6 +190,7 @@ export function GrillaSemanal({
                           puedeGestionar={puedeGestionar}
                           onEditar={onEditarBloque}
                           onEliminar={onEliminarBloque}
+                          onObservar={onObservarBloque}
                         />
                       </td>
                     );

@@ -146,6 +146,11 @@ export type TipoObservacionHorario = "nota" | "observacion" | "cambio";
 export interface ObservacionHorario {
   id: string;
   seccionId: string;
+  horarioId: string | null;
+  diaSemana: number | null;
+  horaInicio: string | null;
+  horaFin: string | null;
+  cursoNombre: string | null;
   tipo: TipoObservacionHorario;
   contenido: string;
   autorId: string;
@@ -155,6 +160,7 @@ export interface ObservacionHorario {
 }
 
 export interface CrearObservacionHorarioPayload {
+  horarioId?: string;
   tipo?: TipoObservacionHorario;
   contenido: string;
 }
