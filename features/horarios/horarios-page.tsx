@@ -1,9 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Calendar03Icon, Clock01Icon, School01Icon } from "@hugeicons/core-free-icons";
+import {
+  Calendar03Icon,
+  Clock01Icon,
+  FileEditIcon,
+  School01Icon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/common/modal";
 import { PageHeader } from "@/components/common/page-header";
 import { PageState } from "@/components/common/page-state";
 import { StatusBadge } from "@/components/common/status-badge";
@@ -27,6 +33,7 @@ import {
   useHorarioSeccionQuery,
   useHorariosDialogs,
   useHorariosSeleccion,
+  useObservacionesHorarioQuery,
   useProponerHorarioIaMutation,
   usePuedeGestionarHorarios,
 } from "./hooks";
@@ -94,6 +101,8 @@ export function HorariosPage() {
 
   const [propuestaIa, setPropuestaIa] = useState<PropuestaHorarioIaResponse | null>(null);
   const [modalHorasOpen, setModalHorasOpen] = useState(false);
+  const [modalObservacionesOpen, setModalObservacionesOpen] = useState(false);
+  const { data: observacionesHorario = [] } = useObservacionesHorarioQuery(seccionId);
 
   const cargaItems = useMemo(() => cargaData?.items ?? [], [cargaData]);
   const bloquesHorario = useMemo(() => horarioData?.bloques ?? [], [horarioData]);
@@ -393,16 +402,30 @@ export function HorariosPage() {
                   </StatusBadge>
                 </div>
 
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setModalHorasOpen(true)}
-                  className="h-8 gap-1.5 rounded-lg px-3 text-xs font-semibold"
-                >
-                  <HugeiconsIcon icon={Clock01Icon} className="size-3.5" />
-                  <span>Ver Horas vs. Plan ({resumenHoras.length} asignaturas)</span>
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {seccionId && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setModalObservacionesOpen(true)}
+                      className="h-8 gap-1.5 rounded-lg px-3 text-xs font-semibold"
+                    >
+                      <HugeiconsIcon icon={FileEditIcon} className="size-3.5" />
+                      <span>Notas e histórico ({observacionesHorario.length})</span>
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setModalHorasOpen(true)}
+                    className="h-8 gap-1.5 rounded-lg px-3 text-xs font-semibold"
+                  >
+                    <HugeiconsIcon icon={Clock01Icon} className="size-3.5" />
+                    <span>Ver Horas vs. Plan ({resumenHoras.length} asignaturas)</span>
+                  </Button>
+                </div>
               </div>
             )}
 
@@ -414,6 +437,23 @@ export function HorariosPage() {
               advertencias={advertenciasPlan}
               mensajeVigencia={mensajeVigencia}
             />
+
+            {/* Modal rápido de Histórico de Notas y Observaciones */}
+            {seccionId && (
+              <Modal
+                open={modalObservacionesOpen}
+                onOpenChange={setModalObservacionesOpen}
+                title="Histórico de notas y observaciones"
+                description="Registre acuerdos, observaciones o motivos de modificación de este horario escolar."
+                icon={FileEditIcon}
+                size="2xl"
+              >
+                <HistoricoObservacionesHorario
+                  seccionId={seccionId}
+                  puedeComentar={permisoGestionar}
+                />
+              </Modal>
+            )}
 
             {/* Grilla semanal de clases ocupando el 100% del ancho */}
             <section className="w-full min-w-0">
