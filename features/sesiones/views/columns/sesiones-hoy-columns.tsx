@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
   Clock01Icon,
+  PencilEdit02Icon,
   SignatureIcon,
   UserRemove01Icon,
   UserSwitchIcon,
@@ -23,6 +24,8 @@ export interface SesionesHoyColumnsOptions {
   onHorasReales: (sesion: SesionPanel) => void;
   puedeFirmarContingencia: boolean;
   onContingencia: (sesion: SesionPanel) => void;
+  puedeCorregirTema: boolean;
+  onCorregirTema: (sesion: SesionPanel) => void;
 }
 
 export function getSesionesHoyColumns({
@@ -33,6 +36,8 @@ export function getSesionesHoyColumns({
   onHorasReales,
   puedeFirmarContingencia,
   onContingencia,
+  puedeCorregirTema,
+  onCorregirTema,
 }: SesionesHoyColumnsOptions): ColumnDef<SesionPanel>[] {
   return [
     {
@@ -153,6 +158,15 @@ export function getSesionesHoyColumns({
                   label: sinIngreso ? "Firmar ingreso" : "Firmar salida",
                   icon: SignatureIcon,
                   onClick: () => onContingencia(s),
+                },
+              ]
+            : []),
+          ...(puedeCorregirTema
+            ? [
+                {
+                  label: "Corregir tema",
+                  icon: PencilEdit02Icon,
+                  onClick: () => onCorregirTema(s),
                 },
               ]
             : []),

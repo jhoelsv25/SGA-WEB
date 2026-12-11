@@ -120,7 +120,7 @@ function SemanaView() {
                             <StatusBadge tone={e.tono}>{e.etiqueta}</StatusBadge>
                             {b.planificacionId && b.estado !== "ejecutada" && (
                               <Button variant="outline" onClick={() => setOrigen(b)}>
-                                Copiar a otra sección
+                                Copiar a otra sección o grado
                               </Button>
                             )}
                             <Button asChild variant="outline">
@@ -138,14 +138,13 @@ function SemanaView() {
             {origen && (
               <section className="border-border/80 space-y-2 rounded-2xl border p-4">
                 <h2 className="text-sm font-semibold">
-                  Copiar «{origen.titulo}» a bloques del mismo curso
+                  Copiar «{origen.titulo}» a bloques de la misma área, de cualquier grado
                 </h2>
                 <ul className="space-y-1">
                   {data.bloques
                     .filter(
                       (x) =>
-                        x.bloque.cursoNombre === origen.bloque.cursoNombre &&
-                        x.bloque.gradoNumero === origen.bloque.gradoNumero &&
+                        x.bloque.areaCurricular === origen.bloque.areaCurricular &&
                         x.bloque.horarioId !== origen.bloque.horarioId &&
                         !x.planificacionId,
                     )

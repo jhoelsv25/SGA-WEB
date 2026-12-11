@@ -1,5 +1,6 @@
 export * from "./estado-sesion";
 export * from "./modal-contingencia";
+export * from "./modal-corregir-tema";
 export * from "./salidas-sin-firma";
 export * from "./panel-mi-clase";
 export * from "./modal-texto";
