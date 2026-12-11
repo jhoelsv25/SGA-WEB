@@ -52,7 +52,10 @@ export function DocenteDetallePage({ docenteId }: { docenteId: string }) {
   const docente = data?.docente;
   const persona = docente?.persona;
   const conteos = data?.conteos;
-  const totalHistorico = (conteos?.notasHorario ?? 0) + (data?.resumenSesiones.total ?? 0);
+  const totalNotas = conteos?.notasHorario ?? 0;
+  const totalSesiones = data?.resumenSesiones.total ?? 0;
+  const totalObsAula = conteos?.observacionesAula ?? 0;
+  const totalHistorico = totalNotas + totalSesiones + totalObsAula;
 
   return (
     <div className="animate-in fade-in-50 flex flex-col gap-5 duration-300">
@@ -125,6 +128,7 @@ export function DocenteDetallePage({ docenteId }: { docenteId: string }) {
                 >
                   <TabsTrigger
                     value="historico"
+                    title={`${totalNotas} notas del horario · ${totalSesiones} sesiones · ${totalObsAula} observaciones de aula`}
                     className="text-muted-foreground hover:text-foreground data-active:text-primary after:bg-primary flex-none gap-2 rounded-none px-4 py-2.5 text-xs font-semibold after:bottom-0 after:h-0.5"
                   >
                     <HugeiconsIcon icon={Clock01Icon} className="size-4" />
@@ -136,11 +140,12 @@ export function DocenteDetallePage({ docenteId }: { docenteId: string }) {
                           : "bg-muted text-muted-foreground"
                       }`}
                     >
-                      {totalHistorico}
+                      {totalHistorico} reg.
                     </span>
                   </TabsTrigger>
                   <TabsTrigger
                     value="secciones"
+                    title={`${conteos?.cursos ?? 0} cursos asignados`}
                     className="text-muted-foreground hover:text-foreground data-active:text-primary after:bg-primary flex-none gap-2 rounded-none px-4 py-2.5 text-xs font-semibold after:bottom-0 after:h-0.5"
                   >
                     <HugeiconsIcon icon={BookOpen01Icon} className="size-4" />
@@ -152,11 +157,12 @@ export function DocenteDetallePage({ docenteId }: { docenteId: string }) {
                           : "bg-muted text-muted-foreground"
                       }`}
                     >
-                      {conteos?.cursos ?? 0}
+                      {conteos?.cursos ?? 0} cursos
                     </span>
                   </TabsTrigger>
                   <TabsTrigger
                     value="horario"
+                    title={`${conteos?.bloquesHorario ?? 0} bloques (${conteos?.horasPlan ?? 0} horas pedagógicas semanales)`}
                     className="text-muted-foreground hover:text-foreground data-active:text-primary after:bg-primary flex-none gap-2 rounded-none px-4 py-2.5 text-xs font-semibold after:bottom-0 after:h-0.5"
                   >
                     <HugeiconsIcon icon={Calendar03Icon} className="size-4" />
@@ -168,7 +174,7 @@ export function DocenteDetallePage({ docenteId }: { docenteId: string }) {
                           : "bg-muted text-muted-foreground"
                       }`}
                     >
-                      {conteos?.bloquesHorario ?? 0}
+                      {conteos?.horasPlan ?? 0} h
                     </span>
                   </TabsTrigger>
                 </TabsList>

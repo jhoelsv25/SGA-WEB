@@ -115,7 +115,7 @@ export function DocentePerfilHeader({ data }: { data: DocenteDetalle }) {
   const residencia = [persona.direccion, persona.distrito].filter(Boolean).join(" · ");
 
   return (
-    <aside className="border-border/70 bg-card divide-border/60 divide-y overflow-hidden rounded-2xl border shadow-xs lg:sticky lg:top-6">
+    <aside className="border-border/70 bg-card divide-border/60 divide-y overflow-hidden rounded-2xl border shadow-xs lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
       {/* Cabecera visual con foto destacada + identidad */}
       <div>
         <div className="from-primary/15 via-primary/5 h-16 bg-gradient-to-br to-transparent" />
