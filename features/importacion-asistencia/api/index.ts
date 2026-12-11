@@ -59,6 +59,12 @@ export const corregirMarcas = (
     "No se pudieron corregir las marcas.",
   );
 
+export const ignorarSinVincular = (id: string) =>
+  llamar(
+    () => apiClient.post<DetalleImportacion>(`${RUTA}/${id}/ignorar-sin-vincular`),
+    "No se pudieron ignorar los códigos.",
+  );
+
 export const confirmarImportacion = (id: string, reemplazar: boolean) =>
   llamar(
     () =>

@@ -20,6 +20,7 @@ import {
   useConfirmar,
   useDescartar,
   useDetalleImportacion,
+  useIgnorarSinVincular,
   useImportaciones,
   useSubirExcel,
 } from "./hooks";
@@ -63,6 +64,7 @@ export function ImportarAsistenciaPage() {
   const [vinculando, setVinculando] = React.useState<EmpleadoImportado | null>(null);
   const [pidiendoReemplazo, setPidiendoReemplazo] = React.useState(false);
   const [pidiendoCierre, setPidiendoCierre] = React.useState(false);
+  const [pidiendoIgnorar, setPidiendoIgnorar] = React.useState(false);
 
   const lista = useImportaciones();
   const detalle = useDetalleImportacion(importacionId);
@@ -73,6 +75,7 @@ export function ImportarAsistenciaPage() {
   });
   const confirmar = useConfirmar(importacionId);
   const cerrar = useCerrarMes(importacionId);
+  const ignorar = useIgnorarSinVincular(importacionId);
   const descartar = useDescartar(importacionId, () => setImportacionId(null));
 
   const datos = detalle.data;
@@ -200,10 +203,15 @@ export function ImportarAsistenciaPage() {
                 </p>
               ))}
               {esBorrador && datos.resumen.sinVincular > 0 && (
-                <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
-                  Hay {datos.resumen.sinVincular} código(s) sin vincular. Haga clic en el nombre en
-                  amarillo para elegir a la persona (o ignorarlo) antes de confirmar.
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
+                  <p>
+                    Hay {datos.resumen.sinVincular} código(s) sin vincular. Haga clic en el nombre
+                    en amarillo para elegir a la persona (o ignorarlo) antes de confirmar.
+                  </p>
+                  <Button size="sm" variant="outline" onClick={() => setPidiendoIgnorar(true)}>
+                    Ignorar los que quedan sin vincular
+                  </Button>
+                </div>
               )}
 
               <Leyenda />
@@ -267,6 +275,16 @@ export function ImportarAsistenciaPage() {
         confirmText="Reemplazar"
         isLoading={confirmar.isPending}
         onConfirm={() => confirmar.mutate(true, { onSuccess: () => setPidiendoReemplazo(false) })}
+      />
+      <ConfirmDialog
+        open={pidiendoIgnorar}
+        onOpenChange={setPidiendoIgnorar}
+        variant="warning"
+        title="¿Ignorar los códigos sin vincular?"
+        description={`Las ${datos?.resumen.sinVincular ?? 0} personas sin vincular no tendrán asistencia en este mes. Podrá vincular alguna después, antes de confirmar.`}
+        confirmText="Ignorarlos"
+        isLoading={ignorar.isPending}
+        onConfirm={() => ignorar.mutate(undefined, { onSuccess: () => setPidiendoIgnorar(false) })}
       />
       <ConfirmDialog
         open={pidiendoCierre}

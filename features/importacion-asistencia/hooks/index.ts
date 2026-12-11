@@ -11,6 +11,7 @@ import {
   descartarBorrador,
   getCierreDisponible,
   getDetalleImportacion,
+  ignorarSinVincular,
   listarImportaciones,
   subirExcel,
   vincularCodigo,
@@ -78,6 +79,9 @@ export function useSubirExcel(alTerminar: (detalle: DetalleImportacion) => void)
 
 export const useVincular = (id: string | null) =>
   useMutacionDeDetalle(id, (payload: VincularPayload) => vincularCodigo(id as string, payload));
+
+export const useIgnorarSinVincular = (id: string | null) =>
+  useMutacionDeDetalle(id, () => ignorarSinVincular(id as string));
 
 export const useCorregirMarcas = (id: string | null) =>
   useMutacionDeDetalle(id, (payload: { codigo: string; fecha: string; marcas: string[] }) =>
