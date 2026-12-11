@@ -17,11 +17,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import {
-  useCrearObservacionHorarioMutation,
-  useObservacionesHorarioQuery,
-} from "../hooks/use-horarios-query";
-import type { BloqueHorario, TipoObservacionHorario } from "../types";
+import { useCrearObservacionHorarioMutation, useObservacionesHorarioQuery } from "../hooks";
+import type { BloqueObservacionContexto, TipoObservacionHorario } from "../types";
 
 const TIPOS: {
   id: TipoObservacionHorario;
@@ -94,7 +91,7 @@ export function HistoricoObservacionesHorario({
 }: {
   seccionId: string;
   puedeComentar: boolean;
-  bloqueSeleccionado?: BloqueHorario | null;
+  bloqueSeleccionado?: BloqueObservacionContexto | null;
   onLimpiarBloque?: () => void;
 }) {
   const { data: observaciones = [], isLoading } = useObservacionesHorarioQuery(seccionId);

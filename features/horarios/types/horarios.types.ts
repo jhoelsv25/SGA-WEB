@@ -140,29 +140,3 @@ export interface BloquesLoteResponse {
   totalCreados: number;
   advertencias: string[];
 }
-
-export type TipoObservacionHorario = "nota" | "observacion" | "cambio";
-
-export interface ObservacionHorario {
-  id: string;
-  seccionId: string;
-  horarioId: string | null;
-  diaSemana: number | null;
-  horaInicio: string | null;
-  horaFin: string | null;
-  cursoNombre: string | null;
-  tipo: TipoObservacionHorario;
-  contenido: string;
-  documentoUrl: string | null;
-  autorId: string;
-  autorNombre: string;
-  autorRol: string | null;
-  creadoEn: string;
-}
-
-export interface CrearObservacionHorarioPayload {
-  horarioId?: string;
-  tipo?: TipoObservacionHorario;
-  contenido: string;
-  documentoUrl?: string;
-}

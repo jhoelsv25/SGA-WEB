@@ -14,11 +14,14 @@ import { PageHeader } from "@/components/common/page-header";
 import { PageState } from "@/components/common/page-state";
 import { StatusBadge } from "@/components/common/status-badge";
 import { useGradosQuery } from "@/features/grados";
+import {
+  HistoricoObservacionesHorario,
+  useObservacionesHorarioQuery,
+} from "@/features/horarios-observaciones";
 import { ImportarButton } from "@/features/importacion";
 import {
   AvisoSeccionCerrada,
   AvisosYAdvertencias,
-  HistoricoObservacionesHorario,
   HorariosDialogsContainer,
   HorariosHeaderActions,
   ModalResumenHoras,
@@ -33,7 +36,6 @@ import {
   useHorarioSeccionQuery,
   useHorariosDialogs,
   useHorariosSeleccion,
-  useObservacionesHorarioQuery,
   useProponerHorarioIaMutation,
   usePuedeGestionarHorarios,
 } from "./hooks";
