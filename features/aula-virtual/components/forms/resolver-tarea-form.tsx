@@ -204,13 +204,28 @@ export function ResolverTareaForm({
         </div>
       </div>
 
-      {/* Instrucciones de la tarea */}
-      {tarea.instrucciones && (
-        <div className="bg-muted/30 rounded-lg border p-3 text-sm">
+      {/* Instrucciones y archivos adjuntos de la tarea */}
+      {(tarea.instrucciones || (tarea.adjuntos && tarea.adjuntos.length > 0)) && (
+        <div className="bg-muted/30 space-y-2.5 rounded-lg border p-3 text-sm">
           <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
             Consigna
           </p>
-          <p className="mt-1 whitespace-pre-line">{tarea.instrucciones}</p>
+          {tarea.instrucciones && <p className="whitespace-pre-line">{tarea.instrucciones}</p>}
+          {tarea.adjuntos && tarea.adjuntos.length > 0 && (
+            <div className="flex flex-wrap gap-2 pt-1">
+              {tarea.adjuntos.map((adj, idx) => (
+                <a
+                  key={`${adj.url}-${idx}`}
+                  href={urlDeArchivo(adj.url)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="border-primary/25 bg-primary/5 text-primary hover:bg-primary/10 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors"
+                >
+                  <span className="max-w-60 truncate">{adj.nombre || "Archivo adjunto"}</span>
+                </a>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

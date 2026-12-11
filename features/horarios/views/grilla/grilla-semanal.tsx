@@ -14,6 +14,7 @@ interface GrillaSemanalProps {
   bloquesPropuestos: BloquePropuesta[];
   puedeGestionar: boolean;
   docenteFiltroNombre?: string | null;
+  docenteIdPorCursoSeccion?: Record<string, string>;
   cursoSeleccionado?: CargaItemHorario | null;
   onAsignarCursoASlot: (
     diaSemana: number,
@@ -30,6 +31,7 @@ interface GrillaSemanalProps {
   ) => void;
   onEditarBloque: (bloque: BloqueHorario) => void;
   onEliminarBloque: (bloque: BloqueHorario) => void;
+  onObservarBloque?: (bloque: BloqueHorario) => void;
   onProponerGrilla?: () => void;
 }
 
@@ -38,11 +40,13 @@ export function GrillaSemanal({
   bloquesPropuestos,
   puedeGestionar,
   docenteFiltroNombre,
+  docenteIdPorCursoSeccion,
   cursoSeleccionado = null,
   onAsignarCursoASlot,
   onAbrirNuevoBloque,
   onEditarBloque,
   onEliminarBloque,
+  onObservarBloque,
   onProponerGrilla,
 }: GrillaSemanalProps) {
   // Franjas horarias y duración base calculadas exclusivamente a partir de los datos
@@ -171,6 +175,11 @@ export function GrillaSemanal({
                       >
                         <CeldaBloque
                           bloque={bloqueExistente}
+                          docenteId={
+                            bloqueExistente.cursoSeccionId
+                              ? docenteIdPorCursoSeccion?.[bloqueExistente.cursoSeccionId]
+                              : undefined
+                          }
                           duracionBaseClase={duracionBaseClase}
                           span={span}
                           dimmed={Boolean(
@@ -181,6 +190,7 @@ export function GrillaSemanal({
                           puedeGestionar={puedeGestionar}
                           onEditar={onEditarBloque}
                           onEliminar={onEliminarBloque}
+                          onObservar={onObservarBloque}
                         />
                       </td>
                     );

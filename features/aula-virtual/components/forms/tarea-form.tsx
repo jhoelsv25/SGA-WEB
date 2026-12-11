@@ -4,6 +4,7 @@ import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Add01Icon,
+  Attachment01Icon,
   Cancel01Icon,
   CheckmarkCircle02Icon,
   Delete02Icon,
@@ -20,6 +21,7 @@ import { Switch } from "@/components/ui/switch";
 import { SelectOption, type SelectOptionItem } from "@/components/common/select";
 import { toast } from "@/lib/toast";
 import { aValorDateTimeLocal } from "@/lib/formatters/date";
+import { subirAdjuntoTarea, urlDeArchivo } from "../../api";
 import { useActualizarTarea, useCrearTarea, useEstadoIaTareas } from "../../hooks";
 import {
   ModalAsistenteIaTarea,
@@ -27,6 +29,7 @@ import {
 } from "../modals/modal-asistente-ia-tarea";
 import { SelectorFormatosArchivo } from "./selector-formatos-archivo";
 import type {
+  AdjuntoMaterial,
   CalculoNotaIntentos,
   Pregunta,
   RevelarRespuestas,
@@ -124,6 +127,9 @@ export function TareaForm({
 
   const [titulo, setTitulo] = React.useState(tarea?.titulo ?? "");
   const [instrucciones, setInstrucciones] = React.useState(tarea?.instrucciones ?? "");
+  const [adjuntos, setAdjuntos] = React.useState<AdjuntoMaterial[]>(tarea?.adjuntos ?? []);
+  const [subiendoAdjunto, setSubiendoAdjunto] = React.useState(false);
+  const inputAdjuntoRef = React.useRef<HTMLInputElement | null>(null);
   const [tipo, setTipo] = React.useState<TipoTarea>(tarea?.tipo ?? "trabajo");
   const [unidadId, setUnidadId] = React.useState<string>(tarea?.unidadId ?? unidadIdDefecto ?? "");
   const [fechaLimite, setFechaLimite] = React.useState(() => {
@@ -274,6 +280,7 @@ export function TareaForm({
     const payload = {
       titulo: titulo.trim(),
       instrucciones: instrucciones.trim() || undefined,
+      adjuntos,
       tipo,
       fechaLimite: new Date(fechaLimite).toISOString(),
       permiteEntregaTardia,
@@ -303,7 +310,35 @@ export function TareaForm({
     }
   };
 
-  const isPending = crear.isPending || actualizar.isPending;
+  const handleSubirAdjuntos = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const archivos = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (archivos.length === 0) return;
+    setSubiendoAdjunto(true);
+    try {
+      const subidos: AdjuntoMaterial[] = [];
+      for (const archivo of archivos) {
+        const res = await subirAdjuntoTarea(cursoSeccionId, archivo);
+        subidos.push(res);
+      }
+      setAdjuntos((prev) => [...prev, ...subidos]);
+      toast.success(
+        subidos.length === 1
+          ? "Archivo adjuntado a la actividad."
+          : `${subidos.length} archivos adjuntados a la actividad.`,
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo subir el archivo.");
+    } finally {
+      setSubiendoAdjunto(false);
+    }
+  };
+
+  const quitarAdjunto = (idx: number) => {
+    setAdjuntos((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const isPending = crear.isPending || actualizar.isPending || subiendoAdjunto;
 
   const unidadSeleccionadaTitulo = React.useMemo(
     () => unidades.find((u) => u.id === unidadId)?.titulo,
@@ -419,6 +454,73 @@ export function TareaForm({
             rows={3}
             className="mt-1 resize-y"
           />
+        </div>
+
+        {/* Archivos adjuntos de la consigna (ficha, PDF, Word, imagen, etc.) */}
+        <div className="space-y-2 rounded-xl border border-dashed p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-foreground text-xs font-semibold">
+                Archivos adjuntos de la consigna (opcional)
+              </p>
+              <p className="text-muted-foreground text-[11px]">
+                Puede subir una ficha, guía, PDF, Word o imagen en lugar de escribir toda la
+                consigna.
+              </p>
+            </div>
+            <input
+              ref={inputAdjuntoRef}
+              type="file"
+              multiple
+              className="hidden"
+              onChange={(e) => void handleSubirAdjuntos(e)}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={subiendoAdjunto}
+              onClick={() => inputAdjuntoRef.current?.click()}
+              className="h-8 gap-1.5 rounded-lg text-xs font-semibold"
+            >
+              <HugeiconsIcon icon={Upload01Icon} size={14} />
+              <span>{subiendoAdjunto ? "Subiendo..." : "Subir archivo"}</span>
+            </Button>
+          </div>
+
+          {adjuntos.length > 0 && (
+            <ul className="space-y-1.5 pt-1">
+              {adjuntos.map((adj, idx) => (
+                <li
+                  key={`${adj.url}-${idx}`}
+                  className="bg-muted/50 flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs"
+                >
+                  <a
+                    href={urlDeArchivo(adj.url)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-primary flex min-w-0 items-center gap-1.5 font-medium hover:underline"
+                  >
+                    <HugeiconsIcon icon={Attachment01Icon} size={14} className="shrink-0" />
+                    <span className="truncate">{adj.nombre || "Archivo adjunto"}</span>
+                    {adj.tamanoBytes ? (
+                      <span className="text-muted-foreground shrink-0 text-[11px] font-normal">
+                        ({Math.max(1, Math.round(adj.tamanoBytes / 1024))} KB)
+                      </span>
+                    ) : null}
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => quitarAdjunto(idx)}
+                    className="text-muted-foreground hover:text-destructive shrink-0 rounded p-0.5 transition-colors"
+                    aria-label="Quitar archivo adjunto"
+                  >
+                    <HugeiconsIcon icon={Cancel01Icon} size={14} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         {unidades.length > 0 && (

@@ -3,7 +3,12 @@
 import * as React from "react";
 import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowRight01Icon, BookOpen01Icon, UserGroupIcon } from "@hugeicons/core-free-icons";
+import {
+  ArrowRight01Icon,
+  BookOpen01Icon,
+  Clock01Icon,
+  UserGroupIcon,
+} from "@hugeicons/core-free-icons";
 import type { CursoAula } from "../../types";
 import { obtenerEstiloCurso } from "../../utils";
 
@@ -38,7 +43,7 @@ export function CursoClassroomCard({
         </div>
 
         <div className="flex items-start justify-between gap-2">
-          <span className="inline-flex items-center rounded-lg bg-white/25 px-2.5 py-0.5 text-xs font-bold tracking-wide text-white shadow-2xs backdrop-blur-md border border-white/20">
+          <span className="inline-flex items-center rounded-lg border border-white/20 bg-white/25 px-2.5 py-0.5 text-xs font-bold tracking-wide text-white shadow-2xs backdrop-blur-md">
             {curso.seccionNombre}
           </span>
           <span className="text-xs font-medium text-white/85">
@@ -68,6 +73,19 @@ export function CursoClassroomCard({
               </p>
             </div>
           </div>
+
+          {/* Horario de hoy si el curso tiene clases programadas hoy */}
+          {curso.bloquesHoy && curso.bloquesHoy.length > 0 && (
+            <div className="border-primary/20 bg-primary/5 text-primary flex items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-[11px]">
+              <span className="inline-flex items-center gap-1 font-semibold">
+                <HugeiconsIcon icon={Clock01Icon} size={13} />
+                <span>Hoy</span>
+              </span>
+              <span className="truncate font-mono font-semibold">
+                {curso.bloquesHoy.map((b) => `${b.horaInicio}–${b.horaFin}`).join(" · ")}
+              </span>
+            </div>
+          )}
 
           {/* Estado de matrícula de estudiantes */}
           {typeof curso.totalEstudiantes === "number" && (

@@ -1,6 +1,7 @@
 "use client";
 
-import { Edit01Icon, Delete02Icon, Clock01Icon } from "@hugeicons/core-free-icons";
+import Link from "next/link";
+import { Edit01Icon, Delete02Icon, Clock01Icon, FileEditIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -9,12 +10,14 @@ import { getContrasteColor, formatearRangoHora, convertirHoraAMinutos } from "..
 
 interface CeldaBloqueProps {
   bloque: BloqueHorario;
+  docenteId?: string | null;
   duracionBaseClase?: number;
   puedeGestionar: boolean;
   span?: number;
   dimmed?: boolean;
   onEditar: (bloque: BloqueHorario) => void;
   onEliminar: (bloque: BloqueHorario) => void;
+  onObservar?: (bloque: BloqueHorario) => void;
 }
 
 // Altura base en píxeles por cada slot de 15 minutos en la grilla
@@ -22,12 +25,14 @@ const ALTURA_SLOT_PX = 34;
 
 export function CeldaBloque({
   bloque,
+  docenteId,
   duracionBaseClase,
   puedeGestionar,
   span,
   dimmed = false,
   onEditar,
   onEliminar,
+  onObservar,
 }: CeldaBloqueProps) {
   const esReceso = bloque.tipoBloque === "receso";
   const duracionMinutos =
@@ -151,9 +156,19 @@ export function CeldaBloque({
           )}
         </div>
 
-        <p className="text-[11px] opacity-90">
-          {bloque.docenteNombre ? bloque.docenteNombre : "Docente no asignado"}
-        </p>
+        {bloque.docenteNombre && docenteId ? (
+          <Link
+            href={`/admin/docentes/${docenteId}`}
+            className="inline-block text-[11px] underline-offset-2 opacity-95 hover:underline"
+            title={`Ver perfil de ${bloque.docenteNombre}`}
+          >
+            {bloque.docenteNombre}
+          </Link>
+        ) : (
+          <p className="text-[11px] opacity-90">
+            {bloque.docenteNombre ? bloque.docenteNombre : "Docente no asignado"}
+          </p>
+        )}
 
         {bloque.aula && (
           <p className="text-[10px] opacity-80">
@@ -167,30 +182,48 @@ export function CeldaBloque({
           {formatearRangoHora(bloque.horaInicio, bloque.horaFin)}
         </span>
 
-        {puedeGestionar && (
+        {(puedeGestionar || onObservar) && (
           <div className="flex items-center gap-1 opacity-90 transition-opacity group-hover:opacity-100">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => onEditar(bloque)}
-              className="size-7 rounded-md hover:bg-black/15 hover:text-inherit dark:hover:bg-white/20"
-              style={{ color: contraste.color }}
-              aria-label={`Editar bloque de ${bloque.cursoNombre}`}
-            >
-              <HugeiconsIcon icon={Edit01Icon} className="size-3.5" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => onEliminar(bloque)}
-              className="size-7 rounded-md hover:bg-black/15 hover:text-inherit dark:hover:bg-white/20"
-              style={{ color: contraste.color }}
-              aria-label={`Eliminar bloque de ${bloque.cursoNombre}`}
-            >
-              <HugeiconsIcon icon={Delete02Icon} className="size-3.5" />
-            </Button>
+            {onObservar && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => onObservar(bloque)}
+                className="size-7 rounded-md hover:bg-black/15 hover:text-inherit dark:hover:bg-white/20"
+                style={{ color: contraste.color }}
+                title="Registrar nota u observación en este bloque"
+                aria-label={`Registrar observación en bloque de ${bloque.cursoNombre}`}
+              >
+                <HugeiconsIcon icon={FileEditIcon} className="size-3.5" />
+              </Button>
+            )}
+            {puedeGestionar && (
+              <>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => onEditar(bloque)}
+                  className="size-7 rounded-md hover:bg-black/15 hover:text-inherit dark:hover:bg-white/20"
+                  style={{ color: contraste.color }}
+                  aria-label={`Editar bloque de ${bloque.cursoNombre}`}
+                >
+                  <HugeiconsIcon icon={Edit01Icon} className="size-3.5" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => onEliminar(bloque)}
+                  className="size-7 rounded-md hover:bg-black/15 hover:text-inherit dark:hover:bg-white/20"
+                  style={{ color: contraste.color }}
+                  aria-label={`Eliminar bloque de ${bloque.cursoNombre}`}
+                >
+                  <HugeiconsIcon icon={Delete02Icon} className="size-3.5" />
+                </Button>
+              </>
+            )}
           </div>
         )}
       </div>

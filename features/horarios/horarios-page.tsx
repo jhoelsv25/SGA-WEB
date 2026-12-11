@@ -1,13 +1,23 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Calendar03Icon, Clock01Icon, School01Icon } from "@hugeicons/core-free-icons";
+import {
+  Calendar03Icon,
+  Clock01Icon,
+  FileEditIcon,
+  School01Icon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/common/modal";
 import { PageHeader } from "@/components/common/page-header";
 import { PageState } from "@/components/common/page-state";
 import { StatusBadge } from "@/components/common/status-badge";
 import { useGradosQuery } from "@/features/grados";
+import {
+  HistoricoObservacionesHorario,
+  useObservacionesHorarioQuery,
+} from "@/features/horarios-observaciones";
 import { ImportarButton } from "@/features/importacion";
 import {
   AvisoSeccionCerrada,
@@ -29,7 +39,7 @@ import {
   useProponerHorarioIaMutation,
   usePuedeGestionarHorarios,
 } from "./hooks";
-import type { PropuestaHorarioIaResponse } from "./types";
+import type { BloqueHorario, PropuestaHorarioIaResponse } from "./types";
 import { GrillaSemanal } from "./views";
 import { ajustarHoraFinAlHueco } from "./utils";
 import { toast } from "@/lib/toast";
@@ -93,6 +103,9 @@ export function HorariosPage() {
 
   const [propuestaIa, setPropuestaIa] = useState<PropuestaHorarioIaResponse | null>(null);
   const [modalHorasOpen, setModalHorasOpen] = useState(false);
+  const [modalObservacionesOpen, setModalObservacionesOpen] = useState(false);
+  const [bloqueObservacion, setBloqueObservacion] = useState<BloqueHorario | null>(null);
+  const { data: observacionesHorario = [] } = useObservacionesHorarioQuery(seccionId);
 
   const cargaItems = useMemo(() => cargaData?.items ?? [], [cargaData]);
   const bloquesHorario = useMemo(() => horarioData?.bloques ?? [], [horarioData]);
@@ -121,6 +134,16 @@ export function HorariosPage() {
     return Array.from(map.entries())
       .map(([id, nombre]) => ({ id, nombre }))
       .sort((a, b) => a.nombre.localeCompare(b.nombre));
+  }, [cargaItems]);
+
+  const docenteIdPorCursoSeccion = useMemo(() => {
+    const mapa: Record<string, string> = {};
+    cargaItems.forEach((item) => {
+      if (item.docente?.id) {
+        mapa[item.id] = item.docente.id;
+      }
+    });
+    return mapa;
   }, [cargaItems]);
 
   const docenteFiltroId = useMemo(() => {
@@ -382,16 +405,33 @@ export function HorariosPage() {
                   </StatusBadge>
                 </div>
 
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setModalHorasOpen(true)}
-                  className="h-8 gap-1.5 rounded-lg px-3 text-xs font-semibold"
-                >
-                  <HugeiconsIcon icon={Clock01Icon} className="size-3.5" />
-                  <span>Ver Horas vs. Plan ({resumenHoras.length} asignaturas)</span>
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {seccionId && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setBloqueObservacion(null);
+                        setModalObservacionesOpen(true);
+                      }}
+                      className="h-8 gap-1.5 rounded-lg px-3 text-xs font-semibold"
+                    >
+                      <HugeiconsIcon icon={FileEditIcon} className="size-3.5" />
+                      <span>Notas e histórico ({observacionesHorario.length})</span>
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setModalHorasOpen(true)}
+                    className="h-8 gap-1.5 rounded-lg px-3 text-xs font-semibold"
+                  >
+                    <HugeiconsIcon icon={Clock01Icon} className="size-3.5" />
+                    <span>Ver Horas vs. Plan ({resumenHoras.length} asignaturas)</span>
+                  </Button>
+                </div>
               </div>
             )}
 
@@ -404,6 +444,28 @@ export function HorariosPage() {
               mensajeVigencia={mensajeVigencia}
             />
 
+            {/* Modal rápido de Histórico de Notas y Observaciones */}
+            {seccionId && (
+              <Modal
+                open={modalObservacionesOpen}
+                onOpenChange={(open) => {
+                  setModalObservacionesOpen(open);
+                  if (!open) setBloqueObservacion(null);
+                }}
+                title="Histórico de notas y observaciones"
+                description="Registre acuerdos, observaciones o motivos de modificación de este horario escolar."
+                icon={FileEditIcon}
+                size="2xl"
+              >
+                <HistoricoObservacionesHorario
+                  seccionId={seccionId}
+                  puedeComentar={permisoGestionar}
+                  bloqueSeleccionado={bloqueObservacion}
+                  onLimpiarBloque={() => setBloqueObservacion(null)}
+                />
+              </Modal>
+            )}
+
             {/* Grilla semanal de clases ocupando el 100% del ancho */}
             <section className="w-full min-w-0">
               <GrillaSemanal
@@ -413,6 +475,7 @@ export function HorariosPage() {
                 docenteFiltroNombre={
                   docentesDeLaSeccion.find((d) => d.id === docenteFiltroId)?.nombre
                 }
+                docenteIdPorCursoSeccion={docenteIdPorCursoSeccion}
                 onAsignarCursoASlot={handleAsignarCursoASlot}
                 onAbrirNuevoBloque={(d, ini, fin, tipo) => {
                   const horaFinAjustada =
@@ -421,9 +484,21 @@ export function HorariosPage() {
                 }}
                 onEditarBloque={(b) => dialogs.abrirEditarBloque(b)}
                 onEliminarBloque={(b) => dialogs.abrirEliminarBloque(b)}
+                onObservarBloque={(b) => {
+                  setBloqueObservacion(b);
+                  setModalObservacionesOpen(true);
+                }}
                 onProponerGrilla={() => dialogs.setProponerModalOpen(true)}
               />
             </section>
+
+            {/* Histórico de notas y observaciones del horario */}
+            {seccionId && (
+              <HistoricoObservacionesHorario
+                seccionId={seccionId}
+                puedeComentar={permisoGestionar}
+              />
+            )}
           </div>
         )}
       </PageState>

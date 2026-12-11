@@ -4,6 +4,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Clock01Icon } from "@hugeicons/core-free-icons";
 import { StatusBadge } from "@/components/common/status-badge";
 import { formatDate } from "@/lib/formatters/date";
+import { urlDeArchivo } from "../../api";
 import type { Tarea } from "../../types";
 
 export interface MetricasEntregas {
@@ -45,6 +46,21 @@ export function EntregasResumenHeader({
             <p className="text-muted-foreground line-clamp-2 text-xs sm:text-sm">
               {tarea.instrucciones}
             </p>
+          )}
+          {tarea.adjuntos && tarea.adjuntos.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {tarea.adjuntos.map((adj, idx) => (
+                <a
+                  key={`${adj.url}-${idx}`}
+                  href={urlDeArchivo(adj.url)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="border-primary/25 bg-primary/5 text-primary hover:bg-primary/10 inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-semibold transition-colors"
+                >
+                  <span className="max-w-52 truncate">{adj.nombre || "Archivo adjunto"}</span>
+                </a>
+              ))}
+            </div>
           )}
         </div>
 

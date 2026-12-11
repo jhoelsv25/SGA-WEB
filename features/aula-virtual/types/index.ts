@@ -13,6 +13,8 @@ export interface CursoAula {
   areaCurricular?: string | null;
   gradoNombre?: string | null;
   totalEstudiantes?: number;
+  /** Bloques horarios de clase programados hoy para este curso (HH:mm). */
+  bloquesHoy?: { horaInicio: string; horaFin: string }[];
   /** Solo para el apoderado: sus hijos que llevan este curso. */
   hijos?: { estudianteId: string; nombreCompleto: string }[];
 }
@@ -288,6 +290,7 @@ export interface Tarea {
   sesionClaseId: string | null;
   titulo: string;
   instrucciones: string | null;
+  adjuntos?: AdjuntoMaterial[];
   tipo: TipoTarea;
   puntajeMaximo: number;
   publicadaEn: string | null;
@@ -343,6 +346,7 @@ export interface LibroNotas {
 export interface CrearTareaPayload {
   titulo: string;
   instrucciones?: string;
+  adjuntos?: AdjuntoMaterial[];
   tipo: TipoTarea;
   unidadId?: string;
   periodoId?: string;

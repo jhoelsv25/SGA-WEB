@@ -4,10 +4,12 @@ import type {
   CreateDocenteInput,
   CreateDocenteResponse,
   Docente,
+  DocenteDetalle,
   DocenteQueryParams,
   PaginatedDocentesResponse,
   ResumenDocentesResponse,
   UpdateDocenteInput,
+  VistaDetalleDocente,
 } from "../types/docentes.types";
 
 export const docentesApi = {
@@ -39,6 +41,20 @@ export const docentesApi = {
       return data;
     } catch (error) {
       handleApiError(error, "Error al cargar los datos del docente.");
+    }
+  },
+
+  async getDocenteDetalle(
+    id: string,
+    vista: VistaDetalleDocente = "resumen",
+  ): Promise<DocenteDetalle> {
+    try {
+      const { data } = await apiClient.get<DocenteDetalle>(`/docentes/${id}/detalle`, {
+        params: { vista },
+      });
+      return data;
+    } catch (error) {
+      handleApiError(error, "Error al cargar el perfil completo del docente.");
     }
   },
 

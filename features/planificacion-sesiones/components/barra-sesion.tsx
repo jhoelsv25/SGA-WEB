@@ -51,14 +51,19 @@ export function BarraSesion({
 }) {
   const { etiqueta, tono } = ESTADOS_PLANIFICACION[estado];
   const aviso = sinPublicar
-    ? "Hay cambios sin publicar"
+    ? "Hay cambios sin guardar"
     : guardadoEn
       ? `Guardado a las ${guardadoEn.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" })}`
       : estado === "borrador"
         ? autoguardado
           ? "El borrador se guarda solo"
           : "Guarde con «Guardar borrador»"
-        : "";
+        : estado === "lista"
+          ? "Puede editar directamente en la hoja"
+          : "";
+  const esActualizacionPublicada = estado === "lista";
+  const publicarDeshabilitado =
+    ocupada || cargandoDatos || (esActualizacionPublicada && !sinPublicar);
   return (
     <div className="bg-background border-border sticky -top-4 z-30 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-b-xl border border-t-0 px-3 py-2 shadow-sm md:-top-6 lg:-top-8">
       <div className="flex min-w-0 flex-1 basis-72 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -118,18 +123,21 @@ export function BarraSesion({
         {onPublicar && (
           <Button
             size="sm"
+            variant={esActualizacionPublicada && !sinPublicar ? "outline" : "default"}
             className="rounded-full"
-            disabled={ocupada || cargandoDatos}
+            disabled={publicarDeshabilitado}
             onClick={onPublicar}
           >
-            Publicar para seguimiento
+            {esActualizacionPublicada ? "Guardar cambios" : "Publicar para seguimiento"}
           </Button>
         )}
         {onDescargar && (
           <>
             <Button
               size="sm"
-              variant={onPublicar ? "outline" : "default"}
+              variant={
+                onPublicar && (!esActualizacionPublicada || sinPublicar) ? "outline" : "default"
+              }
               className="rounded-full"
               onClick={() => onDescargar("docx")}
             >
