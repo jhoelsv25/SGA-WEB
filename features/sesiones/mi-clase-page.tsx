@@ -9,7 +9,7 @@ export function MiClasePage() {
     <div className="animate-in fade-in-50 flex flex-col gap-6 duration-300">
       <PageHeader
         title="Mi clase"
-        description="Sus clases de hoy: inicie la clase, llame lista y ciérrela."
+        description="Consulte sus clases de hoy, verifique su estado de firma y acceda al llamado de lista."
         icon={BookOpen01Icon}
         breadcrumbs={[{ label: "Inicio", href: "/admin/dashboard" }, { label: "Mi clase" }]}
       />

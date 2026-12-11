@@ -4,6 +4,7 @@ import type {
   CreateDocenteInput,
   CreateDocenteResponse,
   Docente,
+  DocenteDetalle,
   DocenteQueryParams,
   PaginatedDocentesResponse,
   ResumenDocentesResponse,
@@ -39,6 +40,15 @@ export const docentesApi = {
       return data;
     } catch (error) {
       handleApiError(error, "Error al cargar los datos del docente.");
+    }
+  },
+
+  async getDocenteDetalle(id: string): Promise<DocenteDetalle> {
+    try {
+      const { data } = await apiClient.get<DocenteDetalle>(`/docentes/${id}/detalle`);
+      return data;
+    } catch (error) {
+      handleApiError(error, "Error al cargar el perfil completo del docente.");
     }
   },
 

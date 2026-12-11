@@ -14,6 +14,7 @@ interface GrillaSemanalProps {
   bloquesPropuestos: BloquePropuesta[];
   puedeGestionar: boolean;
   docenteFiltroNombre?: string | null;
+  docenteIdPorCursoSeccion?: Record<string, string>;
   cursoSeleccionado?: CargaItemHorario | null;
   onAsignarCursoASlot: (
     diaSemana: number,
@@ -38,6 +39,7 @@ export function GrillaSemanal({
   bloquesPropuestos,
   puedeGestionar,
   docenteFiltroNombre,
+  docenteIdPorCursoSeccion,
   cursoSeleccionado = null,
   onAsignarCursoASlot,
   onAbrirNuevoBloque,
@@ -171,6 +173,11 @@ export function GrillaSemanal({
                       >
                         <CeldaBloque
                           bloque={bloqueExistente}
+                          docenteId={
+                            bloqueExistente.cursoSeccionId
+                              ? docenteIdPorCursoSeccion?.[bloqueExistente.cursoSeccionId]
+                              : undefined
+                          }
                           duracionBaseClase={duracionBaseClase}
                           span={span}
                           dimmed={Boolean(

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Edit01Icon, Delete02Icon, Clock01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,7 @@ import { getContrasteColor, formatearRangoHora, convertirHoraAMinutos } from "..
 
 interface CeldaBloqueProps {
   bloque: BloqueHorario;
+  docenteId?: string | null;
   duracionBaseClase?: number;
   puedeGestionar: boolean;
   span?: number;
@@ -22,6 +24,7 @@ const ALTURA_SLOT_PX = 34;
 
 export function CeldaBloque({
   bloque,
+  docenteId,
   duracionBaseClase,
   puedeGestionar,
   span,
@@ -151,9 +154,19 @@ export function CeldaBloque({
           )}
         </div>
 
-        <p className="text-[11px] opacity-90">
-          {bloque.docenteNombre ? bloque.docenteNombre : "Docente no asignado"}
-        </p>
+        {bloque.docenteNombre && docenteId ? (
+          <Link
+            href={`/admin/docentes/${docenteId}`}
+            className="inline-block text-[11px] underline-offset-2 opacity-95 hover:underline"
+            title={`Ver perfil de ${bloque.docenteNombre}`}
+          >
+            {bloque.docenteNombre}
+          </Link>
+        ) : (
+          <p className="text-[11px] opacity-90">
+            {bloque.docenteNombre ? bloque.docenteNombre : "Docente no asignado"}
+          </p>
+        )}
 
         {bloque.aula && (
           <p className="text-[10px] opacity-80">

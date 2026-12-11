@@ -415,7 +415,7 @@ function Formulario({
             ? undefined
             : () => (publicada ? setConfirmarBorrador(true) : void onGuardar())
         }
-        onPublicar={solo || (publicada && !hayCambios) ? undefined : () => void onPublicar()}
+        onPublicar={solo ? undefined : () => void onPublicar()}
         onDescargar={publicada ? (tipo) => void bajar(tipo) : undefined}
       />
       {bloque && (

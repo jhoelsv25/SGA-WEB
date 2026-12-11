@@ -12,6 +12,7 @@ import { ImportarButton } from "@/features/importacion";
 import {
   AvisoSeccionCerrada,
   AvisosYAdvertencias,
+  HistoricoObservacionesHorario,
   HorariosDialogsContainer,
   HorariosHeaderActions,
   ModalResumenHoras,
@@ -121,6 +122,16 @@ export function HorariosPage() {
     return Array.from(map.entries())
       .map(([id, nombre]) => ({ id, nombre }))
       .sort((a, b) => a.nombre.localeCompare(b.nombre));
+  }, [cargaItems]);
+
+  const docenteIdPorCursoSeccion = useMemo(() => {
+    const mapa: Record<string, string> = {};
+    cargaItems.forEach((item) => {
+      if (item.docente?.id) {
+        mapa[item.id] = item.docente.id;
+      }
+    });
+    return mapa;
   }, [cargaItems]);
 
   const docenteFiltroId = useMemo(() => {
@@ -413,6 +424,7 @@ export function HorariosPage() {
                 docenteFiltroNombre={
                   docentesDeLaSeccion.find((d) => d.id === docenteFiltroId)?.nombre
                 }
+                docenteIdPorCursoSeccion={docenteIdPorCursoSeccion}
                 onAsignarCursoASlot={handleAsignarCursoASlot}
                 onAbrirNuevoBloque={(d, ini, fin, tipo) => {
                   const horaFinAjustada =
@@ -424,6 +436,14 @@ export function HorariosPage() {
                 onProponerGrilla={() => dialogs.setProponerModalOpen(true)}
               />
             </section>
+
+            {/* Histórico de notas y observaciones del horario */}
+            {seccionId && (
+              <HistoricoObservacionesHorario
+                seccionId={seccionId}
+                puedeComentar={permisoGestionar}
+              />
+            )}
           </div>
         )}
       </PageState>

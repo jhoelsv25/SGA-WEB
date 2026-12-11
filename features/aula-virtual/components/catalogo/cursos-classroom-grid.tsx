@@ -35,6 +35,7 @@ export function CursosClassroomGrid({
   const [materiaFiltro, setMateriaFiltro] = React.useState<string>("");
   const [docenteFiltro, setDocenteFiltro] = React.useState<string>("");
   const [soloConAlumnos, setSoloConAlumnos] = React.useState<boolean>(false);
+  const [soloHoy, setSoloHoy] = React.useState<boolean>(false);
 
   // El apoderado no filtra materias: elige de cuál de sus hijos las ve
   const esApoderado = rolNombre === "Apoderado";
@@ -59,9 +60,13 @@ export function CursosClassroomGrid({
   const [paginaActual, setPaginaActual] = React.useState(1);
   const [porPagina, setPorPagina] = React.useState<number>(12);
 
-  // Conteo de cursos que tienen matriculados
+  // Conteo de cursos que tienen matriculados y de los que tienen clase hoy
   const totalConAlumnos = React.useMemo(() => {
     return cursos.filter((c) => (c.totalEstudiantes ?? 0) > 0).length;
+  }, [cursos]);
+
+  const totalHoy = React.useMemo(() => {
+    return cursos.filter((c) => (c.bloquesHoy?.length ?? 0) > 0).length;
   }, [cursos]);
 
   // Grados disponibles
@@ -170,9 +175,14 @@ export function CursosClassroomGrid({
     setPaginaActual(1);
   };
 
+  const handleSoloHoyChange = (val: boolean) => {
+    setSoloHoy(val);
+    setPaginaActual(1);
+  };
+
   // Filtrado reactivo multidimensional
   const cursosFiltrados = React.useMemo(() => {
-    return cursos.filter((c) => {
+    const filtrados = cursos.filter((c) => {
       if (esApoderado && hijoId && !c.hijos?.some((h) => h.estudianteId === hijoId)) return false;
 
       const matchBusqueda =
@@ -191,11 +201,27 @@ export function CursosClassroomGrid({
           : c.docenteNombre === docenteFiltro);
 
       const matchAlumnos = !soloConAlumnos || (c.totalEstudiantes ?? 0) > 0;
+      const matchHoy = !soloHoy || (c.bloquesHoy?.length ?? 0) > 0;
 
       return (
-        matchBusqueda && matchGrado && matchSeccion && matchMateria && matchDocente && matchAlumnos
+        matchBusqueda &&
+        matchGrado &&
+        matchSeccion &&
+        matchMateria &&
+        matchDocente &&
+        matchAlumnos &&
+        matchHoy
       );
     });
+
+    if (soloHoy) {
+      return [...filtrados].sort((a, b) => {
+        const ha = a.bloquesHoy?.[0]?.horaInicio ?? "99:99";
+        const hb = b.bloquesHoy?.[0]?.horaInicio ?? "99:99";
+        return ha.localeCompare(hb);
+      });
+    }
+    return filtrados;
   }, [
     cursos,
     esApoderado,
@@ -206,6 +232,7 @@ export function CursosClassroomGrid({
     materiaFiltro,
     docenteFiltro,
     soloConAlumnos,
+    soloHoy,
   ]);
 
   // Cálculos de paginación
@@ -223,7 +250,13 @@ export function CursosClassroomGrid({
   const indiceFin = Math.min(paginaValida * limiteEfectivo, cursosFiltrados.length);
 
   const hayFiltrosActivos = Boolean(
-    busqueda || gradoFiltro || seccionFiltro || materiaFiltro || docenteFiltro || soloConAlumnos,
+    busqueda ||
+    gradoFiltro ||
+    seccionFiltro ||
+    materiaFiltro ||
+    docenteFiltro ||
+    soloConAlumnos ||
+    soloHoy,
   );
 
   const limpiarFiltros = () => {
@@ -233,6 +266,7 @@ export function CursosClassroomGrid({
     setMateriaFiltro("");
     setDocenteFiltro("");
     setSoloConAlumnos(false);
+    setSoloHoy(false);
     setPaginaActual(1);
   };
 
@@ -281,6 +315,9 @@ export function CursosClassroomGrid({
           soloConAlumnos={soloConAlumnos}
           onSoloConAlumnosChange={handleSoloConAlumnosChange}
           totalConAlumnos={totalConAlumnos}
+          soloHoy={soloHoy}
+          onSoloHoyChange={handleSoloHoyChange}
+          totalHoy={totalHoy}
         />
       )}
 

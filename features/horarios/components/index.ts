@@ -7,3 +7,4 @@ export * from "./lista-cursos-carga";
 export * from "./horarios-header-actions";
 export * from "./exportar-horarios-dropdown";
 export * from "./aviso-seccion-cerrada";
+export * from "./historico-observaciones-horario";

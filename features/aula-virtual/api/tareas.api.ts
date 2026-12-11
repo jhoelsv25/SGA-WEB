@@ -1,5 +1,6 @@
 import { apiClient } from "@/lib/api-client";
 import type {
+  AdjuntoMaterial,
   AsistirTareaIaPayload,
   CalificarEntregaPayload,
   CrearTareaPayload,
@@ -25,6 +26,19 @@ export async function getTareas(
   const { data } = await apiClient.get<Tarea[]>(`${BASE}/cursos/${cursoSeccionId}/tareas`, {
     params: Object.keys(params).length > 0 ? params : undefined,
   });
+  return data;
+}
+
+export async function subirAdjuntoTarea(
+  cursoSeccionId: string,
+  archivo: File,
+): Promise<AdjuntoMaterial> {
+  const form = new FormData();
+  form.append("archivo", archivo);
+  const { data } = await apiClient.post<AdjuntoMaterial>(
+    `${BASE}/cursos/${cursoSeccionId}/tareas/adjuntos`,
+    form,
+  );
   return data;
 }
 

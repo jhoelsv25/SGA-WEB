@@ -105,3 +105,71 @@ export interface CesarDocenteInput {
   fechaCese: string;
   motivo?: string;
 }
+
+export interface DocenteDetalle {
+  docente: Docente;
+  anioAcademico: { id: string; anio: number; estado: string } | null;
+  cargaActual: Array<{
+    cursoSeccionId: string;
+    cursoNombre: string;
+    colorHex: string | null;
+    seccionId: string;
+    gradoId: string;
+    gradoNumero: number;
+    gradoNombre: string;
+    seccionNombre: string;
+    horasSemanales: number;
+    totalEstudiantes: number;
+  }>;
+  tutorias: Array<{
+    seccionId: string;
+    gradoId: string;
+    gradoNumero: number;
+    gradoNombre: string;
+    seccionNombre: string;
+    aula: string | null;
+    totalEstudiantes: number;
+  }>;
+  horarioSemanal: Array<{
+    id: string;
+    diaSemana: number;
+    horaInicio: string;
+    horaFin: string;
+    cursoNombre: string;
+    colorHex: string | null;
+    seccionId: string;
+    gradoId: string;
+    gradoNumero: number;
+    seccionNombre: string;
+    aula: string | null;
+  }>;
+  resumenSesiones: {
+    total: number;
+    cumplidas: number;
+    parciales: number;
+    noCumplidas: number;
+    justificadas: number;
+    pendientes: number;
+    minutosPerdidos: number;
+  };
+  ultimasSesiones: Array<{
+    id: string;
+    fecha: string;
+    horaInicio: string;
+    horaFin: string;
+    cursoNombre: string;
+    seccionNombre: string;
+    estado: string;
+    tema: string | null;
+    minutosPerdidos: number;
+  }>;
+  ultimasObservaciones: Array<{
+    id: string;
+    fecha: string;
+    horaInicio: string;
+    horaFin: string;
+    cursoNombre: string;
+    seccionNombre: string;
+    estado: string;
+  }>;
+}

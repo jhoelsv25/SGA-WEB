@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { TableRowActions } from "@/components/common/row-actions";
 import {
   BookOpen01Icon,
+  EyeIcon,
   FingerPrintIcon,
   PrinterIcon,
   RefreshIcon,
@@ -48,6 +49,13 @@ export function DocenteActions({
       onEdit={() => onEdit(docente)}
       editLabel="Editar ficha docente"
       items={[
+        {
+          key: "ver-detalle",
+          label: "Ver perfil completo",
+          icon: EyeIcon,
+          href: `/admin/docentes/${docente.id}`,
+          onClick: () => router.push(`/admin/docentes/${docente.id}`),
+        },
         {
           key: "carga-academica",
           label: "Carga académica",

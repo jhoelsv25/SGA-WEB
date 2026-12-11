@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { UserAvatar } from "@/components/common/user-avatar";
@@ -37,7 +38,12 @@ export function getDocenteColumns({
             <UserAvatar name={p.nombreCompleto} avatar={p.fotoUrl ?? undefined} />
             <div className="space-y-0.5">
               <div className="flex items-center gap-2">
-                <span className="text-foreground font-medium">{p.nombreCompleto}</span>
+                <Link
+                  href={`/admin/docentes/${d.id}`}
+                  className="text-foreground hover:text-primary font-medium transition-colors hover:underline"
+                >
+                  {p.nombreCompleto}
+                </Link>
                 <span className="text-primary bg-primary/10 rounded px-1.5 py-0.5 font-mono text-[11px] font-bold">
                   {d.codigo}
                 </span>

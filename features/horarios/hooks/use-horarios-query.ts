@@ -8,15 +8,22 @@ import {
   copiarHorario,
   createBloque,
   crearBloquesLote,
+  crearObservacionHorario,
   deleteBloque,
   getCargaSeccion,
   getGrillaPropuesta,
   getHorarioSeccion,
+  getObservacionesHorario,
   getSeccionesPorGrado,
   proponerHorarioIa,
   updateBloque,
 } from "../api";
-import type { CrearBloquesLotePayload, CreateBloquePayload, UpdateBloquePayload } from "../types";
+import type {
+  CrearBloquesLotePayload,
+  CrearObservacionHorarioPayload,
+  CreateBloquePayload,
+  UpdateBloquePayload,
+} from "../types";
 
 export const horariosKeys = {
   all: ["horarios"] as const,
@@ -37,6 +44,8 @@ export const horariosKeys = {
   cargas: () => [...horariosKeys.all, "carga"] as const,
   cargaSeccion: (anioId?: string, seccionId?: string | null) =>
     [...horariosKeys.cargas(), anioId ?? "vigente", seccionId ?? ""] as const,
+  observaciones: (seccionId?: string | null) =>
+    [...horariosKeys.all, "observaciones", seccionId ?? ""] as const,
 };
 
 function extraerMensajeError(error: unknown, fallback: string): string {
@@ -212,6 +221,35 @@ export function useCrearBloquesLoteMutation() {
     },
     onError: (error: unknown) => {
       toast.error(extraerMensajeError(error, "No se pudieron guardar los bloques en lote."));
+    },
+  });
+}
+
+export function useObservacionesHorarioQuery(seccionId: string | null) {
+  return useQuery({
+    queryKey: horariosKeys.observaciones(seccionId),
+    queryFn: () => getObservacionesHorario(seccionId!),
+    enabled: Boolean(seccionId),
+  });
+}
+
+export function useCrearObservacionHorarioMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      seccionId,
+      payload,
+    }: {
+      seccionId: string;
+      payload: CrearObservacionHorarioPayload;
+    }) => crearObservacionHorario(seccionId, payload),
+    onSuccess: (_res, { seccionId }) => {
+      queryClient.invalidateQueries({ queryKey: horariosKeys.observaciones(seccionId) });
+      toast.success("Observación registrada en el histórico.");
+    },
+    onError: (error: unknown) => {
+      toast.error(extraerMensajeError(error, "No se pudo registrar la observación."));
     },
   });
 }

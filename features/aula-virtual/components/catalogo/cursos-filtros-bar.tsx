@@ -3,6 +3,7 @@
 import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
+  Clock01Icon,
   FilterIcon,
   RotateLeft01Icon,
   Search01Icon,
@@ -39,6 +40,9 @@ export interface CursosFiltrosBarProps {
   soloConAlumnos?: boolean;
   onSoloConAlumnosChange?: (val: boolean) => void;
   totalConAlumnos?: number;
+  soloHoy?: boolean;
+  onSoloHoyChange?: (val: boolean) => void;
+  totalHoy?: number;
 }
 
 export function CursosFiltrosBar({
@@ -68,6 +72,9 @@ export function CursosFiltrosBar({
   soloConAlumnos = false,
   onSoloConAlumnosChange,
   totalConAlumnos,
+  soloHoy = false,
+  onSoloHoyChange,
+  totalHoy = 0,
 }: CursosFiltrosBarProps) {
   const esDirectivoOAdmin = ["Administrador", "Director", "Subdirector"].includes(rolNombre);
   const esDocente = rolNombre === "Docente";
@@ -105,7 +112,26 @@ export function CursosFiltrosBar({
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Filtro rápido: clases programadas hoy */}
+          {onSoloHoyChange && (
+            <button
+              type="button"
+              onClick={() => onSoloHoyChange(!soloHoy)}
+              aria-pressed={soloHoy}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all ${
+                soloHoy
+                  ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                  : "border-border/80 bg-muted/50 text-foreground hover:border-primary/40 hover:bg-primary/5"
+              }`}
+            >
+              <HugeiconsIcon icon={Clock01Icon} size={14} />
+              <span>
+                {esDocente || esEstudiante ? "Mis clases hoy" : "Clases de hoy"} ({totalHoy})
+              </span>
+            </button>
+          )}
+
           {/* Toggle rápido para filtrar solo cursos con alumnos matriculados */}
           {tieneCursosVacios && onSoloConAlumnosChange && (
             <div className="bg-muted/60 inline-flex items-center rounded-xl p-0.5">

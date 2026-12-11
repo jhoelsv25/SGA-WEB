@@ -94,6 +94,15 @@ export function TareaCard({
             <p className="text-muted-foreground line-clamp-2 text-xs">{tarea.instrucciones}</p>
           )}
 
+          {tarea.adjuntos && tarea.adjuntos.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="border-primary/20 bg-primary/5 text-primary inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-semibold">
+                {tarea.adjuntos.length}{" "}
+                {tarea.adjuntos.length === 1 ? "archivo adjunto" : "archivos adjuntos"}
+              </span>
+            </div>
+          )}
+
           <div className="text-muted-foreground flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px]">
             <span className="flex items-center gap-1 font-medium">
               <HugeiconsIcon icon={Calendar03Icon} size={12} className="text-muted-foreground/70" />

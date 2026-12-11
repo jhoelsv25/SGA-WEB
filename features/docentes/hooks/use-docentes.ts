@@ -7,6 +7,7 @@ import type {
   CreateDocenteInput,
   CreateDocenteResponse,
   Docente,
+  DocenteDetalle,
   DocenteQueryParams,
   PaginatedDocentesResponse,
   ResumenDocentesResponse,
@@ -40,6 +41,14 @@ export function useDocenteQuery(id?: string) {
   return useQuery<Docente, ApiClientError>({
     queryKey: [...DOCENTES_QUERY_KEY, "detail", id],
     queryFn: () => docentesApi.getDocenteById(id!),
+    enabled: Boolean(id),
+  });
+}
+
+export function useDocenteDetalleQuery(id?: string) {
+  return useQuery<DocenteDetalle, ApiClientError>({
+    queryKey: [...DOCENTES_QUERY_KEY, "detalle", id],
+    queryFn: () => docentesApi.getDocenteDetalle(id!),
     enabled: Boolean(id),
   });
 }
