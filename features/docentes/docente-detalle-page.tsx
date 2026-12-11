@@ -20,6 +20,7 @@ import {
   DocenteHistoricoTab,
   DocenteHorarioTab,
   DocentePerfilHeader,
+  DocenteResumenCharts,
   DocenteSeccionesTab,
 } from "./components/detalle";
 import { EditDocenteModal } from "./components/modals/edit-docente-modal";
@@ -109,8 +110,10 @@ export function DocenteDetallePage({ docenteId }: { docenteId: string }) {
               <DocentePerfilHeader data={data} />
             </div>
 
-            {/* Columna principal: pestañas con carga independiente bajo demanda */}
-            <div className="min-w-0 lg:col-span-8 xl:col-span-9">
+            {/* Columna principal: gráficos llamativos + pestañas con carga independiente bajo demanda */}
+            <div className="min-w-0 space-y-5 lg:col-span-8 xl:col-span-9">
+              <DocenteResumenCharts data={data} />
+
               <Tabs
                 value={tab}
                 onValueChange={(v) => setTab(v as TabDetalle)}
