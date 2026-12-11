@@ -1,7 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { Clock01Icon, FileEditIcon, Link01Icon } from "@hugeicons/core-free-icons";
+import {
+  AlertCircleIcon,
+  Calendar03Icon,
+  Clock01Icon,
+  FileEditIcon,
+  FloppyDiskIcon,
+  Link01Icon,
+  RefreshIcon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Spinner } from "@/components/common/spinner";
 import { StatusBadge } from "@/components/common/status-badge";
@@ -19,10 +27,11 @@ const TIPOS: {
   id: TipoObservacionHorario;
   label: string;
   tone: "info" | "warning" | "neutral";
+  icon: typeof AlertCircleIcon;
 }[] = [
-  { id: "observacion", label: "Observación", tone: "warning" },
-  { id: "nota", label: "Nota", tone: "info" },
-  { id: "cambio", label: "Registro de cambio", tone: "neutral" },
+  { id: "observacion", label: "Observación", tone: "warning", icon: AlertCircleIcon },
+  { id: "nota", label: "Nota", tone: "info", icon: FileEditIcon },
+  { id: "cambio", label: "Registro de cambio", tone: "neutral", icon: RefreshIcon },
 ];
 
 const NOMBRES_DIA: Record<number, string> = {
@@ -35,16 +44,31 @@ const NOMBRES_DIA: Record<number, string> = {
   7: "Domingo",
 };
 
-function formatearFechaHora(iso: string): string {
-  const fecha = new Date(iso.includes("T") ? iso : iso.replace(" ", "T"));
-  if (Number.isNaN(fecha.getTime())) return iso;
+/**
+ * Postgres/Supabase devuelve `timestamp without time zone` en UTC (sin sufijo `Z`).
+ * Se interpreta explícitamente como UTC y se formatea en hora local del colegio (America/Lima).
+ */
+function formatearFechaHoraLima(valor: string): string {
+  const normalizado = valor.includes("T") ? valor : valor.replace(" ", "T");
+  const conZona = /[zZ]|[+-]\d{2}:?\d{2}$/.test(normalizado) ? normalizado : `${normalizado}Z`;
+  const fecha = new Date(conZona);
+  if (Number.isNaN(fecha.getTime())) return valor;
   return fecha.toLocaleString("es-PE", {
+    timeZone: "America/Lima",
     day: "2-digit",
     month: "short",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    hour12: true,
   });
+}
+
+function inicialesDe(nombre: string): string {
+  const partes = nombre.trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return "U";
+  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+  return `${partes[0][0]}${partes[1][0]}`.toUpperCase();
 }
 
 function etiquetaBloque(params: {
@@ -120,18 +144,20 @@ export function HistoricoObservacionesHorario({
   return (
     <section className="border-border/70 bg-card overflow-hidden rounded-2xl border shadow-2xs">
       <div className="border-border/60 bg-muted/30 flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3 sm:px-5">
-        <div className="flex items-center gap-2">
-          <HugeiconsIcon icon={FileEditIcon} className="text-primary size-4" />
+        <div className="flex items-center gap-2.5">
+          <span className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-xl">
+            <HugeiconsIcon icon={FileEditIcon} className="size-4" />
+          </span>
           <div>
             <h2 className="text-foreground text-sm font-bold">
               Histórico de notas y observaciones
             </h2>
             <p className="text-muted-foreground text-xs">
-              Registro de acuerdos, observaciones y motivos de cambios en este horario.
+              Acuerdos, observaciones y sustento de cambios en este horario.
             </p>
           </div>
         </div>
-        <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-0.5 text-xs font-semibold">
+        <span className="bg-muted text-foreground rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums">
           {observacionesVisibles.length}{" "}
           {observacionesVisibles.length === 1 ? "registro" : "registros"}
         </span>
@@ -139,30 +165,38 @@ export function HistoricoObservacionesHorario({
 
       <div className="space-y-4 p-4 sm:p-5">
         {bloqueSeleccionado && (
-          <div className="border-primary/30 bg-primary/5 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs">
-            <div className="space-y-0.5">
-              <p className="text-primary font-semibold">
-                Bloque seleccionado:{" "}
-                {etiquetaBloque({
-                  diaSemana: bloqueSeleccionado.diaSemana,
-                  horaInicio: bloqueSeleccionado.horaInicio,
-                  horaFin: bloqueSeleccionado.horaFin,
-                  cursoNombre: bloqueSeleccionado.cursoNombre ?? "Clase",
-                })}
-              </p>
-              <p className="text-muted-foreground text-[11px]">
-                El ID del bloque, día, hora y curso se guardarán automáticamente.
-              </p>
+          <div className="border-primary/25 bg-primary/5 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs">
+            <div className="flex items-start gap-2">
+              <HugeiconsIcon
+                icon={Calendar03Icon}
+                className="text-primary mt-0.5 size-4 shrink-0"
+              />
+              <div className="space-y-0.5">
+                <p className="text-primary font-semibold">
+                  {etiquetaBloque({
+                    diaSemana: bloqueSeleccionado.diaSemana,
+                    horaInicio: bloqueSeleccionado.horaInicio,
+                    horaFin: bloqueSeleccionado.horaFin,
+                    cursoNombre: bloqueSeleccionado.cursoNombre ?? "Clase",
+                  })}
+                </p>
+                <p className="text-muted-foreground text-[11px]">
+                  Se vinculará automáticamente a este bloque horario.
+                </p>
+              </div>
             </div>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setSoloEsteBloque((prev) => !prev)}
-                className="border-border/70 bg-background text-foreground hover:border-primary/40 cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors"
+                className="border-border/70 bg-background text-foreground hover:border-primary/40 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors"
               >
-                {soloEsteBloque
-                  ? `Ver todo el horario (${observaciones.length})`
-                  : "Solo este bloque"}
+                <HugeiconsIcon icon={Clock01Icon} className="size-3" />
+                <span>
+                  {soloEsteBloque
+                    ? `Ver todo el horario (${observaciones.length})`
+                    : "Solo este bloque"}
+                </span>
               </button>
               {onLimpiarBloque && (
                 <button
@@ -178,7 +212,10 @@ export function HistoricoObservacionesHorario({
         )}
 
         {puedeComentar && (
-          <form onSubmit={handleSubmit} className="space-y-2.5">
+          <form
+            onSubmit={handleSubmit}
+            className="border-border/60 bg-muted/20 space-y-3 rounded-xl border p-3.5"
+          >
             <div className="flex flex-wrap items-center gap-1.5">
               {TIPOS.map((t) => (
                 <button
@@ -186,16 +223,18 @@ export function HistoricoObservacionesHorario({
                   type="button"
                   onClick={() => setTipo(t.id)}
                   className={cn(
-                    "cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-semibold transition-all",
+                    "inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all",
                     tipo === t.id
-                      ? "border-primary bg-primary text-primary-foreground shadow-2xs"
-                      : "border-border/70 bg-muted/40 text-muted-foreground hover:text-foreground",
+                      ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                      : "border-border/70 bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground",
                   )}
                 >
-                  {t.label}
+                  <HugeiconsIcon icon={t.icon} className="size-3.5" />
+                  <span>{t.label}</span>
                 </button>
               ))}
             </div>
+
             <Textarea
               value={contenido}
               onChange={(e) => setContenido(e.target.value)}
@@ -207,8 +246,9 @@ export function HistoricoObservacionesHorario({
               maxLength={1000}
               rows={2}
               disabled={crear.isPending}
-              className="resize-none rounded-xl text-sm"
+              className="bg-background resize-none rounded-xl text-sm"
             />
+
             <div className="relative">
               <HugeiconsIcon
                 icon={Link01Icon}
@@ -221,20 +261,25 @@ export function HistoricoObservacionesHorario({
                 placeholder="Enlace URL de sustento o documento (opcional, ej. https://drive.google.com/...)"
                 maxLength={500}
                 disabled={crear.isPending}
-                className="h-9 rounded-xl pl-8.5 text-xs"
+                className="bg-background h-9 rounded-xl pl-8.5 text-xs"
               />
             </div>
-            <div className="flex items-center justify-between gap-2">
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
               <span className="text-muted-foreground text-[11px]">
-                {contenido.length}/1000 caracteres · Se registrará su usuario, rol y fecha/hora.
+                {contenido.length}/1000 caracteres · Se guardará con su usuario, rol y hora local.
               </span>
               <Button
                 type="submit"
                 size="sm"
                 disabled={crear.isPending || !contenido.trim()}
-                className="gap-1.5 rounded-xl px-4 text-xs font-semibold"
+                className="h-9 gap-1.5 rounded-xl px-4 text-xs font-semibold"
               >
-                {crear.isPending && <Spinner className="size-3.5" />}
+                {crear.isPending ? (
+                  <Spinner className="size-3.5" />
+                ) : (
+                  <HugeiconsIcon icon={FloppyDiskIcon} className="size-3.5" />
+                )}
                 <span>Guardar en histórico</span>
               </Button>
             </div>
@@ -242,60 +287,81 @@ export function HistoricoObservacionesHorario({
         )}
 
         {isLoading ? (
-          <div className="text-muted-foreground flex items-center justify-center gap-2 py-6 text-xs">
+          <div className="text-muted-foreground flex items-center justify-center gap-2 py-8 text-xs">
             <Spinner className="size-4" />
             <span>Cargando histórico...</span>
           </div>
         ) : observacionesVisibles.length === 0 ? (
-          <p className="border-border/60 text-muted-foreground rounded-xl border border-dashed py-6 text-center text-xs">
-            {bloqueSeleccionado && soloEsteBloque
-              ? "Aún no hay observaciones registradas para este bloque."
-              : "Aún no hay notas ni observaciones registradas para este horario."}
-          </p>
+          <div className="border-border/60 text-muted-foreground flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed py-8 text-center text-xs">
+            <HugeiconsIcon icon={FileEditIcon} className="size-5 opacity-40" />
+            <p>
+              {bloqueSeleccionado && soloEsteBloque
+                ? "Aún no hay observaciones registradas para este bloque."
+                : "Aún no hay notas ni observaciones registradas para este horario."}
+            </p>
+          </div>
         ) : (
-          <ul className="divide-border/60 divide-y">
+          <ul className="space-y-2.5">
             {observacionesVisibles.map((obs) => {
               const metaTipo = TIPOS.find((t) => t.id === obs.tipo) ?? TIPOS[0];
               const bloqueLabel = etiquetaBloque(obs);
               return (
-                <li key={obs.id} className="space-y-1.5 py-3 first:pt-0 last:pb-0">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
+                <li
+                  key={obs.id}
+                  className="border-border/60 bg-muted/15 hover:border-border space-y-2.5 rounded-xl border p-3.5 transition-colors"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold">
+                        {inicialesDe(obs.autorNombre)}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-foreground text-xs font-bold">
+                            {obs.autorNombre}
+                          </span>
+                          {obs.autorRol && (
+                            <span className="bg-muted text-muted-foreground rounded-md px-1.5 py-0.5 text-[10px] font-semibold">
+                              {obs.autorRol}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-muted-foreground mt-0.5 inline-flex items-center gap-1 text-[11px]">
+                          <HugeiconsIcon icon={Clock01Icon} className="size-3" />
+                          <span>{formatearFechaHoraLima(obs.creadoEn)}</span>
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <StatusBadge tone={metaTipo.tone} size="sm">
                         {metaTipo.label}
                       </StatusBadge>
                       {bloqueLabel && (
-                        <span className="border-primary/25 bg-primary/5 text-primary rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold">
-                          {bloqueLabel}
-                        </span>
-                      )}
-                      <span className="text-foreground text-xs font-semibold">
-                        {obs.autorNombre}
-                      </span>
-                      {obs.autorRol && (
-                        <span className="bg-muted text-muted-foreground rounded-md px-1.5 py-0.5 text-[11px] font-medium">
-                          {obs.autorRol}
+                        <span className="border-primary/25 bg-primary/5 text-primary inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold">
+                          <HugeiconsIcon icon={Calendar03Icon} className="size-3 shrink-0" />
+                          <span>{bloqueLabel}</span>
                         </span>
                       )}
                     </div>
-                    <span className="text-muted-foreground inline-flex items-center gap-1 text-[11px]">
-                      <HugeiconsIcon icon={Clock01Icon} className="size-3" />
-                      <span>{formatearFechaHora(obs.creadoEn)}</span>
-                    </span>
                   </div>
-                  <p className="text-foreground/90 text-sm leading-relaxed whitespace-pre-wrap">
+
+                  <p className="text-foreground/90 pl-10.5 text-sm leading-relaxed whitespace-pre-wrap">
                     {obs.contenido}
                   </p>
+
                   {obs.documentoUrl && (
-                    <a
-                      href={obs.documentoUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="border-primary/25 bg-primary/5 text-primary hover:bg-primary/10 inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors"
-                    >
-                      <HugeiconsIcon icon={Link01Icon} className="size-3.5 shrink-0" />
-                      <span className="truncate">{obs.documentoUrl}</span>
-                    </a>
+                    <div className="pl-10.5">
+                      <a
+                        href={obs.documentoUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="border-primary/25 bg-primary/5 text-primary hover:bg-primary/10 inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors"
+                      >
+                        <HugeiconsIcon icon={Link01Icon} className="size-3.5 shrink-0" />
+                        <span className="truncate">{obs.documentoUrl}</span>
+                      </a>
+                    </div>
                   )}
                 </li>
               );
