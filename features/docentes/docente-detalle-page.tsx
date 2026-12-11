@@ -119,27 +119,57 @@ export function DocenteDetallePage({ docenteId }: { docenteId: string }) {
                 onValueChange={(v) => setTab(v as TabDetalle)}
                 className="space-y-4"
               >
-                <TabsList className="bg-muted/60 border-border/60 inline-flex h-auto flex-wrap gap-1 rounded-xl border p-1">
+                <TabsList
+                  variant="line"
+                  className="border-border/70 flex h-auto w-full flex-wrap justify-start gap-1 border-b bg-transparent p-0"
+                >
                   <TabsTrigger
                     value="historico"
-                    className="gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold"
+                    className="text-muted-foreground hover:text-foreground data-active:text-primary after:bg-primary flex-none gap-2 rounded-none px-4 py-2.5 text-xs font-semibold after:bottom-0 after:h-0.5"
                   >
-                    <HugeiconsIcon icon={Clock01Icon} className="size-3.5" />
-                    <span>Histórico y notas ({totalHistorico})</span>
+                    <HugeiconsIcon icon={Clock01Icon} className="size-4" />
+                    <span>Histórico y notas</span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
+                        tab === "historico"
+                          ? "bg-primary/12 text-primary"
+                          : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {totalHistorico}
+                    </span>
                   </TabsTrigger>
                   <TabsTrigger
                     value="secciones"
-                    className="gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold"
+                    className="text-muted-foreground hover:text-foreground data-active:text-primary after:bg-primary flex-none gap-2 rounded-none px-4 py-2.5 text-xs font-semibold after:bottom-0 after:h-0.5"
                   >
-                    <HugeiconsIcon icon={BookOpen01Icon} className="size-3.5" />
-                    <span>Secciones y carga ({conteos?.cursos ?? 0})</span>
+                    <HugeiconsIcon icon={BookOpen01Icon} className="size-4" />
+                    <span>Secciones y carga</span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
+                        tab === "secciones"
+                          ? "bg-primary/12 text-primary"
+                          : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {conteos?.cursos ?? 0}
+                    </span>
                   </TabsTrigger>
                   <TabsTrigger
                     value="horario"
-                    className="gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold"
+                    className="text-muted-foreground hover:text-foreground data-active:text-primary after:bg-primary flex-none gap-2 rounded-none px-4 py-2.5 text-xs font-semibold after:bottom-0 after:h-0.5"
                   >
-                    <HugeiconsIcon icon={Calendar03Icon} className="size-3.5" />
-                    <span>Horario semanal ({conteos?.bloquesHorario ?? 0})</span>
+                    <HugeiconsIcon icon={Calendar03Icon} className="size-4" />
+                    <span>Horario semanal</span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
+                        tab === "horario"
+                          ? "bg-primary/12 text-primary"
+                          : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {conteos?.bloquesHorario ?? 0}
+                    </span>
                   </TabsTrigger>
                 </TabsList>
 
