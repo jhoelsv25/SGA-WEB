@@ -1,11 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { Clock01Icon, FileEditIcon } from "@hugeicons/core-free-icons";
+import { Clock01Icon, FileEditIcon, Link01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Spinner } from "@/components/common/spinner";
 import { StatusBadge } from "@/components/common/status-badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import {
@@ -76,6 +77,7 @@ export function HistoricoObservacionesHorario({
   const crear = useCrearObservacionHorarioMutation();
   const [tipo, setTipo] = React.useState<TipoObservacionHorario>("observacion");
   const [contenido, setContenido] = React.useState("");
+  const [documentoUrl, setDocumentoUrl] = React.useState("");
   const [bloqueFiltroId, setBloqueFiltroId] = React.useState<string | null>(
     bloqueSeleccionado?.id ?? null,
   );
@@ -94,6 +96,7 @@ export function HistoricoObservacionesHorario({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const texto = contenido.trim();
+    const url = documentoUrl.trim();
     if (!texto || crear.isPending) return;
     crear.mutate(
       {
@@ -102,11 +105,13 @@ export function HistoricoObservacionesHorario({
           horarioId: bloqueSeleccionado?.id,
           tipo,
           contenido: texto,
+          ...(url ? { documentoUrl: url } : {}),
         },
       },
       {
         onSuccess: () => {
           setContenido("");
+          setDocumentoUrl("");
         },
       },
     );
@@ -204,6 +209,21 @@ export function HistoricoObservacionesHorario({
               disabled={crear.isPending}
               className="resize-none rounded-xl text-sm"
             />
+            <div className="relative">
+              <HugeiconsIcon
+                icon={Link01Icon}
+                className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2"
+              />
+              <Input
+                type="url"
+                value={documentoUrl}
+                onChange={(e) => setDocumentoUrl(e.target.value)}
+                placeholder="Enlace URL de sustento o documento (opcional, ej. https://drive.google.com/...)"
+                maxLength={500}
+                disabled={crear.isPending}
+                className="h-9 rounded-xl pl-8.5 text-xs"
+              />
+            </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-muted-foreground text-[11px]">
                 {contenido.length}/1000 caracteres · Se registrará su usuario, rol y fecha/hora.
@@ -266,6 +286,17 @@ export function HistoricoObservacionesHorario({
                   <p className="text-foreground/90 text-sm leading-relaxed whitespace-pre-wrap">
                     {obs.contenido}
                   </p>
+                  {obs.documentoUrl && (
+                    <a
+                      href={obs.documentoUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="border-primary/25 bg-primary/5 text-primary hover:bg-primary/10 inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors"
+                    >
+                      <HugeiconsIcon icon={Link01Icon} className="size-3.5 shrink-0" />
+                      <span className="truncate">{obs.documentoUrl}</span>
+                    </a>
+                  )}
                 </li>
               );
             })}

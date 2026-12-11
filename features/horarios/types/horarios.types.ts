@@ -153,6 +153,7 @@ export interface ObservacionHorario {
   cursoNombre: string | null;
   tipo: TipoObservacionHorario;
   contenido: string;
+  documentoUrl: string | null;
   autorId: string;
   autorNombre: string;
   autorRol: string | null;
@@ -163,4 +164,5 @@ export interface CrearObservacionHorarioPayload {
   horarioId?: string;
   tipo?: TipoObservacionHorario;
   contenido: string;
+  documentoUrl?: string;
 }
