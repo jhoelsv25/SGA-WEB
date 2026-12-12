@@ -45,13 +45,19 @@ const NOMBRES_DIA: Record<number, string> = {
  * Postgres/Supabase devuelve `timestamp without time zone` en UTC (sin sufijo `Z`).
  * Se interpreta explícitamente como UTC y se formatea en hora local del colegio (America/Lima).
  */
-function formatearFechaHoraLima(valor: string): string {
+function parsearFechaUtc(valor: string): Date | null {
   const normalizado = valor.includes("T") ? valor : valor.replace(" ", "T");
   const conZona = /[zZ]|[+-]\d{2}:?\d{2}$/.test(normalizado) ? normalizado : `${normalizado}Z`;
   const fecha = new Date(conZona);
-  if (Number.isNaN(fecha.getTime())) return valor;
+  return Number.isNaN(fecha.getTime()) ? null : fecha;
+}
+
+function formatearFechaHoraLima(valor: string): string {
+  const fecha = parsearFechaUtc(valor);
+  if (!fecha) return valor;
   return fecha.toLocaleString("es-PE", {
     timeZone: "America/Lima",
+    weekday: "short",
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -59,6 +65,29 @@ function formatearFechaHoraLima(valor: string): string {
     minute: "2-digit",
     hour12: true,
   });
+}
+
+function fechaDiaDeSemanaLima(diaSemana: number, referencia: Date): string | null {
+  if (diaSemana < 1 || diaSemana > 7) return null;
+  const partes = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Lima",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(referencia);
+  const y = Number(partes.find((p) => p.type === "year")?.value);
+  const m = Number(partes.find((p) => p.type === "month")?.value);
+  const d = Number(partes.find((p) => p.type === "day")?.value);
+  if (!y || !m || !d) return null;
+  const base = new Date(Date.UTC(y, m - 1, d));
+  const diaIso = base.getUTCDay() === 0 ? 7 : base.getUTCDay();
+  const lunes = new Date(base);
+  lunes.setUTCDate(base.getUTCDate() - (diaIso - 1));
+  const objetivo = new Date(lunes);
+  objetivo.setUTCDate(lunes.getUTCDate() + (diaSemana - 1));
+  const dd = String(objetivo.getUTCDate()).padStart(2, "0");
+  const mm = String(objetivo.getUTCMonth() + 1).padStart(2, "0");
+  return `${dd}/${mm}`;
 }
 
 function inicialesDe(nombre: string): string {
@@ -73,10 +102,19 @@ function etiquetaBloque(params: {
   horaInicio: string | null;
   horaFin: string | null;
   cursoNombre: string | null;
+  referenciaFecha?: Date | null;
 }): string | null {
   if (!params.diaSemana && !params.horaInicio && !params.cursoNombre) return null;
+  const nombreDia = params.diaSemana
+    ? (NOMBRES_DIA[params.diaSemana] ?? `Día ${params.diaSemana}`)
+    : null;
+  const fechaCorta =
+    params.diaSemana && params.referenciaFecha
+      ? fechaDiaDeSemanaLima(params.diaSemana, params.referenciaFecha)
+      : null;
+  const diaConFecha = nombreDia ? (fechaCorta ? `${nombreDia} ${fechaCorta}` : nombreDia) : null;
   const partes = [
-    params.diaSemana ? (NOMBRES_DIA[params.diaSemana] ?? `Día ${params.diaSemana}`) : null,
+    diaConFecha,
     params.horaInicio && params.horaFin ? `${params.horaInicio}–${params.horaFin}` : null,
     params.cursoNombre,
   ].filter(Boolean);
@@ -175,6 +213,7 @@ export function HistoricoObservacionesHorario({
                     horaInicio: bloqueSeleccionado.horaInicio,
                     horaFin: bloqueSeleccionado.horaFin,
                     cursoNombre: bloqueSeleccionado.cursoNombre ?? "Clase",
+                    referenciaFecha: new Date(),
                   })}
                 </p>
                 <p className="text-muted-foreground text-[11px]">
@@ -301,7 +340,13 @@ export function HistoricoObservacionesHorario({
           <ul className="space-y-2.5">
             {observacionesVisibles.map((obs) => {
               const metaTipo = TIPOS.find((t) => t.id === obs.tipo) ?? TIPOS[0];
-              const bloqueLabel = etiquetaBloque(obs);
+              const bloqueLabel = etiquetaBloque({
+                diaSemana: obs.diaSemana,
+                horaInicio: obs.horaInicio,
+                horaFin: obs.horaFin,
+                cursoNombre: obs.cursoNombre,
+                referenciaFecha: parsearFechaUtc(obs.creadoEn),
+              });
               return (
                 <li
                   key={obs.id}

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Edit01Icon, Delete02Icon, Clock01Icon, FileEditIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,7 @@ export function CeldaBloque({
   onEliminar,
   onObservar,
 }: CeldaBloqueProps) {
+  const router = useRouter();
   const esReceso = bloque.tipoBloque === "receso";
   const duracionMinutos =
     convertirHoraAMinutos(bloque.horaFin) - convertirHoraAMinutos(bloque.horaInicio);
@@ -124,11 +125,31 @@ export function CeldaBloque({
   }
 
   const contraste = getContrasteColor(bloque.colorHex);
+  const puedeAbrirDocente = Boolean(docenteId);
 
   return (
     <div
+      role={puedeAbrirDocente ? "link" : undefined}
+      tabIndex={puedeAbrirDocente ? 0 : undefined}
+      onClick={puedeAbrirDocente ? () => router.push(`/admin/docentes/${docenteId}`) : undefined}
+      onKeyDown={
+        puedeAbrirDocente
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                router.push(`/admin/docentes/${docenteId}`);
+              }
+            }
+          : undefined
+      }
+      title={
+        puedeAbrirDocente && bloque.docenteNombre
+          ? `Ver perfil de ${bloque.docenteNombre}`
+          : undefined
+      }
       className={cn(
         "group relative flex h-full min-h-16 flex-col justify-between rounded-lg p-2.5 shadow-xs transition-all hover:shadow-md",
+        puedeAbrirDocente && "cursor-pointer hover:brightness-95",
         dimmed && "opacity-25 grayscale-[70%] hover:opacity-90 hover:grayscale-0",
       )}
       style={{
@@ -156,19 +177,9 @@ export function CeldaBloque({
           )}
         </div>
 
-        {bloque.docenteNombre && docenteId ? (
-          <Link
-            href={`/admin/docentes/${docenteId}`}
-            className="inline-block text-[11px] underline-offset-2 opacity-95 hover:underline"
-            title={`Ver perfil de ${bloque.docenteNombre}`}
-          >
-            {bloque.docenteNombre}
-          </Link>
-        ) : (
-          <p className="text-[11px] opacity-90">
-            {bloque.docenteNombre ? bloque.docenteNombre : "Docente no asignado"}
-          </p>
-        )}
+        <p className="text-[11px] opacity-95">
+          {bloque.docenteNombre ? bloque.docenteNombre : "Docente no asignado"}
+        </p>
 
         {bloque.aula && (
           <p className="text-[10px] opacity-80">
@@ -189,7 +200,10 @@ export function CeldaBloque({
                 type="button"
                 variant="ghost"
                 size="icon"
-                onClick={() => onObservar(bloque)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onObservar(bloque);
+                }}
                 className="size-7 rounded-md hover:bg-black/15 hover:text-inherit dark:hover:bg-white/20"
                 style={{ color: contraste.color }}
                 title="Registrar nota u observación en este bloque"
@@ -204,7 +218,10 @@ export function CeldaBloque({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  onClick={() => onEditar(bloque)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEditar(bloque);
+                  }}
                   className="size-7 rounded-md hover:bg-black/15 hover:text-inherit dark:hover:bg-white/20"
                   style={{ color: contraste.color }}
                   aria-label={`Editar bloque de ${bloque.cursoNombre}`}
@@ -215,7 +232,10 @@ export function CeldaBloque({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  onClick={() => onEliminar(bloque)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEliminar(bloque);
+                  }}
                   className="size-7 rounded-md hover:bg-black/15 hover:text-inherit dark:hover:bg-white/20"
                   style={{ color: contraste.color }}
                   aria-label={`Eliminar bloque de ${bloque.cursoNombre}`}

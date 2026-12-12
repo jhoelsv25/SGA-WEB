@@ -9,6 +9,31 @@ import { CeldaVacia } from "./celda-vacia";
 import { GrillaEmptyState } from "./grilla-empty-state";
 import { useFranjasHorarias } from "./hooks/use-franjas-horarias";
 
+/** Calcula las fechas (DD/MM) de lunes a viernes de la semana actual en hora de Lima. */
+function fechasSemanaActualLima(): Record<number, { etiqueta: string; esHoy: boolean }> {
+  const hoyIso = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Lima",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  const [anio, mes, dia] = hoyIso.split("-").map(Number);
+  const hoyUtc = new Date(Date.UTC(anio, mes - 1, dia));
+  const diaSemana = hoyUtc.getUTCDay(); // 0=Dom, 1=Lun, ..., 6=Sab
+  const offsetLunes = diaSemana === 0 ? -6 : 1 - diaSemana;
+
+  const resultado: Record<number, { etiqueta: string; esHoy: boolean }> = {};
+  for (let i = 0; i < 5; i++) {
+    const fecha = new Date(hoyUtc);
+    fecha.setUTCDate(hoyUtc.getUTCDate() + offsetLunes + i);
+    const dd = String(fecha.getUTCDate()).padStart(2, "0");
+    const mm = String(fecha.getUTCMonth() + 1).padStart(2, "0");
+    const iso = `${fecha.getUTCFullYear()}-${mm}-${dd}`;
+    resultado[i + 1] = { etiqueta: `${dd}/${mm}`, esHoy: iso === hoyIso };
+  }
+  return resultado;
+}
+
 interface GrillaSemanalProps {
   bloques: BloqueHorario[];
   bloquesPropuestos: BloquePropuesta[];
@@ -62,6 +87,7 @@ export function GrillaSemanal({
 
   // Rastreo de celdas cubiertas por bloques con rowSpan durante el render
   const cubiertoHastaMinuto = new Map<number, number>();
+  const fechasSemana = fechasSemanaActualLima();
 
   return (
     <div className="border-border/80 bg-card w-full overflow-x-auto rounded-xl border shadow-sm">
@@ -83,15 +109,34 @@ export function GrillaSemanal({
                 <span>Hora</span>
               </div>
             </th>
-            {DIAS_SEMANA.map((dia) => (
-              <th
-                key={dia.dia}
-                scope="col"
-                className="border-border/60 text-foreground w-[18%] border-r p-3 text-center text-xs font-bold tracking-wider uppercase last:border-r-0"
-              >
-                <span>{dia.nombre}</span>
-              </th>
-            ))}
+            {DIAS_SEMANA.map((dia) => {
+              const infoFecha = fechasSemana[dia.dia];
+              return (
+                <th
+                  key={dia.dia}
+                  scope="col"
+                  className={cn(
+                    "border-border/60 text-foreground w-[18%] border-r px-3 py-2.5 text-center text-xs font-bold tracking-wider uppercase last:border-r-0",
+                    infoFecha?.esHoy && "bg-primary/10 text-primary",
+                  )}
+                >
+                  <div className="flex flex-col items-center gap-0.5">
+                    <span>{dia.nombre}</span>
+                    {infoFecha ? (
+                      <span
+                        className={cn(
+                          "font-mono text-[11px] font-medium tracking-normal normal-case",
+                          infoFecha.esHoy ? "text-primary font-semibold" : "text-muted-foreground",
+                        )}
+                      >
+                        {infoFecha.etiqueta}
+                        {infoFecha.esHoy ? " · hoy" : ""}
+                      </span>
+                    ) : null}
+                  </div>
+                </th>
+              );
+            })}
           </tr>
         </thead>
         <tbody className="divide-border/50 divide-y text-xs">
