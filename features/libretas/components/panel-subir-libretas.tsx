@@ -29,6 +29,10 @@ function esReemplazo(estado: EstadoLibreta | null): boolean {
   return Boolean(estado && estado !== "pendiente");
 }
 
+function normalizarNombre(nombre: string): string {
+  return nombre.normalize("NFC");
+}
+
 export function PanelSubirLibretas({
   contexto,
   onProgramar,
@@ -171,10 +175,12 @@ export function PanelSubirLibretas({
       (nombre) => !asignadasVisibles.some((item) => item.nombreArchivo === nombre),
     );
     const nombresPublicables = new Set([
-      ...asignadasVisibles.map((item) => item.nombreArchivo),
-      ...manualesSinReconocer,
+      ...asignadasVisibles.map((item) => normalizarNombre(item.nombreArchivo)),
+      ...manualesSinReconocer.map(normalizarNombre),
     ]);
-    const archivosAPublicar = archivos.filter((archivo) => nombresPublicables.has(archivo.name));
+    const archivosAPublicar = archivos.filter((archivo) =>
+      nombresPublicables.has(normalizarNombre(archivo.name)),
+    );
     publicar.mutate({ seccionId, periodoId, archivos: archivosAPublicar, asignaciones });
   }
 
@@ -237,7 +243,7 @@ export function PanelSubirLibretas({
           </div>
 
           <ResultadoValidacionLibretas
-            open={modalResultadoAbierto}
+            open={modalResultadoAbierto && !boleta && !archivoManual}
             onOpenChange={setModalResultadoAbierto}
             preview={preview}
             asignadasVisibles={asignadasVisibles}
@@ -266,7 +272,14 @@ export function PanelSubirLibretas({
       ) : null}
 
       <ModalVistaPreviaLibreta
-        archivo={archivos.find((archivo) => archivo.name === boleta?.nombreArchivo)}
+        archivo={
+          boleta
+            ? archivos.find(
+                (archivo) =>
+                  normalizarNombre(archivo.name) === normalizarNombre(boleta.nombreArchivo),
+              )
+            : undefined
+        }
         estudiante={boleta?.nombreCompleto}
         seccionId={seccionId}
         periodoId={periodoId}
