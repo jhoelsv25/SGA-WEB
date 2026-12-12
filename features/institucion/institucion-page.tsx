@@ -4,12 +4,22 @@ import { School01Icon } from "@hugeicons/core-free-icons";
 import { PageHeader } from "@/components/common/page-header";
 import { PageState } from "@/components/common/page-state";
 import { useInstitucionQuery, useUpdateInstitucionMutation, useUploadLogoMutation } from "./hooks";
+import { usePermisos } from "@/features/permisos/use-permisos";
+import { AvisosPortalPanel } from "./components/avisos-portal-panel";
 import { InstitucionForm } from "./components/forms/institucion-form";
 import type { UpdateInstitucionFormValues } from "./schemas";
 
 export function InstitucionPage() {
-  const { data: institucion, isLoading, isError, error, refetch } = useInstitucionQuery();
-
+  const puede = usePermisos();
+  const puedeConsultarInstitucion = puede("permiso.institucion.consultar");
+  const puedeGestionarAvisos = puede("permiso.institucion.avisos_portal");
+  const {
+    data: institucion,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useInstitucionQuery(puedeConsultarInstitucion);
   const updateMutation = useUpdateInstitucionMutation();
   const uploadLogoMutation = useUploadLogoMutation();
 
@@ -42,22 +52,25 @@ export function InstitucionPage() {
         ]}
       />
 
-      <PageState
-        isLoading={isLoading}
-        isError={isError || (!institucion && !isLoading)}
-        error={error}
-        onRetry={() => refetch()}
-        errorTitle="Error al cargar datos institucionales"
-      >
-        {institucion && (
-          <InstitucionForm
-            institucion={institucion}
-            onSubmit={handleSubmit}
-            onUploadLogo={handleUploadLogo}
-            isSubmitting={updateMutation.isPending}
-          />
-        )}
-      </PageState>
+      {puedeConsultarInstitucion ? (
+        <PageState
+          isLoading={isLoading}
+          isError={isError || (!institucion && !isLoading)}
+          error={error}
+          onRetry={() => refetch()}
+          errorTitle="Error al cargar datos institucionales"
+        >
+          {institucion && (
+            <InstitucionForm
+              institucion={institucion}
+              onSubmit={handleSubmit}
+              onUploadLogo={handleUploadLogo}
+              isSubmitting={updateMutation.isPending}
+            />
+          )}
+        </PageState>
+      ) : null}
+      {puedeGestionarAvisos ? <AvisosPortalPanel /> : null}
     </div>
   );
 }
