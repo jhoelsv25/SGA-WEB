@@ -18,7 +18,7 @@ const hora = (fecha: string) => {
       });
 };
 
-/** Historial de comentarios de una sesión, en vivo, con el formulario para quien puede comentar. */
+/** Historial de comentarios de una sesión, con el formulario para el rol con acceso al seguimiento o el docente. */
 export function HistorialComentariosSesion({ sesionId }: { sesionId: string }) {
   const consulta = useComentariosSesion(sesionId);
   const comentar = useComentarSesion(sesionId);

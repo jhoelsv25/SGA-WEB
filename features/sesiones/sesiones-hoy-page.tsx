@@ -169,7 +169,7 @@ export function SesionesHoyPage() {
     <div className="animate-in fade-in-50 flex flex-col gap-6 duration-300">
       <PageHeader
         title="Seguimiento de sesiones"
-        description="Quién firmó cada sesión, a qué hora y con qué tema. Se actualiza solo cada 30 segundos."
+        description="Quién firmó cada sesión, a qué hora y con qué tema. Se carga al abrir la página; use «Actualizar» para ver lo último."
         icon={Clock01Icon}
         breadcrumbs={[
           { label: "Inicio", href: "/admin/dashboard" },
@@ -197,7 +197,7 @@ export function SesionesHoyPage() {
                 className={`size-3.5 ${isFetching ? "animate-spin" : ""}`}
                 aria-hidden="true"
               />
-              <span className="hidden sm:inline">Actualizar en vivo</span>
+              <span className="hidden sm:inline">Actualizar</span>
             </Button>
           </div>
         }
@@ -409,7 +409,7 @@ export function SesionesHoyPage() {
                 columns={columns}
                 data={sesionesFiltradas}
                 conservarPagina
-                caption="Supervisión en vivo de sesiones de clase del día"
+                caption="Supervisión de sesiones de clase del día"
                 emptyState={{
                   title: hayFiltros
                     ? "No se encontraron sesiones"

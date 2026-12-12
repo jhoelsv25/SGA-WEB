@@ -27,11 +27,7 @@ import {
   solicitarJustificacion,
   sugerirTemaSesion,
 } from "../api";
-import {
-  INTERVALO_PANEL_SESIONES_MS,
-  MENU_JUSTIFICACIONES_SESION,
-  ROLES_REGISTRAN_SALIDA_REAL,
-} from "../consts";
+import { MENU_JUSTIFICACIONES_SESION, ROLES_REGISTRAN_SALIDA_REAL } from "../consts";
 import type {
   FiltrosBandejaJustificaciones,
   FiltrosHistorialJustificaciones,
@@ -57,14 +53,12 @@ export const sesionesKeys = {
     [...sesionesKeys.all, anioId ?? "vigente", "mi-jornada-hoy"] as const,
 };
 
-/** Comentarios de una sesión; se refrescan solos para verlos en vivo. */
+/** Comentarios de una sesión; se cargan al abrir su ficha. */
 export function useComentariosSesion(id?: string) {
   return useQuery({
     queryKey: [...sesionesKeys.all, "comentarios", id],
     queryFn: () => getComentariosSesion(id as string),
     enabled: Boolean(id),
-    refetchInterval: 10_000,
-    refetchIntervalInBackground: false,
   });
 }
 
@@ -80,15 +74,13 @@ export function useComentarSesion(id: string) {
   });
 }
 
-/** Seguimiento de una semana (lunes a domingo) de todo el colegio. */
+/** Seguimiento de una semana (lunes a domingo) de todo el colegio. Se carga al abrir la página. */
 export function usePanelSesionesSemana(desde: string, hasta: string, habilitado: boolean) {
   const { anio } = useAnioLectivo();
   return useQuery({
     queryKey: [...sesionesKeys.all, anio?.id ?? "vigente", "panel-semana", desde, hasta],
     queryFn: () => getPanelSesionesRango(desde, hasta),
     enabled: habilitado,
-    refetchInterval: INTERVALO_PANEL_SESIONES_MS,
-    refetchIntervalInBackground: false,
     staleTime: 10_000,
   });
 }
@@ -98,8 +90,6 @@ export function usePanelSesionesHoy() {
   return useQuery({
     queryKey: sesionesKeys.panel(anio?.id),
     queryFn: getPanelSesionesHoy,
-    refetchInterval: INTERVALO_PANEL_SESIONES_MS,
-    refetchIntervalInBackground: false,
     staleTime: 10_000,
     gcTime: 5 * 60_000,
   });

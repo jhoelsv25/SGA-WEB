@@ -1,20 +1,21 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Clock01Icon } from "@hugeicons/core-free-icons";
 import { StatusBadge } from "@/components/common/status-badge";
 import { cn } from "@/lib/utils";
 import { calcularFranjasHorarias, minutosDeHora } from "@/features/mi-horario/utils";
 import type { BloqueHorarioVista } from "@/features/mi-horario/types";
-import { ESTADOS_PLANIFICACION, MENU_PLANIFICACION_SESIONES } from "../consts";
+import { ESTADOS_PLANIFICACION } from "../consts";
 import type { BloqueSemana } from "../types";
 import { DIAS, desplazarDias, hoyIso, recortarHora } from "../utils";
 
 interface Props {
   desde: string;
   bloques: BloqueSemana[];
+  /** Al tocar un bloque se abre la planificación rápida (solo el tema). */
+  onElegir: (bloque: BloqueSemana) => void;
 }
 
 const BORDE_ESTADO = {
@@ -24,14 +25,8 @@ const BORDE_ESTADO = {
   ejecutada: "border-info/50 bg-info/10",
 } as const;
 
-function hrefDe(b: BloqueSemana): string {
-  return b.planificacionId
-    ? `${MENU_PLANIFICACION_SESIONES}/editor?id=${b.planificacionId}`
-    : `${MENU_PLANIFICACION_SESIONES}/editor?horarioId=${b.bloque.horarioId}&fecha=${b.fecha}`;
-}
-
 /** Mi horario de la semana, con el estado de la sesión planificada en cada bloque. */
-export function GrillaSemana({ desde, bloques }: Props) {
+export function GrillaSemana({ desde, bloques, onElegir }: Props) {
   const hoy = hoyIso();
   const dias = [1, 2, 3, 4, 5].map((n) => ({ numero: n, fecha: desplazarDias(desde, n - 1) }));
 
@@ -112,11 +107,12 @@ export function GrillaSemana({ desde, bloques }: Props) {
                           rowSpan={span}
                           className="border-border/40 border-r p-1.5 align-top"
                         >
-                          <Link
-                            href={hrefDe(b)}
+                          <button
+                            type="button"
+                            onClick={() => onElegir(b)}
                             aria-label={`${b.bloque.cursoNombre} ${b.bloque.gradoNombre} ${b.bloque.seccionNombre}, ${e.etiqueta}. ${b.planificacionId ? "Abrir" : "Planificar"}`}
                             className={cn(
-                              "focus-visible:ring-ring flex h-full min-h-[84px] min-w-0 flex-col justify-between gap-2 rounded-xl border p-3 transition-transform hover:scale-[1.01] focus-visible:ring-2",
+                              "focus-visible:ring-ring flex h-full min-h-[84px] w-full min-w-0 flex-col justify-between gap-2 rounded-xl border p-3 text-left transition-transform hover:scale-[1.01] focus-visible:ring-2",
                               BORDE_ESTADO[b.estado],
                             )}
                           >
@@ -137,7 +133,7 @@ export function GrillaSemana({ desde, bloques }: Props) {
                             <StatusBadge tone={e.tono} size="sm">
                               {b.planificacionId ? e.etiqueta : "Planificar"}
                             </StatusBadge>
-                          </Link>
+                          </button>
                         </td>
                       );
                     }

@@ -162,3 +162,13 @@ export function ofrecidos<T extends { activo: boolean }>(
 export function sinRepetir(...listas: string[][]): string[] {
   return [...new Set(listas.flat())];
 }
+
+/** La sesión termina a la hora de fin de su bloque; desde entonces el docente ya no edita. */
+export function sesionTerminada(fecha: string, horaFin?: string): boolean {
+  if (!fecha || !horaFin) return false;
+  const ahora = new Date();
+  const dos = (n: number) => String(n).padStart(2, "0");
+  const hoy = `${ahora.getFullYear()}-${dos(ahora.getMonth() + 1)}-${dos(ahora.getDate())}`;
+  const hora = `${dos(ahora.getHours())}:${dos(ahora.getMinutes())}`;
+  return fecha < hoy || (fecha === hoy && hora > horaFin.slice(0, 5));
+}

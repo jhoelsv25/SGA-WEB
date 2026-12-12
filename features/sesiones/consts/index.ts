@@ -14,8 +14,6 @@ export const JUSTIFICACION_ARCHIVO = {
   mensaje: "Adjunte un PDF, una imagen o un documento Word menor de 10 MB.",
 } as const;
 
-export const INTERVALO_PANEL_SESIONES_MS = 30_000;
-
 /** RF-011 V8: roles que registran la salida real de una sesión sin firma. */
 export const ROLES_REGISTRAN_SALIDA_REAL: readonly string[] = ["Director", "Subdirector"];
 
