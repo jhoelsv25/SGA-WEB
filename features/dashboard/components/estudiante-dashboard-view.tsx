@@ -20,6 +20,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
+import { BannerCalendarioEscolar } from "@/features/calendario/components/banner-calendario-escolar";
 import { KpiCard } from "./kpi-card";
 import { DashboardChartEmpty } from "./dashboard-chart-empty";
 import type { EstudianteDashboardData } from "../types/dashboard.types";
@@ -56,6 +57,8 @@ export function EstudianteDashboardView({
 
   return (
     <div className="space-y-6">
+      <BannerCalendarioEscolar />
+
       {/* Tarjetas de KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard

@@ -5,6 +5,8 @@ import { RUTA_TABLAS_SISTEMA, RUTAS_TABLAS, seccionTablasSistema } from "./tabla
 
 /** Ruta de inicio del panel; todo rol la ve. */
 export const RUTA_INICIO = "/admin/dashboard";
+/** Calendario escolar (feriados y suspensiones): visible en modo lectura para todo rol. */
+export const RUTA_CALENDARIO = "/admin/calendario";
 
 /**
  * Rutas que ya tienen página en `app/`. Una opción del menú sin página se oculta
@@ -119,7 +121,7 @@ export function menuDelUsuario({ esAdministrador, menuRoutes = [] }: OpcionesMen
   const esVisible = (item: NavItem) => {
     if (!RUTAS_CON_PAGINA.has(item.link)) return false;
     if (item.ocultarAlAdministrador && esAdministrador) return false;
-    if (item.link === RUTA_INICIO || esAdministrador) return true;
+    if (item.link === RUTA_INICIO || item.link === RUTA_CALENDARIO || esAdministrador) return true;
     if (asignadas.has(item.rutaPermiso ?? item.link)) return true;
     return Boolean(
       item.rutasIncluidas?.some((ruta) => RUTAS_CON_PAGINA.has(ruta) && asignadas.has(ruta)),
@@ -130,6 +132,7 @@ export function menuDelUsuario({ esAdministrador, menuRoutes = [] }: OpcionesMen
     if (
       esAdministrador ||
       item.link === RUTA_INICIO ||
+      item.link === RUTA_CALENDARIO ||
       asignadas.has(item.rutaPermiso ?? item.link)
     ) {
       return item;
@@ -173,6 +176,7 @@ export function menuDelUsuario({ esAdministrador, menuRoutes = [] }: OpcionesMen
 /** Pantallas que la API abre a cualquier sesión: no dependen de Roles-Menú. */
 const RUTAS_LIBRES = [
   RUTA_INICIO,
+  RUTA_CALENDARIO,
   "/admin/notificaciones",
   "/admin/comunicados",
   "/admin/conducta",
