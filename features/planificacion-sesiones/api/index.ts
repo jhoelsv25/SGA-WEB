@@ -211,6 +211,16 @@ export const comentarPlanificacion = (id: string, texto: string) =>
     "No se pudo enviar el comentario.",
   );
 
+/** El docente comenta en el hilo de su propia planificación. */
+export const comentarMiPlanificacion = (id: string, texto: string) =>
+  pedir(
+    apiClient.post<{ mensaje: string; comentarios: ComentarioPlanificacion[] }>(
+      E.COMENTARIOS_DOCENTE(id),
+      { texto },
+    ),
+    "No se pudo enviar el comentario.",
+  );
+
 export const registrarHorasReales = (sesionId: string, payload: HorasRealesPayload) =>
   pedir(
     apiClient.put<{ mensaje: string }>(E.HORAS_REALES(sesionId), payload),

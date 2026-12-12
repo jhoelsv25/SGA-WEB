@@ -33,7 +33,6 @@ import type {
 } from "../types";
 import {
   aPayload,
-  camposQueFaltan,
   desplazarDias,
   estadoSecciones,
   guardarArchivo,
@@ -42,6 +41,7 @@ import {
   minutosDeBloque,
   recortarHora,
   sesionTerminada,
+  type CampoObligatorio,
 } from "../utils";
 import { textoPlano } from "../utils/formato";
 import { normalizarListas } from "../utils/vinetas";
@@ -191,7 +191,8 @@ function Formulario({
 
   const secciones = estadoSecciones(f, minutos);
   const hechas = secciones.filter((s) => s.listo).length;
-  const faltan = secciones.filter((s) => !s.listo);
+  // Pedido del 2026-12-12: para publicar basta el tema; el resto del documento es opcional.
+  const faltan = f.titulo?.trim() ? [] : secciones.filter((s) => s.clave === "datos");
 
   /** Tras el primer guardado la dirección pasa a la de la sesión creada. */
   const alGuardar = (guardada: Planificacion, enviado: string) => {
@@ -248,9 +249,7 @@ function Formulario({
 
   async function onPublicar() {
     if (faltan.length > 0) {
-      toast.error(
-        `Para publicar complete lo pintado: ${faltan.map((x) => x.etiqueta).join("; ")}.`,
-      );
+      toast.error("Para publicar escriba el tema de la sesión.");
       document.getElementById(ANCLAS_HOJA[faltan[0].clave])?.scrollIntoView({ behavior: "smooth" });
       return;
     }
@@ -469,7 +468,11 @@ function Formulario({
 
       {bloque && (
         <HojaSesionEditable
-          faltantes={solo ? new Set() : camposQueFaltan(f, minutos)}
+          faltantes={
+            solo || f.titulo?.trim()
+              ? new Set<CampoObligatorio>()
+              : new Set<CampoObligatorio>(["titulo"])
+          }
           copiados={copiados}
           f={f}
           poner={poner}

@@ -67,6 +67,7 @@ export const PLANIFICACION_ENDPOINTS = {
   SUPERVISION: "/supervision-planificaciones",
   SUPERVISION_DETALLE: (id: string) => `/supervision-planificaciones/${id}`,
   COMENTARIOS: (id: string) => `/supervision-planificaciones/${id}/comentarios`,
+  COMENTARIOS_DOCENTE: (id: string) => `/planificacion-sesiones/${id}/comentarios`,
   HORAS_REALES: (sesionId: string) =>
     `/supervision-planificaciones/sesiones/${sesionId}/horas-reales`,
 } as const;

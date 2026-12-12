@@ -5,7 +5,12 @@ import Link from "next/link";
 import { Clock01Icon } from "@hugeicons/core-free-icons";
 import { Modal } from "@/components/common/modal";
 import { StatusBadge } from "@/components/common/status-badge";
-import { usePlanificacionSupervision } from "@/features/planificacion-sesiones/hooks";
+import {
+  useComentarPlanificacion,
+  usePlanificacionSupervision,
+} from "@/features/planificacion-sesiones/hooks";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { formatDate } from "@/lib/formatters/date";
 import { HistorialComentariosSesion } from "./comentarios-sesion";
 import { EnlacesJustificacion } from "./enlaces-justificacion";
@@ -25,16 +30,18 @@ function Dato({ titulo, children }: { titulo: string; children: React.ReactNode 
   );
 }
 
-/** Lo que dejó la dirección en la planificación de la sesión: título, estado y comentarios. */
+/** Planificación de la sesión: tema completo y el hilo de comentarios con el docente. */
 function PlanificacionDeSesion({ id }: { id: string }) {
   const { data, isLoading } = usePlanificacionSupervision(id);
+  const comentar = useComentarPlanificacion(id);
+  const [texto, setTexto] = React.useState("");
   if (isLoading) return <p className="text-muted-foreground text-sm">Cargando planificación…</p>;
   if (!data) return <p className="text-muted-foreground text-sm">No se pudo cargar.</p>;
   return (
     <div className="space-y-2">
       <p className="text-sm font-medium">{data.titulo}</p>
       {data.comentarios.length === 0 ? (
-        <p className="text-muted-foreground text-xs">Sin comentarios de la subdirección.</p>
+        <p className="text-muted-foreground text-xs">Sin comentarios todavía.</p>
       ) : (
         <ul className="space-y-1.5">
           {data.comentarios.map((c) => (
@@ -44,6 +51,24 @@ function PlanificacionDeSesion({ id }: { id: string }) {
           ))}
         </ul>
       )}
+      <div className="flex items-end gap-2">
+        <Textarea
+          rows={2}
+          value={texto}
+          maxLength={2000}
+          onChange={(e) => setTexto(e.target.value)}
+          placeholder="Comentario para el docente…"
+          aria-label="Comentario para el docente"
+        />
+        <Button
+          type="button"
+          variant="outline"
+          disabled={!texto.trim() || comentar.isPending}
+          onClick={() => comentar.mutate(texto.trim(), { onSuccess: () => setTexto("") })}
+        >
+          Comentar
+        </Button>
+      </div>
       <Link
         href={`/admin/sesiones-hoy/planificacion/${id}`}
         className="text-primary text-xs font-medium underline-offset-2 hover:underline"
