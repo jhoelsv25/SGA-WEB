@@ -6,6 +6,7 @@ import { toast } from "@/lib/toast";
 import {
   asistirPlanificacionIa,
   comentarPlanificacion,
+  comentarMiPlanificacion,
   copiarPlanificacion,
   crearDesempeno,
   editarDesempeno,
@@ -36,6 +37,7 @@ import type {
   FiltroHistorial,
   GuardarPlanificacionPayload,
   HorasRealesPayload,
+  Planificacion,
 } from "../types";
 
 export const planKeys = {
@@ -238,6 +240,20 @@ export function useComentarPlanificacion(id: string) {
     onSuccess: (r) => {
       toast.success(r.mensaje);
       void qc.invalidateQueries({ queryKey: planKeys.supervisionDetalle(id) });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+}
+
+/** El docente comenta en el hilo de su planificación; se ve al instante en la ficha. */
+export function useComentarMiPlanificacion(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (texto: string) => comentarMiPlanificacion(id, texto),
+    onSuccess: (r) => {
+      qc.setQueryData<Planificacion>(planKeys.detalle(id), (p) =>
+        p ? { ...p, comentarios: r.comentarios } : p,
+      );
     },
     onError: (e: Error) => toast.error(e.message),
   });
