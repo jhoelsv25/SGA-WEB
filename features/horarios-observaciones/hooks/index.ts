@@ -1,15 +1,23 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiClientError } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-import { crearObservacionHorario, getObservacionesHorario } from "../api";
-import type { CrearObservacionHorarioPayload } from "../types";
+import {
+  crearObservacionHorario,
+  getObservacionesHorario,
+  getObservacionesHorarioDocente,
+} from "../api";
+import type { CrearObservacionHorarioPayload, ObservacionesHorarioQueryParams } from "../types";
 
 export const horariosObservacionesKeys = {
   all: ["horarios-observaciones"] as const,
-  porSeccion: (seccionId?: string | null) =>
-    [...horariosObservacionesKeys.all, seccionId ?? ""] as const,
+  porSeccion: (seccionId?: string | null, params?: ObservacionesHorarioQueryParams) =>
+    [...horariosObservacionesKeys.all, "seccion", seccionId ?? "", params ?? {}] as const,
+  porSeccionBase: (seccionId?: string | null) =>
+    [...horariosObservacionesKeys.all, "seccion", seccionId ?? ""] as const,
+  porDocente: (docenteId?: string | null, params?: ObservacionesHorarioQueryParams) =>
+    [...horariosObservacionesKeys.all, "docente", docenteId ?? "", params ?? {}] as const,
 };
 
 function extraerMensajeError(error: unknown, fallback: string): string {
@@ -22,11 +30,28 @@ function extraerMensajeError(error: unknown, fallback: string): string {
   return fallback;
 }
 
-export function useObservacionesHorarioQuery(seccionId: string | null) {
+export function useObservacionesHorarioQuery(
+  seccionId: string | null,
+  params?: ObservacionesHorarioQueryParams,
+) {
   return useQuery({
-    queryKey: horariosObservacionesKeys.porSeccion(seccionId),
-    queryFn: () => getObservacionesHorario(seccionId!),
+    queryKey: horariosObservacionesKeys.porSeccion(seccionId, params),
+    queryFn: () => getObservacionesHorario(seccionId!, params),
     enabled: Boolean(seccionId),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useObservacionesHorarioDocenteQuery(
+  docenteId: string | null,
+  params?: ObservacionesHorarioQueryParams,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: horariosObservacionesKeys.porDocente(docenteId, params),
+    queryFn: () => getObservacionesHorarioDocente(docenteId!, params),
+    enabled: Boolean(docenteId) && enabled,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -41,9 +66,9 @@ export function useCrearObservacionHorarioMutation() {
       seccionId: string;
       payload: CrearObservacionHorarioPayload;
     }) => crearObservacionHorario(seccionId, payload),
-    onSuccess: (_res, { seccionId }) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: horariosObservacionesKeys.porSeccion(seccionId),
+        queryKey: horariosObservacionesKeys.all,
       });
       toast.success("Observación registrada en el histórico.");
     },

@@ -54,7 +54,6 @@ export function DocenteDetallePage({ docenteId }: { docenteId: string }) {
   const resumen = useDocenteDetalleQuery(docenteId, "resumen", true);
   // Cada pestaña dispara su propia consulta independiente solo cuando se abre
   const sesiones = useDocenteDetalleQuery(docenteId, "sesiones", tab === "sesiones");
-  const notas = useDocenteDetalleQuery(docenteId, "notas", tab === "notas");
   const observaciones = useDocenteDetalleQuery(docenteId, "observaciones", tab === "observaciones");
   const secciones = useDocenteDetalleQuery(docenteId, "secciones", tab === "secciones");
   const horario = useDocenteDetalleQuery(docenteId, "horario", tab === "horario");
@@ -241,13 +240,7 @@ export function DocenteDetallePage({ docenteId }: { docenteId: string }) {
                 </TabsContent>
 
                 <TabsContent value="notas" className="mt-0">
-                  {notas.isLoading ? (
-                    <TabCargando texto="Cargando notas del horario..." />
-                  ) : (
-                    <DocenteNotasHorarioTab
-                      observacionesHorario={notas.data?.observacionesHorario ?? []}
-                    />
-                  )}
+                  <DocenteNotasHorarioTab docenteId={docenteId} />
                 </TabsContent>
 
                 <TabsContent value="observaciones" className="mt-0">

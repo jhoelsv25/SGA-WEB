@@ -3,12 +3,16 @@
 import * as React from "react";
 import {
   AlertCircleIcon,
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
   Calendar03Icon,
   Clock01Icon,
   FileEditIcon,
+  FilterIcon,
   FloppyDiskIcon,
   Link01Icon,
   RefreshIcon,
+  Search01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Spinner } from "@/components/common/spinner";
@@ -19,6 +23,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { useCrearObservacionHorarioMutation, useObservacionesHorarioQuery } from "../hooks";
 import type { BloqueObservacionContexto, TipoObservacionHorario } from "../types";
+
+const TAMANO_PAGINA = 6;
 
 const TIPOS: {
   id: TipoObservacionHorario;
@@ -41,10 +47,21 @@ const NOMBRES_DIA: Record<number, string> = {
   7: "Domingo",
 };
 
-/**
- * Postgres/Supabase devuelve `timestamp without time zone` en UTC (sin sufijo `Z`).
- * Se interpreta explícitamente como UTC y se formatea en hora local del colegio (America/Lima).
- */
+const MESES_NOMBRE = [
+  "Enero",
+  "Febrero",
+  "Marzo",
+  "Abril",
+  "Mayo",
+  "Junio",
+  "Julio",
+  "Agosto",
+  "Septiembre",
+  "Octubre",
+  "Noviembre",
+  "Diciembre",
+];
+
 function parsearFechaUtc(valor: string): Date | null {
   const normalizado = valor.includes("T") ? valor : valor.replace(" ", "T");
   const conZona = /[zZ]|[+-]\d{2}:?\d{2}$/.test(normalizado) ? normalizado : `${normalizado}Z`;
@@ -97,6 +114,12 @@ function fechaIsoDiaDeSemanaLima(diaSemana: number, referencia: Date): string | 
   return `${objetivo.getUTCFullYear()}-${mm}-${dd}`;
 }
 
+function etiquetaMes(claveMes: string): string {
+  const [anio, mes] = claveMes.split("-").map(Number);
+  if (!anio || !mes) return claveMes;
+  return `${MESES_NOMBRE[mes - 1] ?? mes} ${anio}`;
+}
+
 function inicialesDe(nombre: string): string {
   const partes = nombre.trim().split(/\s+/).filter(Boolean);
   if (partes.length === 0) return "U";
@@ -146,7 +169,6 @@ export function HistoricoObservacionesHorario({
   bloqueSeleccionado?: BloqueObservacionContexto | null;
   onLimpiarBloque?: () => void;
 }) {
-  const { data: observaciones = [], isLoading } = useObservacionesHorarioQuery(seccionId);
   const crear = useCrearObservacionHorarioMutation();
   const [tipo, setTipo] = React.useState<TipoObservacionHorario>("observacion");
   const [contenido, setContenido] = React.useState("");
@@ -156,21 +178,61 @@ export function HistoricoObservacionesHorario({
   );
   const [soloEsteBloque, setSoloEsteBloque] = React.useState(Boolean(bloqueSeleccionado));
 
+  // Filtros + paginación en servidor
+  const [tipoFiltro, setTipoFiltro] = React.useState<"todos" | TipoObservacionHorario>("todos");
+  const [cursoFiltro, setCursoFiltro] = React.useState("");
+  const [mesFiltro, setMesFiltro] = React.useState("");
+  const [busqueda, setBusqueda] = React.useState("");
+  const [busquedaDebounced, setBusquedaDebounced] = React.useState("");
+  const [pagina, setPagina] = React.useState(1);
+
   if ((bloqueSeleccionado?.id ?? null) !== bloqueFiltroId) {
     setBloqueFiltroId(bloqueSeleccionado?.id ?? null);
     setSoloEsteBloque(Boolean(bloqueSeleccionado));
+    setPagina(1);
   }
 
-  const observacionesVisibles = React.useMemo(() => {
-    if (!bloqueSeleccionado || !soloEsteBloque) return observaciones;
-    return observaciones.filter((o) => o.horarioId === bloqueSeleccionado.id);
-  }, [observaciones, bloqueSeleccionado, soloEsteBloque]);
+  React.useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setBusquedaDebounced(busqueda.trim());
+      setPagina(1);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [busqueda]);
+
+  const { data, isLoading, isFetching } = useObservacionesHorarioQuery(seccionId, {
+    page: pagina,
+    limit: TAMANO_PAGINA,
+    horarioId: bloqueSeleccionado && soloEsteBloque ? bloqueSeleccionado.id : undefined,
+    tipo: tipoFiltro === "todos" ? undefined : tipoFiltro,
+    curso: cursoFiltro || undefined,
+    mes: mesFiltro || undefined,
+    search: busquedaDebounced || undefined,
+  });
+
+  const observacionesVisibles = data?.data ?? [];
+  const meta = data?.meta ?? { page: 1, limit: TAMANO_PAGINA, total: 0, totalPages: 1 };
+  const filtros = data?.filtros ?? { cursos: [], secciones: [], meses: [] };
+
+  const hayFiltrosActivos = Boolean(
+    tipoFiltro !== "todos" || cursoFiltro || mesFiltro || busqueda.trim(),
+  );
+
+  const limpiarFiltros = () => {
+    setTipoFiltro("todos");
+    setCursoFiltro("");
+    setMesFiltro("");
+    setBusqueda("");
+    setBusquedaDebounced("");
+    setPagina(1);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const texto = contenido.trim();
     const url = documentoUrl.trim();
     if (!texto || crear.isPending) return;
+
     const fechaClaseEnviar =
       bloqueSeleccionado?.fechaClase ??
       (bloqueSeleccionado?.diaSemana
@@ -192,10 +254,14 @@ export function HistoricoObservacionesHorario({
         onSuccess: () => {
           setContenido("");
           setDocumentoUrl("");
+          setPagina(1);
         },
       },
     );
   };
+
+  const inicio = meta.total === 0 ? 0 : (meta.page - 1) * meta.limit + 1;
+  const fin = Math.min(meta.page * meta.limit, meta.total);
 
   return (
     <section className="border-border/70 bg-card overflow-hidden rounded-2xl border shadow-2xs">
@@ -213,9 +279,11 @@ export function HistoricoObservacionesHorario({
             </p>
           </div>
         </div>
-        <span className="bg-muted text-foreground rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums">
-          {observacionesVisibles.length}{" "}
-          {observacionesVisibles.length === 1 ? "registro" : "registros"}
+        <span className="bg-muted text-foreground inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums">
+          {isFetching && !isLoading ? <Spinner className="size-3" /> : null}
+          <span>
+            {meta.total} {meta.total === 1 ? "registro" : "registros"}
+          </span>
         </span>
       </div>
 
@@ -246,15 +314,14 @@ export function HistoricoObservacionesHorario({
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => setSoloEsteBloque((prev) => !prev)}
+                onClick={() => {
+                  setSoloEsteBloque((prev) => !prev);
+                  setPagina(1);
+                }}
                 className="border-border/70 bg-background text-foreground hover:border-primary/40 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors"
               >
                 <HugeiconsIcon icon={Clock01Icon} className="size-3" />
-                <span>
-                  {soloEsteBloque
-                    ? `Ver todo el horario (${observaciones.length})`
-                    : "Solo este bloque"}
-                </span>
+                <span>{soloEsteBloque ? "Ver todo el horario" : "Solo este bloque"}</span>
               </button>
               {onLimpiarBloque && (
                 <button
@@ -344,6 +411,92 @@ export function HistoricoObservacionesHorario({
           </form>
         )}
 
+        {/* Barra de filtros en servidor para el histórico */}
+        <div className="border-border/60 bg-muted/15 flex flex-wrap items-center gap-2 rounded-xl border p-2.5 text-xs">
+          <span className="text-muted-foreground inline-flex items-center gap-1 text-[11px] font-semibold">
+            <HugeiconsIcon icon={FilterIcon} className="size-3.5" />
+            <span>Filtrar:</span>
+          </span>
+
+          <select
+            value={tipoFiltro}
+            onChange={(e) => {
+              setTipoFiltro(e.target.value as "todos" | TipoObservacionHorario);
+              setPagina(1);
+            }}
+            aria-label="Filtrar por tipo"
+            className="border-border/70 bg-background text-foreground focus:border-primary h-7.5 rounded-lg border px-2 text-xs outline-none"
+          >
+            <option value="todos">Todos los tipos</option>
+            <option value="observacion">Observación</option>
+            <option value="nota">Nota</option>
+            <option value="cambio">Registro de cambio</option>
+          </select>
+
+          {filtros.cursos.length > 0 ? (
+            <select
+              value={cursoFiltro}
+              onChange={(e) => {
+                setCursoFiltro(e.target.value);
+                setPagina(1);
+              }}
+              aria-label="Filtrar por curso"
+              className="border-border/70 bg-background text-foreground focus:border-primary h-7.5 rounded-lg border px-2 text-xs outline-none"
+            >
+              <option value="">Todos los cursos</option>
+              {filtros.cursos.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          ) : null}
+
+          {filtros.meses.length > 0 ? (
+            <select
+              value={mesFiltro}
+              onChange={(e) => {
+                setMesFiltro(e.target.value);
+                setPagina(1);
+              }}
+              aria-label="Filtrar por mes"
+              className="border-border/70 bg-background text-foreground focus:border-primary h-7.5 rounded-lg border px-2 text-xs outline-none"
+            >
+              <option value="">Todos los meses</option>
+              {filtros.meses.map((m) => (
+                <option key={m} value={m}>
+                  {etiquetaMes(m)}
+                </option>
+              ))}
+            </select>
+          ) : null}
+
+          <div className="relative min-w-44 flex-1">
+            <HugeiconsIcon
+              icon={Search01Icon}
+              className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2"
+            />
+            <Input
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar texto, autor o fecha..."
+              className="bg-background h-7.5 rounded-lg pl-8 text-xs"
+            />
+          </div>
+
+          {hayFiltrosActivos ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={limpiarFiltros}
+              className="h-7.5 rounded-lg px-2 text-xs font-semibold"
+            >
+              Limpiar
+            </Button>
+          ) : null}
+        </div>
+
         {isLoading ? (
           <div className="text-muted-foreground flex items-center justify-center gap-2 py-8 text-xs">
             <Spinner className="size-4" />
@@ -353,85 +506,124 @@ export function HistoricoObservacionesHorario({
           <div className="border-border/60 text-muted-foreground flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed py-8 text-center text-xs">
             <HugeiconsIcon icon={FileEditIcon} className="size-5 opacity-40" />
             <p>
-              {bloqueSeleccionado && soloEsteBloque
-                ? "Aún no hay observaciones registradas para este bloque."
-                : "Aún no hay notas ni observaciones registradas para este horario."}
+              {hayFiltrosActivos
+                ? "No hay registros que coincidan con los filtros seleccionados."
+                : bloqueSeleccionado && soloEsteBloque
+                  ? "Aún no hay observaciones registradas para este bloque."
+                  : "Aún no hay notas ni observaciones registradas para este horario."}
             </p>
           </div>
         ) : (
-          <ul className="space-y-2.5">
-            {observacionesVisibles.map((obs) => {
-              const metaTipo = TIPOS.find((t) => t.id === obs.tipo) ?? TIPOS[0];
-              const bloqueLabel = etiquetaBloque({
-                diaSemana: obs.diaSemana,
-                fechaClase: obs.fechaClase,
-                horaInicio: obs.horaInicio,
-                horaFin: obs.horaFin,
-                cursoNombre: obs.cursoNombre,
-                referenciaFecha: parsearFechaUtc(obs.creadoEn),
-              });
-              return (
-                <li
-                  key={obs.id}
-                  className="border-border/60 bg-muted/15 hover:border-border space-y-2.5 rounded-xl border p-3.5 transition-colors"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <span className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold">
-                        {inicialesDe(obs.autorNombre)}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-foreground text-xs font-bold">
-                            {obs.autorNombre}
-                          </span>
-                          {obs.autorRol && (
-                            <span className="bg-muted text-muted-foreground rounded-md px-1.5 py-0.5 text-[10px] font-semibold">
-                              {obs.autorRol}
+          <>
+            <ul className="space-y-2.5">
+              {observacionesVisibles.map((obs) => {
+                const metaTipo = TIPOS.find((t) => t.id === obs.tipo) ?? TIPOS[0];
+                const bloqueLabel = etiquetaBloque({
+                  diaSemana: obs.diaSemana,
+                  fechaClase: obs.fechaClase,
+                  horaInicio: obs.horaInicio,
+                  horaFin: obs.horaFin,
+                  cursoNombre: obs.cursoNombre,
+                  referenciaFecha: parsearFechaUtc(obs.creadoEn),
+                });
+                return (
+                  <li
+                    key={obs.id}
+                    className="border-border/60 bg-muted/15 hover:border-border space-y-2.5 rounded-xl border p-3.5 transition-colors"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold">
+                          {inicialesDe(obs.autorNombre)}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-foreground text-xs font-bold">
+                              {obs.autorNombre}
                             </span>
-                          )}
+                            {obs.autorRol && (
+                              <span className="bg-muted text-muted-foreground rounded-md px-1.5 py-0.5 text-[10px] font-semibold">
+                                {obs.autorRol}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-muted-foreground mt-0.5 inline-flex items-center gap-1 text-[11px]">
+                            <HugeiconsIcon icon={Clock01Icon} className="size-3" />
+                            <span>{formatearFechaHoraLima(obs.creadoEn)}</span>
+                          </p>
                         </div>
-                        <p className="text-muted-foreground mt-0.5 inline-flex items-center gap-1 text-[11px]">
-                          <HugeiconsIcon icon={Clock01Icon} className="size-3" />
-                          <span>{formatearFechaHoraLima(obs.creadoEn)}</span>
-                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <StatusBadge tone={metaTipo.tone} size="sm">
+                          {metaTipo.label}
+                        </StatusBadge>
+                        {bloqueLabel && (
+                          <span className="border-primary/25 bg-primary/5 text-primary inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold">
+                            <HugeiconsIcon icon={Calendar03Icon} className="size-3 shrink-0" />
+                            <span>{bloqueLabel}</span>
+                          </span>
+                        )}
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <StatusBadge tone={metaTipo.tone} size="sm">
-                        {metaTipo.label}
-                      </StatusBadge>
-                      {bloqueLabel && (
-                        <span className="border-primary/25 bg-primary/5 text-primary inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold">
-                          <HugeiconsIcon icon={Calendar03Icon} className="size-3 shrink-0" />
-                          <span>{bloqueLabel}</span>
-                        </span>
-                      )}
-                    </div>
-                  </div>
+                    <p className="text-foreground/90 pl-10.5 text-sm leading-relaxed whitespace-pre-wrap">
+                      {obs.contenido}
+                    </p>
 
-                  <p className="text-foreground/90 pl-10.5 text-sm leading-relaxed whitespace-pre-wrap">
-                    {obs.contenido}
-                  </p>
+                    {obs.documentoUrl && (
+                      <div className="pl-10.5">
+                        <a
+                          href={obs.documentoUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="border-primary/25 bg-primary/5 text-primary hover:bg-primary/10 inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors"
+                        >
+                          <HugeiconsIcon icon={Link01Icon} className="size-3.5 shrink-0" />
+                          <span className="truncate">{obs.documentoUrl}</span>
+                        </a>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
 
-                  {obs.documentoUrl && (
-                    <div className="pl-10.5">
-                      <a
-                        href={obs.documentoUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="border-primary/25 bg-primary/5 text-primary hover:bg-primary/10 inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors"
-                      >
-                        <HugeiconsIcon icon={Link01Icon} className="size-3.5 shrink-0" />
-                        <span className="truncate">{obs.documentoUrl}</span>
-                      </a>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+            {meta.totalPages > 1 ? (
+              <div className="border-border/60 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs">
+                <span className="text-muted-foreground tabular-nums">
+                  Mostrando {inicio}–{fin} de {meta.total}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={meta.page <= 1}
+                    onClick={() => setPagina((p) => Math.max(1, p - 1))}
+                    className="h-7 gap-1 rounded-lg px-2.5 text-xs"
+                  >
+                    <HugeiconsIcon icon={ArrowLeft01Icon} className="size-3.5" />
+                    Anterior
+                  </Button>
+                  <span className="text-muted-foreground px-2 font-mono text-[11px]">
+                    {meta.page} / {meta.totalPages}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={meta.page >= meta.totalPages}
+                    onClick={() => setPagina((p) => Math.min(meta.totalPages, p + 1))}
+                    className="h-7 gap-1 rounded-lg px-2.5 text-xs"
+                  >
+                    Siguiente
+                    <HugeiconsIcon icon={ArrowRight01Icon} className="size-3.5" />
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+          </>
         )}
       </div>
     </section>

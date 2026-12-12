@@ -18,6 +18,7 @@ export interface ObservacionHorario {
   horaInicio: string | null;
   horaFin: string | null;
   cursoNombre: string | null;
+  seccionNombre?: string | null;
   tipo: TipoObservacionHorario;
   contenido: string;
   documentoUrl: string | null;
@@ -33,4 +34,30 @@ export interface CrearObservacionHorarioPayload {
   tipo?: TipoObservacionHorario;
   contenido: string;
   documentoUrl?: string;
+}
+
+export interface ObservacionesHorarioQueryParams {
+  page?: number;
+  limit?: number;
+  tipo?: TipoObservacionHorario;
+  curso?: string;
+  seccionId?: string;
+  horarioId?: string;
+  mes?: string;
+  search?: string;
+}
+
+export interface PaginatedObservacionesHorarioResponse {
+  data: ObservacionHorario[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+  filtros: {
+    cursos: string[];
+    secciones: Array<{ id: string; nombre: string }>;
+    meses: string[];
+  };
 }

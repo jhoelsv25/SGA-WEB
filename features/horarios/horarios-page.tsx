@@ -109,7 +109,11 @@ export function HorariosPage() {
   const [bloqueObservacion, setBloqueObservacion] = useState<
     (BloqueHorario & { fechaClase?: string | null }) | null
   >(null);
-  const { data: observacionesHorario = [] } = useObservacionesHorarioQuery(seccionId);
+  const { data: observacionesResumen } = useObservacionesHorarioQuery(seccionId, {
+    page: 1,
+    limit: 1,
+  });
+  const totalObservacionesHorario = observacionesResumen?.meta.total ?? 0;
 
   const cargaItems = useMemo(() => cargaData?.items ?? [], [cargaData]);
   const bloquesHorario = useMemo(() => horarioData?.bloques ?? [], [horarioData]);
@@ -422,7 +426,7 @@ export function HorariosPage() {
                       className="h-8 gap-1.5 rounded-lg px-3 text-xs font-semibold"
                     >
                       <HugeiconsIcon icon={FileEditIcon} className="size-3.5" />
-                      <span>Notas e histórico ({observacionesHorario.length})</span>
+                      <span>Notas e histórico ({totalObservacionesHorario})</span>
                     </Button>
                   )}
                   <Button

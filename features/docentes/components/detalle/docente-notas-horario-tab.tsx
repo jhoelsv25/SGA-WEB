@@ -12,16 +12,20 @@ import {
   Search01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { Spinner } from "@/components/common/spinner";
 import { StatusBadge } from "@/components/common/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  useObservacionesHorarioDocenteQuery,
+  type TipoObservacionHorario,
+} from "@/features/horarios-observaciones";
 import { cn } from "@/lib/utils";
-import type { DocenteDetalle } from "../../types/docentes.types";
 
 const TAMANO_PAGINA = 8;
 
 const TIPO_NOTA_CONFIG: Record<
-  "nota" | "observacion" | "cambio",
+  TipoObservacionHorario,
   { label: string; tone: "info" | "warning" | "neutral" }
 > = {
   observacion: { label: "Observación", tone: "warning" },
@@ -76,13 +80,14 @@ function formatearFechaHoraLima(valor: string): string {
   });
 }
 
-function resolverFechaBloqueIso(
+function resolverFechaBloqueCorta(
   diaSemana: number | null,
   fechaClase: string | null | undefined,
   creadoEn: string,
 ): string | null {
   if (fechaClase && /^\d{4}-\d{2}-\d{2}/.test(fechaClase)) {
-    return fechaClase.slice(0, 10);
+    const [y, m, d] = fechaClase.slice(0, 10).split("-");
+    return `${d}/${m}/${y}`;
   }
   if (!diaSemana || diaSemana < 1 || diaSemana > 7) return null;
   const ref = parsearFechaUtc(creadoEn);
@@ -105,14 +110,7 @@ function resolverFechaBloqueIso(
   objetivo.setUTCDate(lunes.getUTCDate() + (diaSemana - 1));
   const dd = String(objetivo.getUTCDate()).padStart(2, "0");
   const mm = String(objetivo.getUTCMonth() + 1).padStart(2, "0");
-  return `${objetivo.getUTCFullYear()}-${mm}-${dd}`;
-}
-
-function formatearIsoCorta(iso: string | null): string | null {
-  if (!iso) return null;
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (!m) return null;
-  return `${m[3]}/${m[2]}/${m[1]}`;
+  return `${dd}/${mm}/${objetivo.getUTCFullYear()}`;
 }
 
 function etiquetaMes(claveMes: string): string {
@@ -128,73 +126,36 @@ function inicialesDe(nombre: string): string {
   return `${partes[0][0]}${partes[1][0]}`.toUpperCase();
 }
 
-export function DocenteNotasHorarioTab({
-  observacionesHorario = [],
-}: {
-  observacionesHorario?: NonNullable<DocenteDetalle["observacionesHorario"]>;
-}) {
+export function DocenteNotasHorarioTab({ docenteId }: { docenteId: string }) {
   const [busqueda, setBusqueda] = React.useState("");
-  const [tipoFiltro, setTipoFiltro] = React.useState<"todos" | "observacion" | "nota" | "cambio">(
-    "todos",
-  );
+  const [busquedaDebounced, setBusquedaDebounced] = React.useState("");
+  const [tipoFiltro, setTipoFiltro] = React.useState<"todos" | TipoObservacionHorario>("todos");
   const [cursoFiltro, setCursoFiltro] = React.useState("");
   const [seccionFiltro, setSeccionFiltro] = React.useState("");
   const [mesFiltro, setMesFiltro] = React.useState("");
   const [pagina, setPagina] = React.useState(1);
 
-  const notasEnriquecidas = React.useMemo(
-    () =>
-      observacionesHorario.map((n) => {
-        const fechaIso = resolverFechaBloqueIso(n.diaSemana, n.fechaClase, n.creadoEn);
-        const fechaCorta = formatearIsoCorta(fechaIso);
-        const claveMes = fechaIso ? fechaIso.slice(0, 7) : n.creadoEn.slice(0, 7);
-        return { ...n, fechaIso, fechaCorta, claveMes };
-      }),
-    [observacionesHorario],
-  );
+  React.useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setBusquedaDebounced(busqueda.trim());
+      setPagina(1);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [busqueda]);
 
-  const cursosDisponibles = React.useMemo(
-    () =>
-      Array.from(
-        new Set(notasEnriquecidas.map((n) => n.cursoNombre).filter((v): v is string => Boolean(v))),
-      ).sort((a, b) => a.localeCompare(b, "es")),
-    [notasEnriquecidas],
-  );
+  const { data, isLoading, isFetching } = useObservacionesHorarioDocenteQuery(docenteId, {
+    page: pagina,
+    limit: TAMANO_PAGINA,
+    tipo: tipoFiltro === "todos" ? undefined : tipoFiltro,
+    curso: cursoFiltro || undefined,
+    seccionId: seccionFiltro || undefined,
+    mes: mesFiltro || undefined,
+    search: busquedaDebounced || undefined,
+  });
 
-  const seccionesDisponibles = React.useMemo(
-    () =>
-      Array.from(new Set(notasEnriquecidas.map((n) => n.seccionNombre).filter(Boolean))).sort(
-        (a, b) => a.localeCompare(b, "es", { numeric: true }),
-      ),
-    [notasEnriquecidas],
-  );
-
-  const mesesDisponibles = React.useMemo(
-    () =>
-      Array.from(new Set(notasEnriquecidas.map((n) => n.claveMes).filter(Boolean))).sort((a, b) =>
-        b.localeCompare(a),
-      ),
-    [notasEnriquecidas],
-  );
-
-  const notasFiltradas = React.useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
-    return notasEnriquecidas.filter((n) => {
-      if (tipoFiltro !== "todos" && n.tipo !== tipoFiltro) return false;
-      if (cursoFiltro && n.cursoNombre !== cursoFiltro) return false;
-      if (seccionFiltro && n.seccionNombre !== seccionFiltro) return false;
-      if (mesFiltro && n.claveMes !== mesFiltro) return false;
-      if (!q) return true;
-      return (
-        n.contenido.toLowerCase().includes(q) ||
-        n.autorNombre.toLowerCase().includes(q) ||
-        (n.cursoNombre && n.cursoNombre.toLowerCase().includes(q)) ||
-        n.seccionNombre.toLowerCase().includes(q) ||
-        (n.fechaCorta ?? "").toLowerCase().includes(q) ||
-        (n.fechaIso ?? "").toLowerCase().includes(q)
-      );
-    });
-  }, [notasEnriquecidas, tipoFiltro, cursoFiltro, seccionFiltro, mesFiltro, busqueda]);
+  const observaciones = data?.data ?? [];
+  const meta = data?.meta ?? { page: 1, limit: TAMANO_PAGINA, total: 0, totalPages: 1 };
+  const filtros = data?.filtros ?? { cursos: [], secciones: [], meses: [] };
 
   const hayFiltrosActivos = Boolean(
     busqueda.trim() || tipoFiltro !== "todos" || cursoFiltro || seccionFiltro || mesFiltro,
@@ -202,6 +163,7 @@ export function DocenteNotasHorarioTab({
 
   const limpiarFiltros = () => {
     setBusqueda("");
+    setBusquedaDebounced("");
     setTipoFiltro("todos");
     setCursoFiltro("");
     setSeccionFiltro("");
@@ -209,14 +171,12 @@ export function DocenteNotasHorarioTab({
     setPagina(1);
   };
 
-  const totalPaginas = Math.max(1, Math.ceil(notasFiltradas.length / TAMANO_PAGINA));
-  const paginaSegura = Math.min(pagina, totalPaginas);
-  const inicio = (paginaSegura - 1) * TAMANO_PAGINA;
-  const visibles = notasFiltradas.slice(inicio, inicio + TAMANO_PAGINA);
+  const inicio = meta.total === 0 ? 0 : (meta.page - 1) * meta.limit + 1;
+  const fin = Math.min(meta.page * meta.limit, meta.total);
 
   return (
     <div className="border-border/70 bg-card overflow-hidden rounded-2xl border shadow-xs">
-      {/* Cabecera y barra de filtros */}
+      {/* Cabecera y filtros en servidor */}
       <div className="border-border/60 bg-muted/20 space-y-3 border-b p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -254,113 +214,120 @@ export function DocenteNotasHorarioTab({
             />
             <Input
               value={busqueda}
-              onChange={(e) => {
-                setBusqueda(e.target.value);
-                setPagina(1);
-              }}
+              onChange={(e) => setBusqueda(e.target.value)}
               placeholder="Buscar nota, autor o fecha..."
               className="bg-background h-8.5 rounded-xl pl-8.5 text-xs"
             />
           </div>
         </div>
 
-        {/* Filtros por curso, sección y mes */}
-        {observacionesHorario.length > 0 ? (
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-muted-foreground inline-flex items-center gap-1 text-[11px] font-semibold">
-              <HugeiconsIcon icon={FilterIcon} className="size-3.5" />
-              <span>Filtrar:</span>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="text-muted-foreground inline-flex items-center gap-1 text-[11px] font-semibold">
+            <HugeiconsIcon icon={FilterIcon} className="size-3.5" />
+            <span>Filtrar:</span>
+          </span>
+
+          <select
+            value={cursoFiltro}
+            onChange={(e) => {
+              setCursoFiltro(e.target.value);
+              setPagina(1);
+            }}
+            aria-label="Filtrar por curso"
+            className="border-border/70 bg-background text-foreground focus:border-primary h-8 rounded-xl border px-2.5 text-xs outline-none"
+          >
+            <option value="">Todos los cursos ({filtros.cursos.length})</option>
+            {filtros.cursos.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={seccionFiltro}
+            onChange={(e) => {
+              setSeccionFiltro(e.target.value);
+              setPagina(1);
+            }}
+            aria-label="Filtrar por sección"
+            className="border-border/70 bg-background text-foreground focus:border-primary h-8 rounded-xl border px-2.5 text-xs outline-none"
+          >
+            <option value="">Todas las secciones ({filtros.secciones.length})</option>
+            {filtros.secciones.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.nombre}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={mesFiltro}
+            onChange={(e) => {
+              setMesFiltro(e.target.value);
+              setPagina(1);
+            }}
+            aria-label="Filtrar por mes"
+            className="border-border/70 bg-background text-foreground focus:border-primary h-8 rounded-xl border px-2.5 text-xs outline-none"
+          >
+            <option value="">Todos los meses</option>
+            {filtros.meses.map((m) => (
+              <option key={m} value={m}>
+                {etiquetaMes(m)}
+              </option>
+            ))}
+          </select>
+
+          {hayFiltrosActivos ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={limpiarFiltros}
+              className="h-8 rounded-xl px-2.5 text-xs font-semibold"
+            >
+              Limpiar
+            </Button>
+          ) : null}
+
+          <span className="text-muted-foreground ml-auto inline-flex items-center gap-1.5 text-[11px] tabular-nums">
+            {isFetching && !isLoading ? <Spinner className="size-3" /> : null}
+            <span>
+              {meta.total} {meta.total === 1 ? "registro" : "registros"}
             </span>
-
-            <select
-              value={cursoFiltro}
-              onChange={(e) => {
-                setCursoFiltro(e.target.value);
-                setPagina(1);
-              }}
-              aria-label="Filtrar por curso"
-              className="border-border/70 bg-background text-foreground focus:border-primary h-8 rounded-xl border px-2.5 text-xs outline-none"
-            >
-              <option value="">Todos los cursos ({cursosDisponibles.length})</option>
-              {cursosDisponibles.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={seccionFiltro}
-              onChange={(e) => {
-                setSeccionFiltro(e.target.value);
-                setPagina(1);
-              }}
-              aria-label="Filtrar por sección"
-              className="border-border/70 bg-background text-foreground focus:border-primary h-8 rounded-xl border px-2.5 text-xs outline-none"
-            >
-              <option value="">Todas las secciones ({seccionesDisponibles.length})</option>
-              {seccionesDisponibles.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={mesFiltro}
-              onChange={(e) => {
-                setMesFiltro(e.target.value);
-                setPagina(1);
-              }}
-              aria-label="Filtrar por mes"
-              className="border-border/70 bg-background text-foreground focus:border-primary h-8 rounded-xl border px-2.5 text-xs outline-none"
-            >
-              <option value="">Todos los meses</option>
-              {mesesDisponibles.map((m) => (
-                <option key={m} value={m}>
-                  {etiquetaMes(m)}
-                </option>
-              ))}
-            </select>
-
-            {hayFiltrosActivos ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={limpiarFiltros}
-                className="h-8 rounded-xl px-2.5 text-xs font-semibold"
-              >
-                Limpiar
-              </Button>
-            ) : null}
-
-            <span className="text-muted-foreground ml-auto text-[11px] tabular-nums">
-              {notasFiltradas.length} {notasFiltradas.length === 1 ? "registro" : "registros"}
-            </span>
-          </div>
-        ) : null}
+          </span>
+        </div>
       </div>
 
-      {visibles.length === 0 ? (
+      {isLoading ? (
+        <div className="text-muted-foreground flex items-center justify-center gap-2 p-10 text-xs">
+          <Spinner className="size-4" />
+          <span>Cargando notas del horario...</span>
+        </div>
+      ) : observaciones.length === 0 ? (
         <div className="text-muted-foreground flex flex-col items-center justify-center gap-1.5 p-10 text-center text-xs">
           <HugeiconsIcon icon={FileEditIcon} className="size-5 opacity-40" />
           <p>
-            {observacionesHorario.length === 0
-              ? "Aún no hay notas ni observaciones registradas en los bloques horarios de este docente."
-              : "No hay notas que coincidan con los filtros seleccionados."}
+            {hayFiltrosActivos
+              ? "No hay notas que coincidan con los filtros seleccionados."
+              : "Aún no hay notas ni observaciones registradas en los bloques horarios de este docente."}
           </p>
         </div>
       ) : (
         <ul className="divide-border/50 divide-y">
-          {visibles.map((obs) => {
+          {observaciones.map((obs) => {
             const metaTipo = TIPO_NOTA_CONFIG[obs.tipo] ?? TIPO_NOTA_CONFIG.observacion;
             const diaTexto = obs.diaSemana ? NOMBRES_DIA[obs.diaSemana] : null;
+            const fechaCorta = resolverFechaBloqueCorta(
+              obs.diaSemana,
+              obs.fechaClase,
+              obs.creadoEn,
+            );
             const diaConFecha = diaTexto
-              ? obs.fechaCorta
-                ? `${diaTexto} ${obs.fechaCorta}`
+              ? fechaCorta
+                ? `${diaTexto} ${fechaCorta}`
                 : diaTexto
-              : obs.fechaCorta;
+              : fechaCorta;
             const bloqueTexto = [
               diaConFecha,
               obs.horaInicio && obs.horaFin ? `${obs.horaInicio}–${obs.horaFin}` : null,
@@ -429,18 +396,17 @@ export function DocenteNotasHorarioTab({
         </ul>
       )}
 
-      {notasFiltradas.length > TAMANO_PAGINA ? (
+      {meta.totalPages > 1 ? (
         <div className="border-border/60 bg-muted/15 flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2.5 text-xs">
           <span className="text-muted-foreground tabular-nums">
-            Mostrando {inicio + 1}–{Math.min(inicio + TAMANO_PAGINA, notasFiltradas.length)} de{" "}
-            {notasFiltradas.length}
+            Mostrando {inicio}–{fin} de {meta.total}
           </span>
           <div className="flex items-center gap-1.5">
             <Button
               type="button"
               variant="outline"
               size="sm"
-              disabled={paginaSegura <= 1}
+              disabled={meta.page <= 1}
               onClick={() => setPagina((p) => Math.max(1, p - 1))}
               className="h-7 gap-1 rounded-lg px-2.5 text-xs"
             >
@@ -448,14 +414,14 @@ export function DocenteNotasHorarioTab({
               Anterior
             </Button>
             <span className="text-muted-foreground px-2 font-mono text-[11px]">
-              {paginaSegura} / {totalPaginas}
+              {meta.page} / {meta.totalPages}
             </span>
             <Button
               type="button"
               variant="outline"
               size="sm"
-              disabled={paginaSegura >= totalPaginas}
-              onClick={() => setPagina((p) => Math.min(totalPaginas, p + 1))}
+              disabled={meta.page >= meta.totalPages}
+              onClick={() => setPagina((p) => Math.min(meta.totalPages, p + 1))}
               className="h-7 gap-1 rounded-lg px-2.5 text-xs"
             >
               Siguiente
