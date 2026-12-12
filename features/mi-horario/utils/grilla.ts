@@ -59,7 +59,7 @@ export function agruparBloquesPorDia(
   bloques: readonly BloqueHorarioVista[],
 ): Map<number, BloqueHorarioVista[]> {
   const mapa = new Map<number, BloqueHorarioVista[]>();
-  for (let dia = 1; dia <= 5; dia++) {
+  for (let dia = 1; dia <= 6; dia++) {
     mapa.set(dia, []);
   }
 
@@ -86,6 +86,7 @@ export function mapearBloqueDocenteAVista(b: BloqueDocenteDto): BloqueHorarioVis
   return {
     id: b.id,
     seccionId: b.seccionId,
+    cursoSeccionId: b.cursoSeccionId ?? null,
     diaSemana: b.diaSemana,
     horaInicio: b.horaInicio,
     horaFin: b.horaFin,
@@ -114,6 +115,7 @@ export function mapearBloqueEstudianteAVista(b: BloqueHorarioDto): BloqueHorario
   return {
     id: b.id,
     seccionId: b.seccionId,
+    cursoSeccionId: b.cursoSeccionId ?? null,
     diaSemana: b.diaSemana,
     horaInicio: b.horaInicio,
     horaFin: b.horaFin,

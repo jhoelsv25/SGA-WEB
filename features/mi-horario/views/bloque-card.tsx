@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Book02Icon,
@@ -21,6 +22,7 @@ interface BloqueCardProps {
 }
 
 export function BloqueCard({ bloque, className, compacto = false, onComentar }: BloqueCardProps) {
+  const router = useRouter();
   const esReceso = bloque.tipoBloque === "receso";
 
   if (esReceso) {
@@ -69,10 +71,29 @@ export function BloqueCard({ bloque, className, compacto = false, onComentar }: 
     .filter(Boolean)
     .join(", ");
 
+  const puedeAbrirAula = Boolean(bloque.cursoSeccionId);
+  const abrirAula = () => {
+    if (bloque.cursoSeccionId) {
+      router.push(`/admin/aula-virtual/${bloque.cursoSeccionId}`);
+    }
+  };
+
   return (
     <div
-      role="article"
+      role={puedeAbrirAula ? "link" : "article"}
       tabIndex={0}
+      onClick={puedeAbrirAula ? abrirAula : undefined}
+      onKeyDown={
+        puedeAbrirAula
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                abrirAula();
+              }
+            }
+          : undefined
+      }
+      title={puedeAbrirAula ? `Abrir aula virtual de ${bloque.cursoNombre}` : undefined}
       aria-label={descripcionAccesible}
       style={{
         ...fondoEstilo,
@@ -80,7 +101,8 @@ export function BloqueCard({ bloque, className, compacto = false, onComentar }: 
         borderColor: colorBorde,
       }}
       className={cn(
-        "focus-visible:ring-ring relative flex flex-col justify-between rounded-xl border shadow-xs transition-transform hover:scale-[1.01] focus-visible:ring-2 focus-visible:outline-none",
+        "focus-visible:ring-ring relative flex flex-col justify-between rounded-xl border shadow-xs transition-all hover:scale-[1.01] focus-visible:ring-2 focus-visible:outline-none",
+        puedeAbrirAula && "cursor-pointer hover:brightness-95",
         compacto ? "p-2.5" : "p-3.5",
         className,
       )}

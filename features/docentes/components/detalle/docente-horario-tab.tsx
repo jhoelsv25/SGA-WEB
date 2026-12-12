@@ -92,7 +92,7 @@ export function DocenteHorarioTab({
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-6">
         {DIAS_SEMANA.map(({ dia, nombre }) => {
           const bloques = bloquesFiltrados.filter((b) => b.diaSemana === dia);
           return (

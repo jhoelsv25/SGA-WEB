@@ -8,7 +8,8 @@ export type TipoBloque = "clase" | "receso";
 export interface BloqueDocenteDto {
   id: string;
   seccionId?: string;
-  diaSemana: number; // 1 = Lunes, ..., 5 = Viernes
+  cursoSeccionId?: string | null;
+  diaSemana: number; // 1 = Lunes, ..., 6 = Sábado
   horaInicio: string; // Formato "HH:mm"
   horaFin: string; // Formato "HH:mm"
   cursoNombre?: string | null;
@@ -48,7 +49,8 @@ export interface HorarioEstudianteResponse {
 export interface BloqueHorarioVista {
   id: string;
   seccionId?: string;
-  diaSemana: number; // 1 a 5
+  cursoSeccionId?: string | null;
+  diaSemana: number; // 1 a 6
   horaInicio: string; // "HH:mm"
   horaFin: string; // "HH:mm"
   tipoBloque: TipoBloque;
