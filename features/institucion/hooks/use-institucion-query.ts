@@ -11,10 +11,11 @@ export const institucionKeys = {
   detail: () => [...institucionKeys.all, "detail"] as const,
 };
 
-export function useInstitucionQuery() {
+export function useInstitucionQuery(habilitada = true) {
   return useQuery({
     queryKey: institucionKeys.detail(),
     queryFn: getInstitucion,
+    enabled: habilitada,
     staleTime: 1000 * 60 * 10, // 10 minutos
   });
 }

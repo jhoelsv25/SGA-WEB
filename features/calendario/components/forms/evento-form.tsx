@@ -40,11 +40,12 @@ export function EventoForm({ evento, onSubmit, onCancel, isSubmitting = false }:
       fechaInicio: evento?.fechaInicio ?? "",
       fechaFin: evento?.fechaFin ?? "",
       suspendeClases: evento?.suspendeClases ?? true,
-      personalLabora: evento?.personalLabora ?? false,
+      personalLabora: evento?.tipo !== "feriado" && (evento?.personalLabora ?? false),
     },
   });
 
   const tiposDeEvento = useCatalogo("tipo_evento");
+  const tipo = useWatch({ control: form.control, name: "tipo" });
   const suspende = useWatch({ control: form.control, name: "suspendeClases" });
 
   return (
@@ -52,7 +53,11 @@ export function EventoForm({ evento, onSubmit, onCancel, isSubmitting = false }:
       className="space-y-4"
       noValidate
       onSubmit={form.handleSubmit(async (values) => {
-        await onSubmit(values);
+        await onSubmit({
+          ...values,
+          personalLabora:
+            values.tipo !== "feriado" && values.suspendeClases && values.personalLabora,
+        });
       })}
     >
       <div className="space-y-1.5">
@@ -87,7 +92,11 @@ export function EventoForm({ evento, onSubmit, onCancel, isSubmitting = false }:
               onValueChange={(valor) => {
                 field.onChange(valor);
                 const elegido = tiposDeEvento.valores.find((v) => v.codigo === valor);
-                form.setValue("suspendeClases", elegido?.suspendeClases ?? false);
+                const suspendeClases = elegido?.suspendeClases ?? valor === "feriado";
+                form.setValue("suspendeClases", suspendeClases);
+                if (valor === "feriado" || !suspendeClases) {
+                  form.setValue("personalLabora", false);
+                }
               }}
             >
               <SelectTrigger id="tipo" className="w-full">
@@ -153,7 +162,7 @@ export function EventoForm({ evento, onSubmit, onCancel, isSubmitting = false }:
         </p>
       </div>
 
-      {suspende && (
+      {suspende && tipo !== "feriado" && (
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
             <Controller
@@ -174,7 +183,6 @@ export function EventoForm({ evento, onSubmit, onCancel, isSubmitting = false }:
           </div>
           <p className="text-muted-foreground text-xs">
             Márcalo en las semanas de gestión: docentes y auxiliares deben registrar su asistencia.
-            No lo marques en feriados.
           </p>
         </div>
       )}
