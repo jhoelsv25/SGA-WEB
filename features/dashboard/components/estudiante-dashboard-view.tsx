@@ -3,15 +3,14 @@
 import * as React from "react";
 import Link from "next/link";
 import { Cell, Pie, PieChart } from "recharts";
-import { HugeiconsIcon } from "@hugeicons/react";
 import {
+  AlertCircleIcon,
+  ArrowRight01Icon,
   CheckmarkCircle02Icon,
   Clock01Icon,
   FileEditIcon,
-  ArrowRight01Icon,
-  AlertCircleIcon,
 } from "@hugeicons/core-free-icons";
-import { Badge } from "@/components/ui/badge";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -21,9 +20,11 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart";
 import { BannerCalendarioEscolar } from "@/features/calendario/components/banner-calendario-escolar";
-import { KpiCard } from "./kpi-card";
-import { DashboardChartEmpty } from "./dashboard-chart-empty";
 import type { EstudianteDashboardData } from "../types/dashboard.types";
+import { DashboardChartEmpty } from "./dashboard-chart-empty";
+import { ActividadesTareasCard } from "./estudiante/actividades-tareas-card";
+import { HorarioHoyCard } from "./estudiante/horario-hoy-card";
+import { KpiCard } from "./kpi-card";
 
 interface EstudianteDashboardViewProps {
   data: EstudianteDashboardData;
@@ -32,17 +33,9 @@ interface EstudianteDashboardViewProps {
 }
 
 const chartConfigTareas = {
-  cantidad: {
-    label: "Tareas",
-  },
-  entregadas: {
-    label: "Entregadas",
-    color: "#10b981",
-  },
-  pendientes: {
-    label: "Pendientes",
-    color: "#f59e0b",
-  },
+  cantidad: { label: "Tareas" },
+  entregadas: { label: "Entregadas", color: "#10b981" },
+  pendientes: { label: "Pendientes", color: "#f59e0b" },
 } satisfies ChartConfig;
 
 export function EstudianteDashboardView({
@@ -52,8 +45,10 @@ export function EstudianteDashboardView({
   const { kpis, graficoTareas, proximasTareas, horarioHoy } = data;
 
   const totalTareas = kpis.tareasPendientes + kpis.tareasEntregadas;
-  // Sin ninguna marca todavía no hay porcentaje que mostrar (la API devuelve 100 por defecto).
-  const sinAsistencia = kpis.presentes + kpis.tardanzas + kpis.faltas + kpis.justificadas === 0;
+  const porcentajeCumplimiento =
+    totalTareas > 0 ? Math.round((kpis.tareasEntregadas / totalTareas) * 100) : 0;
+  const totalAsistencia = kpis.presentes + kpis.tardanzas + kpis.faltas + kpis.justificadas;
+  const sinAsistencia = totalAsistencia === 0;
 
   return (
     <div className="space-y-6">
@@ -112,121 +107,23 @@ export function EstudianteDashboardView({
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Próximas Tareas */}
-        <Card className="border-border/60 rounded-2xl lg:col-span-7">
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="text-base font-semibold">
-                  {esApoderado ? "Actividades y Tareas" : "Tus Actividades y Tareas"}
-                </CardTitle>
-                <CardDescription className="text-xs">
-                  Seguimiento de entregas y evaluaciones próximas
-                </CardDescription>
-              </div>
-              <Button asChild variant="outline" size="sm" className="h-8 gap-1.5 text-xs">
-                <Link href="/admin/aula-virtual">
-                  Ver todo
-                  <HugeiconsIcon icon={ArrowRight01Icon} className="size-3.5" />
-                </Link>
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="pt-0">
-            {proximasTareas.length === 0 ? (
-              <div className="text-muted-foreground flex h-48 flex-col items-center justify-center gap-1.5 text-center text-sm">
-                <p className="font-medium">
-                  {esApoderado
-                    ? "No tiene tareas asignadas por el momento"
-                    : "No tienes tareas asignadas por el momento"}
-                </p>
-                <p className="text-xs">
-                  {esApoderado
-                    ? "Revise más tarde las publicaciones de los profesores."
-                    : "Revisa más tarde las publicaciones de tus profesores."}
-                </p>
-              </div>
-            ) : (
-              <div className="divide-border/50 divide-y">
-                {proximasTareas.map((tarea) => {
-                  const fechaObj = new Date(tarea.fechaLimite);
-                  const fechaFormateada = isNaN(fechaObj.getTime())
-                    ? tarea.fechaLimite
-                    : fechaObj.toLocaleDateString("es-PE", {
-                        day: "2-digit",
-                        month: "short",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      });
+      {/* Layout balanceado sin huecos vacíos */}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        <div className="space-y-6 lg:col-span-7">
+          <ActividadesTareasCard proximasTareas={proximasTareas} esApoderado={esApoderado} />
+          <HorarioHoyCard horarioHoy={horarioHoy} esApoderado={esApoderado} />
+        </div>
 
-                  return (
-                    <div
-                      key={tarea.id}
-                      className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-foreground text-sm font-semibold">
-                            {tarea.titulo}
-                          </span>
-                          <Badge variant="outline" className="text-[11px]">
-                            {tarea.curso}
-                          </Badge>
-                        </div>
-                        <p className="text-muted-foreground text-xs">Vence: {fechaFormateada}</p>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        {tarea.estadoEntrega === "calificada" && tarea.nota !== null ? (
-                          <Badge variant="default" className="bg-emerald-600 text-xs">
-                            Nota: {tarea.nota}/{tarea.puntajeMaximo}
-                          </Badge>
-                        ) : tarea.estadoEntrega === "entregada" ? (
-                          <Badge variant="secondary" className="text-xs">
-                            Entregada
-                          </Badge>
-                        ) : (
-                          <Badge
-                            variant="outline"
-                            className="border-amber-500/40 text-xs text-amber-600 dark:text-amber-400"
-                          >
-                            Pendiente
-                          </Badge>
-                        )}
-
-                        <Button asChild size="sm" variant="ghost" className="h-8 gap-1 text-xs">
-                          <Link
-                            href={
-                              tarea.cursoSeccionId
-                                ? `/admin/aula-virtual/${tarea.cursoSeccionId}?tab=tareas&tareaId=${tarea.id}`
-                                : `/admin/aula-virtual?tareaId=${tarea.id}`
-                            }
-                          >
-                            {tarea.estadoEntrega === "pendiente" ? "Entregar" : "Ver"}
-                            <HugeiconsIcon icon={ArrowRight01Icon} className="size-3.5" />
-                          </Link>
-                        </Button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Gráfico y Horario de hoy */}
         <div className="space-y-6 lg:col-span-5">
-          {/* Gráfico de Cumplimiento */}
-          <Card className="border-border/60 rounded-2xl">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base font-semibold">Cumplimiento de Tareas</CardTitle>
+          {/* Gráfico de Cumplimiento con porcentaje central */}
+          <Card className="border-border/70 overflow-hidden rounded-2xl shadow-xs">
+            <CardHeader className="border-border/50 bg-muted/20 border-b pb-3">
+              <CardTitle className="text-base font-bold">Cumplimiento de Tareas</CardTitle>
               <CardDescription className="text-xs">
                 Proporción de actividades enviadas vs pendientes
               </CardDescription>
             </CardHeader>
-            <CardContent className="pt-2">
+            <CardContent className="p-5">
               {totalTareas === 0 ? (
                 <DashboardChartEmpty
                   icon={CheckmarkCircle02Icon}
@@ -239,51 +136,66 @@ export function EstudianteDashboardView({
                   className="h-44"
                 />
               ) : (
-                <div className="flex flex-col items-center">
-                  <ChartContainer config={chartConfigTareas} className="h-36 w-full">
-                    <PieChart>
-                      <ChartTooltip
-                        content={
-                          <ChartTooltipContent
-                            formatter={(val, name, item) => (
-                              <div>
-                                <p className="font-semibold">{item.payload.estado}</p>
-                                <p className="text-muted-foreground text-xs">{val} tareas</p>
-                              </div>
-                            )}
-                          />
-                        }
-                      />
-                      <Pie
-                        data={graficoTareas}
-                        dataKey="cantidad"
-                        nameKey="estado"
-                        innerRadius={45}
-                        outerRadius={65}
-                        paddingAngle={4}
-                      >
-                        {graficoTareas.map((entry, index) => (
-                          <Cell
-                            key={`cell-${index}`}
-                            fill={entry.estado === "Entregadas" ? "#10b981" : "#f59e0b"}
-                          />
-                        ))}
-                      </Pie>
-                    </PieChart>
-                  </ChartContainer>
-
-                  <div className="mt-2 flex items-center justify-center gap-4 text-xs">
-                    <div className="flex items-center gap-1.5">
-                      <span className="size-2.5 rounded-full bg-emerald-500" />
-                      <span className="text-muted-foreground">
-                        Entregadas ({kpis.tareasEntregadas})
+                <div className="space-y-4">
+                  <div className="relative mx-auto flex h-44 w-full max-w-56 items-center justify-center">
+                    <ChartContainer config={chartConfigTareas} className="h-44 w-full">
+                      <PieChart>
+                        <ChartTooltip
+                          content={
+                            <ChartTooltipContent
+                              formatter={(val, _name, item) => (
+                                <div>
+                                  <p className="font-semibold">{item.payload.estado}</p>
+                                  <p className="text-muted-foreground text-xs">{val} tareas</p>
+                                </div>
+                              )}
+                            />
+                          }
+                        />
+                        <Pie
+                          data={graficoTareas}
+                          dataKey="cantidad"
+                          nameKey="estado"
+                          innerRadius={52}
+                          outerRadius={74}
+                          paddingAngle={3}
+                          strokeWidth={0}
+                        >
+                          {graficoTareas.map((entry, index) => (
+                            <Cell
+                              key={`cell-${index}`}
+                              fill={entry.estado === "Entregadas" ? "#10b981" : "#f59e0b"}
+                            />
+                          ))}
+                        </Pie>
+                      </PieChart>
+                    </ChartContainer>
+                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                      <span className="text-foreground text-2xl font-black tabular-nums">
+                        {porcentajeCumplimiento}%
+                      </span>
+                      <span className="text-muted-foreground text-[11px] font-medium">
+                        {kpis.tareasEntregadas} de {totalTareas}
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="size-2.5 rounded-full bg-amber-500" />
-                      <span className="text-muted-foreground">
-                        Pendientes ({kpis.tareasPendientes})
-                      </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5 text-xs">
+                    <div className="rounded-xl bg-emerald-500/10 px-3 py-2.5">
+                      <p className="text-[10px] font-semibold text-emerald-700 uppercase dark:text-emerald-400">
+                        Entregadas
+                      </p>
+                      <p className="text-lg font-black text-emerald-700 tabular-nums dark:text-emerald-400">
+                        {kpis.tareasEntregadas}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-amber-500/10 px-3 py-2.5">
+                      <p className="text-[10px] font-semibold text-amber-700 uppercase dark:text-amber-400">
+                        Pendientes
+                      </p>
+                      <p className="text-lg font-black text-amber-700 tabular-nums dark:text-amber-400">
+                        {kpis.tareasPendientes}
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -291,36 +203,62 @@ export function EstudianteDashboardView({
             </CardContent>
           </Card>
 
-          {/* Clases de Hoy */}
-          <Card className="border-border/60 rounded-2xl">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base font-semibold">Horario de Hoy</CardTitle>
-            </CardHeader>
-            <CardContent className="pt-0">
-              {horarioHoy.length === 0 ? (
-                <p className="text-muted-foreground py-2 text-xs">
-                  {esApoderado
-                    ? "No tiene clases programadas para hoy."
-                    : "No tienes clases programadas para hoy."}
-                </p>
-              ) : (
-                <div className="divide-border/40 divide-y text-xs">
-                  {horarioHoy.map((clase) => (
-                    <div key={clase.id} className="flex items-center justify-between py-2">
-                      <div>
-                        <span className="text-foreground font-medium">{clase.curso}</span>
-                        <p className="text-muted-foreground text-[11px]">
-                          {clase.docente ? `Prof. ${clase.docente}` : ""}{" "}
-                          {clase.aula ? `· Aula: ${clase.aula}` : ""}
-                        </p>
-                      </div>
-                      <span className="text-muted-foreground font-mono">
-                        {clase.horaInicio} - {clase.horaFin}
-                      </span>
-                    </div>
-                  ))}
+          {/* Resumen visual de Asistencia */}
+          <Card className="border-border/70 overflow-hidden rounded-2xl shadow-xs">
+            <CardHeader className="border-border/50 bg-muted/20 border-b pb-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <CardTitle className="text-base font-bold">Resumen de Asistencia</CardTitle>
+                  <CardDescription className="text-xs">
+                    Detalle acumulado del periodo escolar
+                  </CardDescription>
                 </div>
-              )}
+                <Button
+                  asChild
+                  variant="outline"
+                  size="sm"
+                  className="h-8 gap-1 rounded-xl text-xs"
+                >
+                  <Link href="/admin/mi-asistencia">
+                    <span>Detalle</span>
+                    <HugeiconsIcon icon={ArrowRight01Icon} className="size-3.5" />
+                  </Link>
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="grid grid-cols-2 gap-2.5 p-4 text-xs">
+              <div className="rounded-xl bg-emerald-500/10 px-3 py-2.5">
+                <p className="text-[10px] font-semibold text-emerald-700 uppercase dark:text-emerald-400">
+                  Presentes
+                </p>
+                <p className="text-lg font-black text-emerald-700 tabular-nums dark:text-emerald-400">
+                  {kpis.presentes}
+                </p>
+              </div>
+              <div className="rounded-xl bg-amber-500/10 px-3 py-2.5">
+                <p className="text-[10px] font-semibold text-amber-700 uppercase dark:text-amber-400">
+                  Tardanzas
+                </p>
+                <p className="text-lg font-black text-amber-700 tabular-nums dark:text-amber-400">
+                  {kpis.tardanzas}
+                </p>
+              </div>
+              <div className="rounded-xl bg-rose-500/10 px-3 py-2.5">
+                <p className="text-[10px] font-semibold text-rose-700 uppercase dark:text-rose-400">
+                  Faltas
+                </p>
+                <p className="text-lg font-black text-rose-700 tabular-nums dark:text-rose-400">
+                  {kpis.faltas}
+                </p>
+              </div>
+              <div className="rounded-xl bg-sky-500/10 px-3 py-2.5">
+                <p className="text-[10px] font-semibold text-sky-700 uppercase dark:text-sky-400">
+                  Justificadas
+                </p>
+                <p className="text-lg font-black text-sky-700 tabular-nums dark:text-sky-400">
+                  {kpis.justificadas}
+                </p>
+              </div>
             </CardContent>
           </Card>
         </div>
