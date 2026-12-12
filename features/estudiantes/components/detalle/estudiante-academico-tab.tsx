@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/common/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatDate } from "@/lib/formatters/date";
+import { normalizarTexto } from "@/lib/utils";
 import type {
   EstudianteDetalleLibretaItem,
   EstudianteDetalleMatriculaItem,
@@ -40,10 +41,10 @@ export function EstudianteAcademicoTab({
   const [pagina, setPagina] = React.useState(1);
 
   const tareasFiltradas = React.useMemo(() => {
-    const q = busquedaTarea.trim().toLowerCase();
+    const q = normalizarTexto(busquedaTarea.trim());
     if (!q) return tareas;
     return tareas.filter(
-      (t) => t.titulo.toLowerCase().includes(q) || t.cursoNombre.toLowerCase().includes(q),
+      (t) => normalizarTexto(t.titulo).includes(q) || normalizarTexto(t.cursoNombre).includes(q),
     );
   }, [tareas, busquedaTarea]);
 

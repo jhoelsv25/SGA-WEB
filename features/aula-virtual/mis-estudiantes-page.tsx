@@ -3,6 +3,7 @@
 import * as React from "react";
 import { UserGroupIcon } from "@hugeicons/core-free-icons";
 import { DataTable } from "@/components/common/data-table";
+import { normalizarTexto } from "@/lib/utils";
 import { PageHeader } from "@/components/common/page-header";
 import {
   FichaEstudianteDocenteModal,
@@ -56,16 +57,16 @@ export function MisEstudiantesPage() {
     const base = seccionActiva
       ? todasLasFilas.filter((f) => f.seccionId === seccionActiva.seccionId)
       : todasLasFilas;
-    const q = busqueda.trim().toLowerCase();
+    const q = normalizarTexto(busqueda.trim());
     return base.filter((est) => {
       if (soloConAlerta && !tieneAlertaEstudiante(est)) return false;
       if (!q) return true;
       return (
-        est.nombreCompleto.toLowerCase().includes(q) ||
-        est.codigo.toLowerCase().includes(q) ||
-        est.numeroDocumento.toLowerCase().includes(q) ||
-        est.seccionNombre.toLowerCase().includes(q) ||
-        (est.apoderadoPrincipal?.nombreCompleto.toLowerCase().includes(q) ?? false)
+        normalizarTexto(est.nombreCompleto).includes(q) ||
+        normalizarTexto(est.codigo).includes(q) ||
+        normalizarTexto(est.numeroDocumento).includes(q) ||
+        normalizarTexto(est.seccionNombre).includes(q) ||
+        normalizarTexto(est.apoderadoPrincipal?.nombreCompleto).includes(q)
       );
     });
   }, [todasLasFilas, seccionActiva, soloConAlerta, busqueda]);

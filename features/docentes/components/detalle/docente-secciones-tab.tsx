@@ -13,7 +13,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { cn, normalizarTexto } from "@/lib/utils";
 import type { DocenteDetalle } from "../../types/docentes.types";
 
 const PALETA_FALLBACK = [
@@ -54,14 +54,14 @@ export function DocenteSeccionesTab({
   );
 
   const filtrados = React.useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
+    const q = normalizarTexto(busqueda.trim());
     return cargaActual.filter((c) => {
       if (gradoFiltro && `${c.gradoNumero}.°` !== gradoFiltro) return false;
       if (
         q &&
-        !c.cursoNombre.toLowerCase().includes(q) &&
-        !`${c.gradoNumero}.° ${c.seccionNombre}`.toLowerCase().includes(q) &&
-        !c.gradoNombre.toLowerCase().includes(q)
+        !normalizarTexto(c.cursoNombre).includes(q) &&
+        !normalizarTexto(`${c.gradoNumero}.° ${c.seccionNombre}`).includes(q) &&
+        !normalizarTexto(c.gradoNombre).includes(q)
       ) {
         return false;
       }

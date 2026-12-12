@@ -15,7 +15,7 @@ import { StatusBadge } from "@/components/common/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { cn, normalizarTexto } from "@/lib/utils";
 import type { DocenteDetalle } from "../../types/docentes.types";
 
 type SesionItem = DocenteDetalle["ultimasSesiones"][number];
@@ -61,7 +61,7 @@ export function DocenteSesionesTab({
   const [sesionDetalle, setSesionDetalle] = React.useState<SesionItem | null>(null);
 
   const sesionesFiltradas = React.useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
+    const q = normalizarTexto(busqueda.trim());
     return ultimasSesiones.filter((s) => {
       if (estadoFiltro !== "todas") {
         if (estadoFiltro === "pendiente") {
@@ -72,10 +72,10 @@ export function DocenteSesionesTab({
       }
       if (
         q &&
-        !s.cursoNombre.toLowerCase().includes(q) &&
-        !s.seccionNombre.toLowerCase().includes(q) &&
-        !(s.tema && s.tema.toLowerCase().includes(q)) &&
-        !s.fecha.includes(q)
+        !normalizarTexto(s.cursoNombre).includes(q) &&
+        !normalizarTexto(s.seccionNombre).includes(q) &&
+        !normalizarTexto(s.tema).includes(q) &&
+        !normalizarTexto(s.fecha).includes(q)
       ) {
         return false;
       }

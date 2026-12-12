@@ -6,7 +6,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { StatusBadge } from "@/components/common/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { cn, normalizarTexto } from "@/lib/utils";
 import type { EstudianteDetalleAsistenciaItem } from "../../types/estudiante-detalle.types";
 
 const ESTADO_META: Record<
@@ -39,14 +39,14 @@ export function EstudianteAsistenciaTab({
   const [pagina, setPagina] = React.useState(1);
 
   const filtradas = React.useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
+    const q = normalizarTexto(busqueda.trim());
     return asistencias.filter((item) => {
       if (estadoFiltro !== "todos" && item.estado !== estadoFiltro) return false;
       if (!q) return true;
       return (
-        item.cursoNombre.toLowerCase().includes(q) ||
-        item.fecha.toLowerCase().includes(q) ||
-        (item.justificacion ?? "").toLowerCase().includes(q)
+        normalizarTexto(item.cursoNombre).includes(q) ||
+        normalizarTexto(item.fecha).includes(q) ||
+        normalizarTexto(item.justificacion).includes(q)
       );
     });
   }, [asistencias, estadoFiltro, busqueda]);
