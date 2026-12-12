@@ -14,7 +14,7 @@ const PERIODO: Record<AlertaMinutosDocente["periodo"], string> = {
 /** Una línea por periodo: cuánto perdió, cuánto es lo permitido y cuánto se pasó, con una barra y la marca del límite. */
 function Periodo({ alerta }: { alerta: AlertaMinutosDocente }) {
   const escala = Math.max(alerta.minutos, alerta.umbral);
-  const exceso = alerta.minutos - alerta.umbral;
+  const exceso = Math.max(0, alerta.minutos - alerta.umbral);
   return (
     <div className="space-y-1">
       <div className="flex items-baseline justify-between gap-2 text-xs">
