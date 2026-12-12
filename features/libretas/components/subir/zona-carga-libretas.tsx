@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { CheckmarkCircle02Icon, Upload01Icon } from "@hugeicons/core-free-icons";
+import { toast } from "sonner";
+import { CheckmarkCircle02Icon, Folder01Icon, Upload01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { SelectOption } from "@/components/common/select";
 import { Button } from "@/components/ui/button";
@@ -40,7 +41,23 @@ export function ZonaCargaLibretas({
   onIncorporarArchivos,
 }: ZonaCargaLibretasProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const carpetaInputRef = useRef<HTMLInputElement>(null);
   const [arrastrando, setArrastrando] = useState(false);
+
+  function seleccionarDesdeCarpeta(lista: FileList | null) {
+    const todos = Array.from(lista ?? []);
+    if (todos.length === 0) return;
+    // Ignora archivos ocultos del sistema (.DS_Store, Thumbs.db, desktop.ini) al elegir carpeta.
+    const pdfs = todos.filter(
+      (archivo) =>
+        archivo.type === "application/pdf" || archivo.name.toLowerCase().endsWith(".pdf"),
+    );
+    if (pdfs.length === 0) {
+      toast.warning("La carpeta seleccionada no contiene archivos PDF.");
+      return;
+    }
+    onIncorporarArchivos(pdfs);
+  }
 
   return (
     <div className="border-border/70 bg-card space-y-5 rounded-2xl border p-5 shadow-xs">
@@ -184,16 +201,29 @@ export function ZonaCargaLibretas({
             SGA identifica automáticamente a cada estudiante por el código impreso en su libreta.
           </p>
         </div>
-        <Button
-          type="button"
-          size="default"
-          className="mt-1 gap-2 rounded-xl px-5"
-          disabled={!cargaHabilitada}
-          onClick={() => inputRef.current?.click()}
-        >
-          <HugeiconsIcon icon={Upload01Icon} className="size-4" aria-hidden="true" />
-          Elegir PDF (uno o varios)
-        </Button>
+        <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+          <Button
+            type="button"
+            size="default"
+            className="gap-2 rounded-xl px-5"
+            disabled={!cargaHabilitada}
+            onClick={() => inputRef.current?.click()}
+          >
+            <HugeiconsIcon icon={Upload01Icon} className="size-4" aria-hidden="true" />
+            Elegir PDF (uno o varios)
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="default"
+            className="gap-2 rounded-xl px-4"
+            disabled={!cargaHabilitada}
+            onClick={() => carpetaInputRef.current?.click()}
+          >
+            <HugeiconsIcon icon={Folder01Icon} className="size-4" aria-hidden="true" />
+            Elegir carpeta
+          </Button>
+        </div>
         <div className="text-muted-foreground mt-1 flex flex-wrap items-center justify-center gap-1.5 text-[11px]">
           <span className="bg-muted/60 rounded-full px-2.5 py-0.5">Máx. {MAX_ARCHIVOS} PDF</span>
           <span className="bg-muted/60 rounded-full px-2.5 py-0.5">5 MB por archivo</span>
@@ -211,6 +241,18 @@ export function ZonaCargaLibretas({
         className="hidden"
         onChange={(evento) => {
           onIncorporarArchivos(Array.from(evento.target.files ?? []));
+          evento.target.value = "";
+        }}
+      />
+      <input
+        ref={carpetaInputRef}
+        type="file"
+        multiple
+        disabled={!cargaHabilitada}
+        className="hidden"
+        {...({ webkitdirectory: "", directory: "" } as Record<string, string>)}
+        onChange={(evento) => {
+          seleccionarDesdeCarpeta(evento.target.files);
           evento.target.value = "";
         }}
       />
