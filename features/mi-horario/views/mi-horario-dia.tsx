@@ -15,10 +15,10 @@ interface MiHorarioDiaProps {
 }
 
 export function MiHorarioDia({ bloques, onComentar }: MiHorarioDiaProps) {
-  // Inicializar en el día actual si es de lunes a viernes, o lunes (1) por defecto
+  // Inicializar en el día actual si es de lunes a sábado, o lunes (1) por defecto
   const [diaSeleccionado, setDiaSeleccionado] = React.useState<number>(() => {
     const hoy = new Date().getDay(); // 0 = Domingo, 1 = Lunes, ..., 5 = Viernes, 6 = Sábado
-    if (hoy >= 1 && hoy <= 5) return hoy;
+    if (hoy >= 1 && hoy <= 6) return hoy;
     return 1;
   });
 

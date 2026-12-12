@@ -13,6 +13,7 @@ const DIAS = [
   { num: 3, nombre: "Miércoles" },
   { num: 4, nombre: "Jueves" },
   { num: 5, nombre: "Viernes" },
+  { num: 6, nombre: "Sábado" },
 ];
 
 export function EstudianteHorarioTab({
@@ -56,7 +57,7 @@ export function EstudianteHorarioTab({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-6">
         {DIAS.map((dia) => {
           const bloques = porDia.get(dia.num) ?? [];
           return (

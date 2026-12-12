@@ -6,6 +6,7 @@ export const DIAS_SEMANA_LABORALES: readonly DiaSemanaDef[] = [
   { numero: 3, nombreCorto: "Mié", nombreCompleto: "Miércoles" },
   { numero: 4, nombreCorto: "Jue", nombreCompleto: "Jueves" },
   { numero: 5, nombreCorto: "Vie", nombreCompleto: "Viernes" },
+  { numero: 6, nombreCorto: "Sáb", nombreCompleto: "Sábado" },
 ] as const;
 
 export const TEXTOS_MI_HORARIO = {

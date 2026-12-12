@@ -212,7 +212,7 @@ export function MiHorarioPage() {
                     className="text-muted-foreground gap-1.5 px-3 py-1 font-mono"
                   >
                     <HugeiconsIcon icon={Clock01Icon} className="size-3.5" aria-hidden="true" />
-                    <span>Lunes a Viernes</span>
+                    <span>Lunes a Sábado</span>
                   </Badge>
                 </div>
 

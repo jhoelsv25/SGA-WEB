@@ -38,6 +38,7 @@ export const DIAS_SEMANA = [
   { dia: 3, nombre: "Miércoles", nombreCorto: "Mié" },
   { dia: 4, nombre: "Jueves", nombreCorto: "Jue" },
   { dia: 5, nombre: "Viernes", nombreCorto: "Vie" },
+  { dia: 6, nombre: "Sábado", nombreCorto: "Sáb" },
 ] as const;
 
 export function nombreDiaSemana(dia: number): string {

@@ -50,7 +50,7 @@ function obtenerHoyLimaUtc(): { hoyUtc: Date; hoyIso: string; lunesActualUtc: Da
   return { hoyUtc, hoyIso, lunesActualUtc };
 }
 
-/** Calcula las fechas (DD/MM e ISO) de lunes a viernes para la semana desplazada en `semanaOffset`. */
+/** Calcula las fechas (DD/MM e ISO) de lunes a sábado para la semana desplazada en `semanaOffset`. */
 function calcularSemanaLima(semanaOffset: number): {
   dias: Record<number, { etiqueta: string; iso: string; esHoy: boolean }>;
   rangoLabel: string;
@@ -63,7 +63,7 @@ function calcularSemanaLima(semanaOffset: number): {
 
   const dias: Record<number, { etiqueta: string; iso: string; esHoy: boolean }> = {};
   const fechas: Date[] = [];
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
     const fecha = new Date(lunes);
     fecha.setUTCDate(lunes.getUTCDate() + i);
     fechas.push(fecha);
@@ -74,7 +74,7 @@ function calcularSemanaLima(semanaOffset: number): {
   }
 
   const primero = fechas[0]!;
-  const ultimo = fechas[4]!;
+  const ultimo = fechas[5]!;
   const d1 = String(primero.getUTCDate()).padStart(2, "0");
   const d5 = String(ultimo.getUTCDate()).padStart(2, "0");
   const m1 = MESES_CORTOS[primero.getUTCMonth()];
@@ -89,7 +89,7 @@ function calcularSemanaLima(semanaOffset: number): {
         : `${d1} ${m1} – ${d5} ${m5} ${y5}`
       : `${d1} ${m1} ${y1} – ${d5} ${m5} ${y5}`;
 
-  return { dias, rangoLabel, lunesIso: dias[1]!.iso, viernesIso: dias[5]!.iso };
+  return { dias, rangoLabel, lunesIso: dias[1]!.iso, viernesIso: dias[6]!.iso };
 }
 
 function offsetDesdeFechaIso(fechaIso: string): number | null {
@@ -310,7 +310,7 @@ export function GrillaSemanal({
                     key={dia.dia}
                     scope="col"
                     className={cn(
-                      "border-border/60 text-foreground w-[18%] border-r px-3 py-2.5 text-center text-xs font-bold tracking-wider uppercase last:border-r-0",
+                      "border-border/60 text-foreground w-[15%] border-r px-3 py-2.5 text-center text-xs font-bold tracking-wider uppercase last:border-r-0",
                       infoFecha?.esHoy && "bg-primary/10 text-primary",
                     )}
                   >
