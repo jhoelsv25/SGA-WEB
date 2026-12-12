@@ -39,7 +39,7 @@ export const OPCIONES_ALCANCE: { value: AlcanceLibreta; label: string }[] = [
 
 export function tituloBimestre(nombre: string): string {
   const limpio = nombre.trim();
-  if (/bimestre/i.test(limpio)) return limpio;
+  if (/bimestre|trimestre/i.test(limpio)) return limpio;
   return `Bimestre ${limpio}`;
 }
 

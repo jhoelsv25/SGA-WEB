@@ -23,13 +23,24 @@ function esReemplazo(estado: EstadoLibreta | null): boolean {
   return Boolean(estado && estado !== "pendiente");
 }
 
-export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas }) {
+export function PanelSubirLibretas({
+  contexto,
+  onProgramar,
+}: {
+  contexto: ContextoLibretas;
+  onProgramar: (periodo: ContextoLibretas["periodos"][number]) => void;
+}) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const periodos = contexto.periodos.filter((periodo) => periodo.programada);
+  const { periodos } = contexto;
   const [seccionId, setSeccionId] = useState("");
-  const [periodoId, setPeriodoId] = useState(
-    () => periodos.find((p) => p.vigente)?.id ?? periodos[0]?.id ?? "",
-  );
+  const [periodoElegido, setPeriodoElegido] = useState("");
+  const periodoActual =
+    periodos.find((periodo) => periodo.id === periodoElegido) ??
+    periodos.find((periodo) => periodo.vigente) ??
+    periodos.findLast((periodo) => periodo.programada) ??
+    periodos[0];
+  const periodoId = periodoActual?.id ?? "";
+  const cargaHabilitada = Boolean(seccionId && periodoActual?.programada);
   const [archivos, setArchivos] = useState<File[]>([]);
   const [arrastrando, setArrastrando] = useState(false);
   const [manuales, setManuales] = useState<Record<string, { matriculaId: string; motivo: string }>>(
@@ -99,6 +110,7 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
       toast.warning(MENSAJE_SIN_SECCION);
       return;
     }
+    if (!cargaHabilitada) return;
     if (archivos.length + entrantes.length > MAX_ARCHIVOS) {
       toast.error(MENSAJE_DEMASIADOS);
       return;
@@ -131,7 +143,7 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
   }
 
   function publicarCarga() {
-    if (!preview) return;
+    if (!preview || !cargaHabilitada) return;
     const faltaMotivo = asignadasVisibles.some((item) => {
       if (manuales[item.nombreArchivo]) return false;
       return esReemplazo(item.estado) && !(motivos[item.nombreArchivo] ?? "").trim();
@@ -166,28 +178,49 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
             value={seccionId || undefined}
             onSelect={(valor) => {
               setSeccionId(valor);
-              vista.reset();
+              cambiarArchivos(archivos);
             }}
             placeholder="Elige la sección"
           />
         </div>
         <div className="space-y-1.5">
-          <Label className="text-sm font-medium">Bimestre</Label>
+          <Label className="text-sm font-medium">Periodo</Label>
           <SelectOption
             options={periodos.map((periodo) => ({
               value: periodo.id,
               label: tituloBimestre(periodo.nombre),
+              description: periodo.programada ? undefined : "Sin fecha límite",
             }))}
             value={periodoId || undefined}
             onSelect={(valor) => {
-              setPeriodoId(valor);
-              vista.reset();
+              setPeriodoElegido(valor);
+              cambiarArchivos(archivos);
             }}
-            placeholder="Elige el bimestre"
-            emptyMessage="No hay bimestres programados"
+            placeholder="Elige el periodo"
+            emptyMessage="Este año académico no tiene periodos configurados"
           />
         </div>
       </div>
+
+      {periodoActual && !periodoActual.programada && (
+        <div className="flex flex-wrap items-center gap-2" role="status">
+          <p className="text-warning-text text-sm">
+            {contexto.puedeProgramar
+              ? "Fija la fecha límite del periodo para habilitar la carga."
+              : "Pide a un responsable que configure la fecha límite del periodo."}
+          </p>
+          {contexto.puedeProgramar && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onProgramar(periodoActual)}
+            >
+              Fijar fecha límite
+            </Button>
+          )}
+        </div>
+      )}
 
       <ol className="grid gap-2 sm:grid-cols-2" aria-label="Pasos de la carga">
         {["Cargar y validar", "Procesar y publicar"].map((paso, indice) => {
@@ -212,7 +245,7 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
         onDragOver={(evento) => {
           // Se evita siempre que el navegador abra el archivo soltado
           evento.preventDefault();
-          setArrastrando(Boolean(seccionId));
+          setArrastrando(cargaHabilitada);
         }}
         onDragLeave={() => setArrastrando(false)}
         onDrop={(evento) => {
@@ -225,19 +258,23 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
           type="button"
           size="lg"
           className="gap-2"
-          disabled={!seccionId}
+          disabled={!cargaHabilitada}
           onClick={() => inputRef.current?.click()}
         >
           <HugeiconsIcon icon={Upload01Icon} className="size-5" aria-hidden="true" />
           Elegir PDF (uno o varios)
         </Button>
-        {seccionId ? (
+        {cargaHabilitada ? (
           <span className="text-sm">o arrastra aquí todos los archivos para una carga masiva</span>
         ) : (
           <span className="text-warning-text text-sm font-medium" role="status">
             {contexto.secciones.length === 0
               ? "No tiene secciones asignadas para subir libretas."
-              : "Elija la sección para poder subir las libretas."}
+              : !seccionId
+                ? "Elija la sección para poder subir las libretas."
+                : !periodoId
+                  ? "Configure los periodos en Año académico."
+                  : null}
           </span>
         )}
         <span className="text-muted-foreground text-xs">
@@ -250,7 +287,7 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
         type="file"
         accept="application/pdf,.pdf"
         multiple
-        disabled={!seccionId}
+        disabled={!cargaHabilitada}
         className="hidden"
         onChange={(evento) => {
           incorporar(Array.from(evento.target.files ?? []));
@@ -269,7 +306,7 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
               <Button
                 type="button"
                 variant={preview ? "outline" : "default"}
-                disabled={!seccionId || !periodoId || vista.isPending}
+                disabled={!cargaHabilitada || vista.isPending}
                 onClick={() => vista.mutate({ seccionId, periodoId, archivos })}
               >
                 {vista.isPending ? <Spinner className="size-3.5" /> : null}
@@ -277,9 +314,9 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
               </Button>
             </div>
           </div>
-          {!seccionId || !periodoId ? (
+          {!cargaHabilitada ? (
             <p className="text-warning-text text-xs" role="status">
-              Elige la sección y el bimestre para validar.
+              Elige la sección y un periodo con fecha límite para validar.
             </p>
           ) : null}
           <ul className="divide-border max-h-48 divide-y overflow-y-auto rounded-lg border">
@@ -455,7 +492,11 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
           </section>
 
           <div className="flex justify-end">
-            <Button type="button" disabled={publicar.isPending} onClick={publicarCarga}>
+            <Button
+              type="button"
+              disabled={!cargaHabilitada || publicar.isPending}
+              onClick={publicarCarga}
+            >
               {publicar.isPending ? <Spinner className="size-3.5" /> : null}
               Procesar y publicar {preview.asignadas.length + Object.keys(manuales).length}{" "}
               libreta(s)

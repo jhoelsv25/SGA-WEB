@@ -56,19 +56,19 @@ export function ProgramarLibretasForm({
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
       <div className="space-y-1.5">
-        <Label className="text-sm font-medium">Bimestre *</Label>
+        <Label className="text-sm font-medium">Periodo *</Label>
         <SelectOption
           options={opciones}
           value={periodoId || undefined}
           onSelect={(valor) => setValue("periodoId", valor, { shouldValidate: true })}
-          placeholder="Elige el bimestre"
+          placeholder="Elige el periodo"
           disabled={Boolean(periodoFijo) || isLoading}
         />
         {errors.periodoId ? (
           <p className="text-destructive text-xs font-medium">{errors.periodoId.message}</p>
         ) : (
           <p className="text-muted-foreground text-xs">
-            Se crean las libretas pendientes de los estudiantes matriculados en ese bimestre.
+            Se crean las libretas pendientes de los estudiantes matriculados en ese periodo.
           </p>
         )}
       </div>

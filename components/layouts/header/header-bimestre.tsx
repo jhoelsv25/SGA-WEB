@@ -21,12 +21,12 @@ function useHoyEnColegio(): string {
   return hoy;
 }
 
-function textos(momento: MomentoDelAnio) {
+function textos(momento: MomentoDelAnio, etiqueta: string, abreviatura: string) {
   if (momento.tipo === "bimestre") {
     const { nombre, fechaFin } = momento.bimestre;
     return {
-      corto: `${nombre} Bim.`,
-      titulo: `${nombre} Bimestre`,
+      corto: `${nombre} ${abreviatura}`,
+      titulo: `${nombre} ${etiqueta}`,
       detalle: `Hasta el ${formatoFecha(fechaFin)}`,
     };
   }
@@ -34,11 +34,11 @@ function textos(momento: MomentoDelAnio) {
     const { nombre, fechaInicio } = momento.siguiente;
     return {
       corto: "Receso",
-      titulo: "Sin clases de bimestre",
+      titulo: "Entre periodos de clases",
       detalle: `El ${nombre} inicia el ${formatoFecha(fechaInicio)}`,
     };
   }
-  return { corto: "Fin de año", titulo: "Bimestres concluidos", detalle: "Año escolar vigente" };
+  return { corto: "Fin de año", titulo: "Periodos concluidos", detalle: "Año escolar vigente" };
 }
 
 /** Bimestre en el que está el colegio hoy. No depende del año lectivo elegido para consultar. */
@@ -48,7 +48,9 @@ export function HeaderBimestre() {
   const momento = anio ? bimestreDelDia(anio.bimestres, hoy) : null;
   if (!anio || !momento) return null;
 
-  const { corto, titulo, detalle } = textos(momento);
+  const esTrimestral = anio.tipoPeriodo === "trimestre";
+  const etiqueta = esTrimestral ? "Trimestre" : "Bimestre";
+  const { corto, titulo, detalle } = textos(momento, etiqueta, esTrimestral ? "Trim." : "Bim.");
   const actual = momento.tipo === "bimestre" ? momento.bimestre.id : null;
 
   return (
@@ -67,7 +69,9 @@ export function HeaderBimestre() {
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <HugeiconsIcon icon={Calendar03Icon} className="text-primary size-4 shrink-0" />
-              <p className="text-sm font-semibold">Bimestres {anio.anio}</p>
+              <p className="text-sm font-semibold">
+                {etiqueta}s {anio.anio}
+              </p>
             </div>
             <Badge variant="secondary" className="text-[11px] font-medium tabular-nums">
               Hoy {formatoFecha(hoy)}
@@ -108,7 +112,9 @@ export function HeaderBimestre() {
                     ) : (
                       <span className="border-muted-foreground/40 size-2 shrink-0 rounded-full border" />
                     )}
-                    <span className="truncate">{b.nombre} Bimestre</span>
+                    <span className="truncate">
+                      {b.nombre} {etiqueta}
+                    </span>
                     {esActual && (
                       <Badge className="h-4 px-1.5 text-[10px] font-semibold">Actual</Badge>
                     )}

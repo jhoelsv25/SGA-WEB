@@ -182,7 +182,7 @@ export function CierrePromocionPage() {
     <div className="animate-in fade-in-50 flex flex-col gap-6 duration-300">
       <PageHeader
         title="Cierre de año y promoción"
-        description="Asistente guiado para cerrar bimestres y año académico, clonar secciones, promover estudiantes de 1.° a 4.° y egresar 5.° grado."
+        description="Asistente guiado para cerrar periodos y año académico, clonar secciones, promover estudiantes de 1.° a 4.° y egresar 5.° grado."
         icon={RefreshIcon}
         breadcrumbs={[
           { label: "Inicio", href: "/admin/dashboard" },

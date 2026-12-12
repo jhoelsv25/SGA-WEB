@@ -1,4 +1,4 @@
-import type { EstadoBimestre } from "./types";
+import type { EstadoBimestre, TipoPeriodo } from "./types";
 
 export function formatoFecha(iso: string | null | undefined): string {
   if (!iso) return "—";
@@ -23,16 +23,27 @@ export function isoDeFecha(fecha: Date | undefined): string {
   return isoDePartes(fecha.getFullYear(), fecha.getMonth() + 1, fecha.getDate());
 }
 
-export function fechasSugeridas(anio: number) {
+export function cantidadPeriodos(tipo: TipoPeriodo = "bimestre"): number {
+  return tipo === "trimestre" ? 3 : 4;
+}
+
+export function fechasSugeridas(anio: number, tipo: TipoPeriodo = "bimestre") {
   return {
     fechaInicio: `${anio}-03-01`,
     fechaFin: `${anio}-12-19`,
-    bimestres: [
-      { numero: 1, fechaInicio: `${anio}-03-01`, fechaFin: `${anio}-05-09` },
-      { numero: 2, fechaInicio: `${anio}-05-10`, fechaFin: `${anio}-07-16` },
-      { numero: 3, fechaInicio: `${anio}-08-02`, fechaFin: `${anio}-10-01` },
-      { numero: 4, fechaInicio: `${anio}-10-04`, fechaFin: `${anio}-12-17` },
-    ],
+    bimestres:
+      tipo === "trimestre"
+        ? [
+            { numero: 1, fechaInicio: "", fechaFin: "" },
+            { numero: 2, fechaInicio: "", fechaFin: "" },
+            { numero: 3, fechaInicio: "", fechaFin: "" },
+          ]
+        : [
+            { numero: 1, fechaInicio: `${anio}-03-01`, fechaFin: `${anio}-05-09` },
+            { numero: 2, fechaInicio: `${anio}-05-10`, fechaFin: `${anio}-07-16` },
+            { numero: 3, fechaInicio: `${anio}-08-02`, fechaFin: `${anio}-10-01` },
+            { numero: 4, fechaInicio: `${anio}-10-04`, fechaFin: `${anio}-12-17` },
+          ],
   };
 }
 
