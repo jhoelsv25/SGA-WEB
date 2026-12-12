@@ -1,10 +1,12 @@
 import { z } from "zod";
+import { TIPOS_PERIODO, type TipoPeriodo } from "../types";
+import { cantidadPeriodos } from "../utils";
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const FECHA_INVALIDA = "Indique una fecha válida (AAAA-MM-DD).";
 const FECHAS_INVERTIDAS = "La fecha de fin debe ser posterior a la fecha de inicio.";
-const BIMESTRE_FUERA = "Las fechas del bimestre deben estar dentro del año académico.";
-const BIMESTRES_SUPERPUESTOS = "El bimestre no puede empezar antes de que termine el anterior.";
+const BIMESTRE_FUERA = "Las fechas del periodo deben estar dentro del año académico.";
+const BIMESTRES_SUPERPUESTOS = "El periodo no puede empezar antes de que termine el anterior.";
 const REAPERTURA_INCOMPLETA = "Indique el motivo y la fecha límite de la reapertura.";
 
 const bimestreFechaSchema = z.object({
@@ -19,7 +21,8 @@ export const anioSchema = z
     nombre: z.string().max(150).optional(),
     fechaInicio: z.string().regex(FECHA, FECHA_INVALIDA),
     fechaFin: z.string().regex(FECHA, FECHA_INVALIDA),
-    bimestres: z.array(bimestreFechaSchema).length(4, "Complete las fechas de los 4 bimestres."),
+    tipoPeriodo: z.enum(TIPOS_PERIODO),
+    bimestres: z.array(bimestreFechaSchema),
   })
   .superRefine((data, ctx) => {
     if (data.fechaFin <= data.fechaInicio) {
@@ -44,7 +47,8 @@ export const bimestresSchema = z
   .object({
     fechaInicio: z.string().regex(FECHA, FECHA_INVALIDA),
     fechaFin: z.string().regex(FECHA, FECHA_INVALIDA),
-    bimestres: z.array(bimestreFechaSchema).length(4, "Complete las fechas de los 4 bimestres."),
+    tipoPeriodo: z.enum(TIPOS_PERIODO),
+    bimestres: z.array(bimestreFechaSchema),
   })
   .superRefine((data, ctx) => {
     validarBimestres(data, ctx, ["bimestres"]);
@@ -64,12 +68,24 @@ function validarBimestres(
   data: {
     fechaInicio: string;
     fechaFin: string;
+    tipoPeriodo: TipoPeriodo;
     bimestres: { numero: number; fechaInicio: string; fechaFin: string }[];
   },
   ctx: z.RefinementCtx,
   path: (string | number)[],
 ): void {
   const ordenados = [...data.bimestres].sort((a, b) => a.numero - b.numero);
+  const cantidad = cantidadPeriodos(data.tipoPeriodo);
+  if (
+    ordenados.length !== cantidad ||
+    ordenados.some((periodo, indice) => periodo.numero !== indice + 1)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path,
+      message: `Complete las fechas de los ${cantidad} periodos.`,
+    });
+  }
   for (const [indice, bimestre] of ordenados.entries()) {
     if (bimestre.fechaFin <= bimestre.fechaInicio) {
       ctx.addIssue({

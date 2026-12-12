@@ -88,6 +88,24 @@ export async function vistaPreviaLibretas(
   }
 }
 
+export async function obtenerVistaPreviaLibretaPdf(
+  seccionId: string,
+  periodoId: string,
+  archivo: File,
+  signal: AbortSignal,
+): Promise<Blob> {
+  try {
+    const { data } = await apiClient.post<Blob>(
+      LIBRETAS_ENDPOINTS.VISTA_PREVIA_PDF,
+      aFormData(seccionId, periodoId, [archivo]),
+      { responseType: "blob", timeout: 45_000, signal },
+    );
+    return data;
+  } catch (error) {
+    handleApiError(error, "No se pudo generar la vista previa de la boleta.");
+  }
+}
+
 export async function publicarLibretas(
   seccionId: string,
   periodoId: string,

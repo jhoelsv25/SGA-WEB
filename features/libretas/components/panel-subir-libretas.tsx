@@ -12,8 +12,16 @@ import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/common/spinner";
 import { MAX_ARCHIVOS, MAX_BYTES_PDF, ETIQUETA_ESTADO, tituloBimestre } from "../constants";
 import { ModalAsignarArchivo } from "./modals";
+import { ModalVistaPreviaLibreta } from "./modals/modal-vista-previa-libreta";
 import { usePublicarLibretasMutation, useVistaPreviaLibretasMutation } from "../hooks";
-import type { AsignacionManual, ContextoLibretas, EstadoLibreta } from "../types";
+import type {
+  ArchivoAsignadoPreview,
+  AsignacionManual,
+  ContextoLibretas,
+  EstadoLibreta,
+} from "../types";
+
+const MAX_BYTES_CARGA = 32 * 1024 * 1024;
 
 const MENSAJE_INVALIDO = "Solo se aceptan archivos PDF de hasta 5 MB.";
 const MENSAJE_DEMASIADOS = "Puede subir hasta 50 archivos por carga.";
@@ -23,13 +31,24 @@ function esReemplazo(estado: EstadoLibreta | null): boolean {
   return Boolean(estado && estado !== "pendiente");
 }
 
-export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas }) {
+export function PanelSubirLibretas({
+  contexto,
+  onProgramar,
+}: {
+  contexto: ContextoLibretas;
+  onProgramar: (periodo: ContextoLibretas["periodos"][number]) => void;
+}) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const periodos = contexto.periodos.filter((periodo) => periodo.programada);
+  const { periodos } = contexto;
   const [seccionId, setSeccionId] = useState("");
-  const [periodoId, setPeriodoId] = useState(
-    () => periodos.find((p) => p.vigente)?.id ?? periodos[0]?.id ?? "",
-  );
+  const [periodoElegido, setPeriodoElegido] = useState("");
+  const periodoActual =
+    periodos.find((periodo) => periodo.id === periodoElegido) ??
+    periodos.find((periodo) => periodo.vigente) ??
+    periodos.findLast((periodo) => periodo.programada) ??
+    periodos[0];
+  const periodoId = periodoActual?.id ?? "";
+  const cargaHabilitada = Boolean(seccionId && periodoActual?.programada);
   const [archivos, setArchivos] = useState<File[]>([]);
   const [arrastrando, setArrastrando] = useState(false);
   const [manuales, setManuales] = useState<Record<string, { matriculaId: string; motivo: string }>>(
@@ -38,6 +57,7 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
   const [motivos, setMotivos] = useState<Record<string, string>>({});
   const [excluidos, setExcluidos] = useState<string[]>([]);
   const [archivoManual, setArchivoManual] = useState<string | null>(null);
+  const [boleta, setBoleta] = useState<ArchivoAsignadoPreview | null>(null);
   const vista = useVistaPreviaLibretasMutation();
   const publicar = usePublicarLibretasMutation(() => {
     setArchivos([]);
@@ -99,6 +119,7 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
       toast.warning(MENSAJE_SIN_SECCION);
       return;
     }
+    if (!cargaHabilitada) return;
     if (archivos.length + entrantes.length > MAX_ARCHIVOS) {
       toast.error(MENSAJE_DEMASIADOS);
       return;
@@ -118,6 +139,12 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
       }
       siguientes.push(archivo);
     }
+    if (siguientes.reduce((total, archivo) => total + archivo.size, 0) > MAX_BYTES_CARGA) {
+      toast.error(
+        "La carga completa puede pesar hasta 32 MB. Divide los PDF en cargas más pequeñas.",
+      );
+      return;
+    }
     cambiarArchivos(siguientes);
   }
 
@@ -131,7 +158,7 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
   }
 
   function publicarCarga() {
-    if (!preview) return;
+    if (!preview || !cargaHabilitada) return;
     const faltaMotivo = asignadasVisibles.some((item) => {
       if (manuales[item.nombreArchivo]) return false;
       return esReemplazo(item.estado) && !(motivos[item.nombreArchivo] ?? "").trim();
@@ -148,8 +175,11 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
       toast.error("No hay libretas asignadas para publicar.");
       return;
     }
-    const excluidosSet = new Set(excluidos);
-    const archivosAPublicar = archivos.filter((archivo) => !excluidosSet.has(archivo.name));
+    const nombresPublicables = new Set([
+      ...asignadasVisibles.map(({ nombreArchivo }) => nombreArchivo),
+      ...manualesSinReconocer,
+    ]);
+    const archivosAPublicar = archivos.filter((archivo) => nombresPublicables.has(archivo.name));
     publicar.mutate({ seccionId, periodoId, archivos: archivosAPublicar, asignaciones });
   }
 
@@ -166,28 +196,49 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
             value={seccionId || undefined}
             onSelect={(valor) => {
               setSeccionId(valor);
-              vista.reset();
+              cambiarArchivos(archivos);
             }}
             placeholder="Elige la sección"
           />
         </div>
         <div className="space-y-1.5">
-          <Label className="text-sm font-medium">Bimestre</Label>
+          <Label className="text-sm font-medium">Periodo</Label>
           <SelectOption
             options={periodos.map((periodo) => ({
               value: periodo.id,
               label: tituloBimestre(periodo.nombre),
+              description: periodo.programada ? undefined : "Sin fecha límite",
             }))}
             value={periodoId || undefined}
             onSelect={(valor) => {
-              setPeriodoId(valor);
-              vista.reset();
+              setPeriodoElegido(valor);
+              cambiarArchivos(archivos);
             }}
-            placeholder="Elige el bimestre"
-            emptyMessage="No hay bimestres programados"
+            placeholder="Elige el periodo"
+            emptyMessage="Este año académico no tiene periodos configurados"
           />
         </div>
       </div>
+
+      {periodoActual && !periodoActual.programada && (
+        <div className="flex flex-wrap items-center gap-2" role="status">
+          <p className="text-warning-text text-sm">
+            {contexto.puedeProgramar
+              ? "Fija la fecha límite del periodo para habilitar la carga."
+              : "Pide a un responsable que configure la fecha límite del periodo."}
+          </p>
+          {contexto.puedeProgramar && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onProgramar(periodoActual)}
+            >
+              Fijar fecha límite
+            </Button>
+          )}
+        </div>
+      )}
 
       <ol className="grid gap-2 sm:grid-cols-2" aria-label="Pasos de la carga">
         {["Cargar y validar", "Procesar y publicar"].map((paso, indice) => {
@@ -212,7 +263,7 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
         onDragOver={(evento) => {
           // Se evita siempre que el navegador abra el archivo soltado
           evento.preventDefault();
-          setArrastrando(Boolean(seccionId));
+          setArrastrando(cargaHabilitada);
         }}
         onDragLeave={() => setArrastrando(false)}
         onDrop={(evento) => {
@@ -225,24 +276,28 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
           type="button"
           size="lg"
           className="gap-2"
-          disabled={!seccionId}
+          disabled={!cargaHabilitada}
           onClick={() => inputRef.current?.click()}
         >
           <HugeiconsIcon icon={Upload01Icon} className="size-5" aria-hidden="true" />
           Elegir PDF (uno o varios)
         </Button>
-        {seccionId ? (
+        {cargaHabilitada ? (
           <span className="text-sm">o arrastra aquí todos los archivos para una carga masiva</span>
         ) : (
           <span className="text-warning-text text-sm font-medium" role="status">
             {contexto.secciones.length === 0
               ? "No tiene secciones asignadas para subir libretas."
-              : "Elija la sección para poder subir las libretas."}
+              : !seccionId
+                ? "Elija la sección para poder subir las libretas."
+                : !periodoId
+                  ? "Configure los periodos en Año académico."
+                  : null}
           </span>
         )}
         <span className="text-muted-foreground text-xs">
-          Hasta {MAX_ARCHIVOS} archivos, 5 MB cada uno. Si el nombre no incluye el código del
-          estudiante, se intentará leer automáticamente del PDF.
+          Hasta {MAX_ARCHIVOS} PDF con texto seleccionable, 5 MB por archivo y 32 MB por carga. SGA
+          identifica al estudiante por el código impreso.
         </span>
       </div>
       <input
@@ -250,7 +305,7 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
         type="file"
         accept="application/pdf,.pdf"
         multiple
-        disabled={!seccionId}
+        disabled={!cargaHabilitada}
         className="hidden"
         onChange={(evento) => {
           incorporar(Array.from(evento.target.files ?? []));
@@ -269,7 +324,7 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
               <Button
                 type="button"
                 variant={preview ? "outline" : "default"}
-                disabled={!seccionId || !periodoId || vista.isPending}
+                disabled={!cargaHabilitada || vista.isPending}
                 onClick={() => vista.mutate({ seccionId, periodoId, archivos })}
               >
                 {vista.isPending ? <Spinner className="size-3.5" /> : null}
@@ -277,9 +332,9 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
               </Button>
             </div>
           </div>
-          {!seccionId || !periodoId ? (
+          {!cargaHabilitada ? (
             <p className="text-warning-text text-xs" role="status">
-              Elige la sección y el bimestre para validar.
+              Elige la sección y un periodo con fecha límite para validar.
             </p>
           ) : null}
           <ul className="divide-border max-h-48 divide-y overflow-y-auto rounded-lg border">
@@ -351,6 +406,28 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
                           </Badge>
                         </div>
                       </div>
+                      {item.metodoReconocimiento === "contenido" ? (
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setBoleta(item)}
+                          >
+                            Ver boleta
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() =>
+                              setExcluidos((actual) => [...actual, item.nombreArchivo])
+                            }
+                          >
+                            Quitar
+                          </Button>
+                        </div>
+                      ) : null}
                       {porOcr ? (
                         <div className="mt-2 flex flex-wrap gap-2">
                           <Button
@@ -400,41 +477,57 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
             )}
           </section>
 
-          <section className="space-y-2">
-            <h3 className="text-sm font-semibold">Sin reconocer</h3>
-            {preview.sinReconocer.length === 0 ? (
-              <p className="text-muted-foreground text-xs">
-                Todos los archivos de esta sección fueron reconocidos.
-              </p>
-            ) : (
+          {preview.rechazadas?.length ? (
+            <section className="space-y-2">
+              <h3 className="text-sm font-semibold">Para revisar</h3>
               <ul className="space-y-2">
-                {preview.sinReconocer.map((item) => {
-                  const manual = manuales[item.nombreArchivo];
-                  const estudiante = preview.estudiantes.find(
-                    (fila) => fila.matriculaId === manual?.matriculaId,
-                  );
-                  return (
-                    <li key={item.nombreArchivo} className="rounded-lg border p-3">
-                      <p className="text-sm font-medium">{item.nombreArchivo}</p>
-                      <p className="text-muted-foreground text-xs">{item.mensaje}</p>
-                      {estudiante ? (
-                        <p className="mt-1 text-xs">Asignado a {estudiante.nombreCompleto}</p>
-                      ) : null}
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="mt-2"
-                        onClick={() => setArchivoManual(item.nombreArchivo)}
-                      >
-                        Asignar estudiante
-                      </Button>
-                    </li>
-                  );
-                })}
+                {preview.rechazadas.map((item) => (
+                  <li key={item.nombreArchivo} className="rounded-lg border p-3">
+                    <p className="text-sm font-medium">{item.nombreArchivo}</p>
+                    <p className="text-muted-foreground text-xs">{item.mensaje}</p>
+                  </li>
+                ))}
               </ul>
-            )}
-          </section>
+            </section>
+          ) : null}
+
+          {!preview.rechazadas ? (
+            <section className="space-y-2">
+              <h3 className="text-sm font-semibold">Sin reconocer</h3>
+              {preview.sinReconocer.length === 0 ? (
+                <p className="text-muted-foreground text-xs">
+                  Todos los archivos de esta sección fueron reconocidos.
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {preview.sinReconocer.map((item) => {
+                    const manual = manuales[item.nombreArchivo];
+                    const estudiante = preview.estudiantes.find(
+                      (fila) => fila.matriculaId === manual?.matriculaId,
+                    );
+                    return (
+                      <li key={item.nombreArchivo} className="rounded-lg border p-3">
+                        <p className="text-sm font-medium">{item.nombreArchivo}</p>
+                        <p className="text-muted-foreground text-xs">{item.mensaje}</p>
+                        {estudiante ? (
+                          <p className="mt-1 text-xs">Asignado a {estudiante.nombreCompleto}</p>
+                        ) : null}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="mt-2"
+                          onClick={() => setArchivoManual(item.nombreArchivo)}
+                        >
+                          Asignar estudiante
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          ) : null}
 
           <section className="space-y-2">
             <h3 className="text-sm font-semibold">Otra sección</h3>
@@ -455,14 +548,34 @@ export function PanelSubirLibretas({ contexto }: { contexto: ContextoLibretas })
           </section>
 
           <div className="flex justify-end">
-            <Button type="button" disabled={publicar.isPending} onClick={publicarCarga}>
+            <Button
+              type="button"
+              disabled={
+                !cargaHabilitada ||
+                publicar.isPending ||
+                asignadasVisibles.length + Object.keys(manuales).length === 0
+              }
+              onClick={publicarCarga}
+            >
               {publicar.isPending ? <Spinner className="size-3.5" /> : null}
-              Procesar y publicar {preview.asignadas.length + Object.keys(manuales).length}{" "}
+              Procesar y publicar{" "}
+              {asignadasVisibles.length +
+                Object.keys(manuales).filter(
+                  (nombre) => !asignadasVisibles.some((item) => item.nombreArchivo === nombre),
+                ).length}{" "}
               libreta(s)
             </Button>
           </div>
         </div>
       ) : null}
+
+      <ModalVistaPreviaLibreta
+        archivo={archivos.find((archivo) => archivo.name === boleta?.nombreArchivo)}
+        estudiante={boleta?.nombreCompleto}
+        seccionId={seccionId}
+        periodoId={periodoId}
+        cerrar={() => setBoleta(null)}
+      />
 
       <ModalAsignarArchivo
         open={Boolean(archivoManual)}

@@ -102,7 +102,7 @@ function VisorLibretaContenido({
       {estado.cargando ? (
         <div className="bg-muted/20 flex h-[68vh] flex-col items-center justify-center gap-3 rounded-xl border">
           <Spinner />
-          <p className="text-muted-foreground text-xs">Cargando libreta oficial del SIAGIE...</p>
+          <p className="text-muted-foreground text-xs">Cargando libreta...</p>
         </div>
       ) : estado.error ? (
         <div className="bg-muted/20 flex h-[45vh] flex-col items-center justify-center gap-3 rounded-xl border border-dashed p-6 text-center">
@@ -180,7 +180,7 @@ export function ModalVisorLibreta({ open, onOpenChange, libreta }: ModalVisorLib
       open={open}
       onOpenChange={onOpenChange}
       title={libreta ? `Libreta SIAGIE · ${libreta.bimestre}` : "Libreta SIAGIE"}
-      description={libreta?.estudianteNombre || "Documento oficial publicado por el colegio."}
+      description={libreta?.estudianteNombre || "Libreta publicada por el colegio."}
       icon={Pdf01Icon}
       size="5xl"
     >

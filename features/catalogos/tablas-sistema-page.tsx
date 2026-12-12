@@ -141,7 +141,7 @@ export function TablasSistemaPage({ slug }: { slug: string }) {
         icon={ListViewIcon}
         breadcrumbs={[
           { label: "Inicio", href: "/admin/dashboard" },
-          { label: "Tablas del sistema" },
+          { label: "Tablas del sistema", href: "/admin/tablas" },
           { label: nombre },
         ]}
       />

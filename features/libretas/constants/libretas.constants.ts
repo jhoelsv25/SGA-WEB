@@ -10,6 +10,7 @@ export const LIBRETAS_ENDPOINTS = {
   PROGRAMAR: "/libretas/programar",
   PROGRAMACIONES: (periodoId: string) => `/libretas/programaciones/${periodoId}`,
   VISTA_PREVIA: "/libretas/vista-previa",
+  VISTA_PREVIA_PDF: "/libretas/vista-previa/pdf",
   PUBLICAR: "/libretas/publicar",
   ALCANCES: "/libretas/alcances",
   SEGUIMIENTO: "/libretas/seguimiento",
@@ -39,7 +40,7 @@ export const OPCIONES_ALCANCE: { value: AlcanceLibreta; label: string }[] = [
 
 export function tituloBimestre(nombre: string): string {
   const limpio = nombre.trim();
-  if (/bimestre/i.test(limpio)) return limpio;
+  if (/bimestre|trimestre/i.test(limpio)) return limpio;
   return `Bimestre ${limpio}`;
 }
 

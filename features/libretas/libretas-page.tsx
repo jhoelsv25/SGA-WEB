@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SelectOption } from "@/components/common/select";
+import { useAnioLectivo } from "@/features/anio-escolar/anio-lectivo-context";
 import { useUrlFilters } from "@/hooks/use-url-filters";
 import { ETIQUETA_ALCANCE, OPCIONES_ALCANCE } from "./constants";
 import { PanelProgramarLibretas } from "./components/panel-programar-libretas";
@@ -39,6 +40,11 @@ function pestanaPermitida(valor: string, datos: ContextoLibretas): PestanaLibret
 }
 
 export function LibretasPage() {
+  const { anio } = useAnioLectivo();
+  return <LibretasDelAnio key={anio?.id ?? "sin-anio"} />;
+}
+
+function LibretasDelAnio() {
   const contexto = useContextoLibretasQuery();
   const datos = contexto.data;
   const { getParam, setParam } = useUrlFilters({ resetPageOnFilter: false });
@@ -56,7 +62,7 @@ export function LibretasPage() {
     <div className="space-y-6">
       <PageHeader
         title="Libretas del SIAGIE"
-        description="Fija la fecha límite de cada bimestre, sube los PDF y revisa cuántas se publicaron a tiempo."
+        description="Fija la fecha límite de cada periodo, sube los PDF y revisa cuántas se publicaron a tiempo."
         icon={Award01Icon}
       />
 
@@ -107,7 +113,7 @@ export function LibretasPage() {
           ) : null}
 
           <TabsContent value="subir" className="pt-4">
-            <PanelSubirLibretas contexto={datos} />
+            <PanelSubirLibretas contexto={datos} onProgramar={abrirProgramar} />
           </TabsContent>
 
           <TabsContent value="seguimiento" className="pt-4">

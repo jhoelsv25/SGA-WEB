@@ -32,7 +32,7 @@ export function ModalProgramarLibretas({
       description={
         esCambio
           ? "La nueva fecha se aplica solo a las libretas que aún no se publican."
-          : "Crea las libretas pendientes del bimestre y fija hasta cuándo se publican a tiempo."
+          : "Crea las libretas pendientes del periodo y fija hasta cuándo se publican a tiempo."
       }
       icon={Calendar03Icon}
       size="lg"

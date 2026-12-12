@@ -67,7 +67,7 @@ export function useCreateAnioMutation() {
     mutationFn: (payload: CreateAnioPayload) => createAnio(payload),
     onSuccess: () => {
       invalidarAnios(queryClient);
-      toast.success("El año académico quedó en planificado, con sus bimestres.");
+      toast.success("El año académico quedó en planificado, con sus periodos.");
     },
     onError: (error: unknown) => toast.error(mensaje(error, "No se pudo crear el año académico.")),
   });
@@ -93,10 +93,10 @@ export function useGuardarBimestresMutation() {
       guardarBimestres(id, bimestres),
     onSuccess: () => {
       invalidarAnios(queryClient);
-      toast.success("Las fechas de los bimestres se guardaron.");
+      toast.success("Las fechas de los periodos se guardaron.");
     },
     onError: (error: unknown) =>
-      toast.error(mensaje(error, "No se pudieron guardar los bimestres.")),
+      toast.error(mensaje(error, "No se pudieron guardar los periodos.")),
   });
 }
 

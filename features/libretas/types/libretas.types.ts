@@ -1,7 +1,7 @@
 export type EstadoLibreta = "pendiente" | "a_tiempo" | "fuera_de_plazo";
 export type AlcanceLibreta = "tutoria" | "mis_secciones" | "colegio";
 export type AsignacionLibreta = "automatica" | "manual";
-export type MetodoReconocimientoLibreta = "nombre" | "ocr";
+export type MetodoReconocimientoLibreta = "nombre" | "ocr" | "contenido";
 
 export interface PeriodoLibreta {
   id: string;
@@ -57,6 +57,7 @@ export interface VistaPreviaLibretas {
   mensaje: string;
   asignadas: ArchivoAsignadoPreview[];
   sinReconocer: ArchivoSinReconocer[];
+  rechazadas?: ArchivoSinReconocer[];
   otraSeccion: ArchivoOtraSeccion[];
   estudiantes: EstudianteLibreta[];
 }
