@@ -106,7 +106,15 @@ export interface CesarDocenteInput {
   motivo?: string;
 }
 
-export type VistaDetalleDocente = "resumen" | "secciones" | "horario" | "historico" | "todo";
+export type VistaDetalleDocente =
+  | "resumen"
+  | "secciones"
+  | "horario"
+  | "sesiones"
+  | "notas"
+  | "observaciones"
+  | "historico"
+  | "todo";
 
 export interface DocenteDetalle {
   docente: Docente;
@@ -171,6 +179,11 @@ export interface DocenteDetalle {
     seccionNombre: string;
     estado: string;
     tema: string | null;
+    proposito?: string | null;
+    evidencia?: string | null;
+    observaciones?: string | null;
+    justificacion?: string | null;
+    planificada?: boolean;
     minutosPerdidos: number;
   }>;
   ultimasObservaciones: Array<{
