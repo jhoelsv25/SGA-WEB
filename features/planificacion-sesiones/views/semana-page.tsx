@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { Calendar03Icon } from "@hugeicons/core-free-icons";
 import { PageHeader } from "@/components/common/page-header";
 import { PageState } from "@/components/common/page-state";
@@ -9,8 +8,9 @@ import { StatusBadge } from "@/components/common/status-badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GrillaSemana } from "../components/grilla-semana";
+import { ModalTemaRapido } from "../components/modal-tema-rapido";
 import { HistorialPlanificacionesView } from "./historial-page";
-import { ESTADOS_PLANIFICACION, MENU_PLANIFICACION_SESIONES } from "../consts";
+import { ESTADOS_PLANIFICACION } from "../consts";
 import { useCopiarPlanificacion, useSemana } from "../hooks";
 import type { BloqueSemana } from "../types";
 import { DIAS, desplazarSemana, hoyIso, recortarHora } from "../utils";
@@ -22,17 +22,13 @@ function SemanaView() {
   const copiar = useCopiarPlanificacion();
   const [origen, setOrigen] = React.useState<BloqueSemana | null>(null);
   const [vista, setVista] = React.useState<"horario" | "lista">("horario");
+  const [elegido, setElegido] = React.useState<BloqueSemana | null>(null);
 
   const porFecha = React.useMemo(() => {
     const mapa = new Map<string, BloqueSemana[]>();
     for (const b of data?.bloques ?? []) mapa.set(b.fecha, [...(mapa.get(b.fecha) ?? []), b]);
     return [...mapa.entries()];
   }, [data]);
-
-  const href = (b: BloqueSemana) =>
-    b.planificacionId
-      ? `${MENU_PLANIFICACION_SESIONES}/editor?id=${b.planificacionId}`
-      : `${MENU_PLANIFICACION_SESIONES}/editor?horarioId=${b.bloque.horarioId}&fecha=${b.fecha}`;
 
   return (
     <div className="animate-in fade-in-50 flex flex-col gap-2 duration-300">
@@ -91,7 +87,9 @@ function SemanaView() {
                 Lista por día
               </Button>
             </div>
-            {vista === "horario" && <GrillaSemana desde={data.desde} bloques={data.bloques} />}
+            {vista === "horario" && (
+              <GrillaSemana desde={data.desde} bloques={data.bloques} onElegir={setElegido} />
+            )}
             {vista === "lista" &&
               porFecha.map(([dia, bloques]) => (
                 <section key={dia} className="space-y-2">
@@ -123,10 +121,8 @@ function SemanaView() {
                                 Copiar a otra sección o grado
                               </Button>
                             )}
-                            <Button asChild variant="outline">
-                              <Link href={href(b)}>
-                                {b.planificacionId ? "Abrir" : "Planificar"}
-                              </Link>
+                            <Button variant="outline" onClick={() => setElegido(b)}>
+                              {b.planificacionId ? "Abrir" : "Planificar"}
                             </Button>
                           </div>
                         </li>
@@ -135,6 +131,13 @@ function SemanaView() {
                   </ul>
                 </section>
               ))}
+            {elegido && (
+              <ModalTemaRapido
+                key={`${elegido.bloque.horarioId}-${elegido.fecha}`}
+                bloque={elegido}
+                onOpenChange={(abierto) => !abierto && setElegido(null)}
+              />
+            )}
             {origen && (
               <section className="border-border/80 space-y-2 rounded-2xl border p-4">
                 <h2 className="text-sm font-semibold">

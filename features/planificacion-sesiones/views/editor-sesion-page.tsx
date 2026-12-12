@@ -41,6 +41,7 @@ import {
   lunesDeFecha,
   minutosDeBloque,
   recortarHora,
+  sesionTerminada,
 } from "../utils";
 import { textoPlano } from "../utils/formato";
 import { normalizarListas } from "../utils/vinetas";
@@ -53,16 +54,6 @@ interface Props {
 }
 
 const AUTOGUARDADO_MS = 10_000;
-
-/** La sesión termina a la hora de fin de su bloque; desde entonces el docente ya no edita. */
-function sesionTerminada(fecha: string, horaFin?: string): boolean {
-  if (!fecha || !horaFin) return false;
-  const ahora = new Date();
-  const dos = (n: number) => String(n).padStart(2, "0");
-  const hoy = `${ahora.getFullYear()}-${dos(ahora.getMonth() + 1)}-${dos(ahora.getDate())}`;
-  const hora = `${dos(ahora.getHours())}:${dos(ahora.getMinutes())}`;
-  return fecha < hoy || (fecha === hoy && hora > horaFin.slice(0, 5));
-}
 
 export function EditorSesionPage({ id, horarioId, fecha }: Props) {
   useMenuPlegado(); // la hoja necesita todo el ancho (RF-024 V3)
