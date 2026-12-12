@@ -288,6 +288,14 @@ export function DocentePerfilHeader({ data }: { data: DocenteDetalle }) {
             />
           )}
           {anioAcademico && <FilaDato label="Año lectivo" valor={anioAcademico.anio} mono />}
+          <div className="pt-2">
+            <p className="text-muted-foreground mb-1 text-[11px]">Colegios anteriores</p>
+            <p className="text-foreground text-xs leading-relaxed whitespace-pre-wrap">
+              {docente.colegiosAnteriores || (
+                <span className="text-muted-foreground/60">Sin registro</span>
+              )}
+            </p>
+          </div>
           {docente.firmaUrl && (
             <div className="pt-2">
               <p className="text-muted-foreground mb-1.5 text-[11px]">Firma registrada</p>

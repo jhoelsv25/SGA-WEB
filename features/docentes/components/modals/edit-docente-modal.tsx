@@ -1,19 +1,25 @@
 "use client";
 
-import { Modal } from "@/components/common/modal";
 import { Edit02Icon } from "@hugeicons/core-free-icons";
-import { EditDocenteForm } from "../forms/edit-docente-form";
+import { Modal } from "@/components/common/modal";
 import { useUpdateDocenteMutation } from "../../hooks/use-docentes";
-import type { Docente } from "../../types/docentes.types";
 import type { EditDocenteFormValues } from "../../schemas/docentes.schema";
+import type { Docente } from "../../types/docentes.types";
+import { EditDocenteForm } from "../forms/edit-docente-form";
 
 interface EditDocenteModalProps {
   docente: Docente | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  puedeEditarLaboral?: boolean;
 }
 
-export function EditDocenteModal({ docente, open, onOpenChange }: EditDocenteModalProps) {
+export function EditDocenteModal({
+  docente,
+  open,
+  onOpenChange,
+  puedeEditarLaboral = true,
+}: EditDocenteModalProps) {
   const updateMutation = useUpdateDocenteMutation();
 
   if (!docente) return null;
@@ -23,11 +29,25 @@ export function EditDocenteModal({ docente, open, onOpenChange }: EditDocenteMod
       await updateMutation.mutateAsync({
         id: docente.id,
         input: {
-          especialidad: values.especialidad?.trim() || undefined,
-          tituloProfesional: values.tituloProfesional?.trim() || undefined,
-          tipoContrato: values.tipoContrato,
-          jornadaHoras: values.jornadaHoras,
-          estado: values.estado,
+          especialidad: values.especialidad?.trim() ?? "",
+          tituloProfesional: values.tituloProfesional?.trim() ?? "",
+          colegiosAnteriores: values.colegiosAnteriores?.trim() ?? "",
+          firmaUrl: values.firmaUrl?.trim() ?? "",
+          celular: values.celular?.trim() ?? "",
+          telefono: values.telefono?.trim() ?? "",
+          correo: values.correo?.trim() ?? "",
+          fechaNacimiento: values.fechaNacimiento?.trim() ?? "",
+          direccion: values.direccion?.trim() ?? "",
+          distrito: values.distrito?.trim() ?? "",
+          fotoUrl: values.fotoUrl?.trim() ?? "",
+          ...(puedeEditarLaboral
+            ? {
+                tipoContrato: values.tipoContrato,
+                jornadaHoras: values.jornadaHoras,
+                fechaIngreso: values.fechaIngreso?.trim() || undefined,
+                estado: values.estado,
+              }
+            : {}),
         },
       });
       onOpenChange(false);
@@ -41,14 +61,15 @@ export function EditDocenteModal({ docente, open, onOpenChange }: EditDocenteMod
       open={open}
       onOpenChange={onOpenChange}
       title="Editar Ficha Docente"
-      description="Actualiza especialidad, régimen laboral o jornada del docente."
+      description="Actualiza datos personales, experiencia previa, especialidad y datos laborales del docente."
       icon={Edit02Icon}
-      size="lg"
+      size="2xl"
     >
       <EditDocenteForm
         docente={docente}
         onSubmit={handleSubmit}
         isLoading={updateMutation.isPending}
+        puedeEditarLaboral={puedeEditarLaboral}
         onCancel={() => onOpenChange(false)}
       />
     </Modal>

@@ -18,6 +18,7 @@ import { PageState } from "@/components/common/page-state";
 import { Spinner } from "@/components/common/spinner";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useSession } from "@/features/auth";
 import {
   DocenteHorarioTab,
   DocenteNotasHorarioTab,
@@ -41,7 +42,11 @@ function TabCargando({ texto }: { texto: string }) {
   );
 }
 
+const ROLES_EDITAR_DOCENTE = new Set(["administrador", "director", "subdirector"]);
+
 export function DocenteDetallePage({ docenteId }: { docenteId: string }) {
+  const { data: session } = useSession();
+  const user = session?.user;
   const [tab, setTab] = React.useState<TabDetalle>("sesiones");
   const [editOpen, setEditOpen] = React.useState(false);
 
@@ -61,6 +66,13 @@ export function DocenteDetallePage({ docenteId }: { docenteId: string }) {
   const totalSesiones = data?.resumenSesiones.total ?? 0;
   const totalNotas = conteos?.notasHorario ?? 0;
   const totalObsAula = conteos?.observacionesAula ?? 0;
+
+  const rolActual = (user?.activeRoleName ?? user?.roles?.[0] ?? "").trim().toLowerCase();
+  const esAdminODirectivo = ROLES_EDITAR_DOCENTE.has(rolActual);
+  const esPropioDocente = Boolean(
+    user?.id && docente?.usuario?.id && user.id === docente.usuario.id,
+  );
+  const puedeEditarFicha = esAdminODirectivo || esPropioDocente;
 
   return (
     <div className="animate-in fade-in-50 flex flex-col gap-5 duration-300">
@@ -89,15 +101,17 @@ export function DocenteDetallePage({ docenteId }: { docenteId: string }) {
                     <span>Carga académica</span>
                   </Link>
                 </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => setEditOpen(true)}
-                  className="gap-1.5 rounded-xl"
-                >
-                  <HugeiconsIcon icon={Edit01Icon} className="size-4" />
-                  <span>Editar ficha</span>
-                </Button>
+                {puedeEditarFicha ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => setEditOpen(true)}
+                    className="gap-1.5 rounded-xl"
+                  >
+                    <HugeiconsIcon icon={Edit01Icon} className="size-4" />
+                    <span>Editar ficha</span>
+                  </Button>
+                ) : null}
               </>
             ) : null}
           </div>
@@ -270,8 +284,13 @@ export function DocenteDetallePage({ docenteId }: { docenteId: string }) {
         ) : null}
       </PageState>
 
-      {docente ? (
-        <EditDocenteModal open={editOpen} onOpenChange={setEditOpen} docente={docente} />
+      {docente && puedeEditarFicha ? (
+        <EditDocenteModal
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          docente={docente}
+          puedeEditarLaboral={esAdminODirectivo}
+        />
       ) : null}
     </div>
   );

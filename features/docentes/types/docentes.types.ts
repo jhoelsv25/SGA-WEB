@@ -27,6 +27,7 @@ export interface Docente {
   persona: Persona;
   especialidad?: string | null;
   tituloProfesional?: string | null;
+  colegiosAnteriores?: string | null;
   tipoContrato: TipoContrato;
   jornadaHoras: JornadaHoras;
   fechaIngreso: string;
@@ -92,12 +93,20 @@ export interface CreateDocenteResponse {
 export interface UpdateDocenteInput {
   especialidad?: string;
   tituloProfesional?: string;
+  colegiosAnteriores?: string;
   tipoContrato?: TipoContrato;
   jornadaHoras?: JornadaHoras;
   fechaIngreso?: string;
   fechaCese?: string;
   estado?: EstadoDocente;
   firmaUrl?: string;
+  celular?: string;
+  telefono?: string;
+  correo?: string;
+  fechaNacimiento?: string;
+  direccion?: string;
+  distrito?: string;
+  fotoUrl?: string;
   motivo?: string;
 }
 
