@@ -211,6 +211,10 @@ export const comentarPlanificacion = (id: string, texto: string) =>
     "No se pudo enviar el comentario.",
   );
 
+/** Temas que el docente ya usó, para autocompletar. */
+export const getTemasPrevios = () =>
+  pedir(apiClient.get<string[]>(E.TEMAS), "No se pudieron cargar sus temas anteriores.");
+
 /** El docente comenta en el hilo de su propia planificación. */
 export const comentarMiPlanificacion = (id: string, texto: string) =>
   pedir(

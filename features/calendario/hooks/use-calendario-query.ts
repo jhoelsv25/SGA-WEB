@@ -4,7 +4,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "@/features/auth";
 import { ApiClientError } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-import { createEvento, deleteEvento, getCalendario, updateEvento } from "../api";
+import {
+  createEvento,
+  darDeBajaFeriado,
+  deleteEvento,
+  getCalendario,
+  getFeriados,
+  reactivarFeriado,
+  updateEvento,
+} from "../api";
 import type { EventoCalendario, GuardarEventoPayload } from "../types";
 
 export const calendarioKeys = {
@@ -87,8 +95,35 @@ export function useDeleteEventoMutation() {
     mutationFn: (id: string) => deleteEvento(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: calendarioKeys.all });
-      toast.success("El evento se eliminó del calendario.");
+      toast.success("El evento se dio de baja del calendario.");
     },
-    onError: (error: unknown) => toast.error(mensaje(error, "No se pudo eliminar el evento.")),
+    onError: (error: unknown) => toast.error(mensaje(error, "No se pudo dar de baja el evento.")),
+  });
+}
+
+/** Feriados nacionales de un año (vigentes y dados de baja). */
+export function useFeriadosQuery(anio: number, activo: boolean) {
+  return useQuery({
+    queryKey: [...calendarioKeys.all, "feriados", anio],
+    queryFn: () => getFeriados(anio),
+    enabled: activo,
+  });
+}
+
+/** Da de baja o reactiva un feriado; también cambia sus copias en el calendario. */
+export function useCambiarFeriadoMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, motivo }: { id: string; motivo?: string }) =>
+      motivo !== undefined ? darDeBajaFeriado(id, motivo) : reactivarFeriado(id),
+    onSuccess: (feriado) => {
+      queryClient.invalidateQueries({ queryKey: calendarioKeys.all });
+      toast.success(
+        feriado.vigente
+          ? `«${feriado.nombre}» vuelve a regir.`
+          : `«${feriado.nombre}» quedó dado de baja.`,
+      );
+    },
+    onError: (error: unknown) => toast.error(mensaje(error, "No se pudo cambiar el feriado.")),
   });
 }

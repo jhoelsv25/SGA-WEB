@@ -43,6 +43,7 @@ export function aPayload(p: Planificacion): GuardarPlanificacionPayload {
     numero: p.numero ?? undefined,
     unidad: p.unidad ?? undefined,
     titulo: p.titulo,
+    detalle: p.detalle ?? undefined,
     proposito: p.proposito ?? undefined,
     evidencia: p.evidencia ?? undefined,
     criterios: p.criterios,
@@ -81,6 +82,17 @@ export function aPayload(p: Planificacion): GuardarPlanificacionPayload {
  * Lo que se envía al guardar: sin competencias sin elegir ni viñetas vacías (la API exige texto en
  * cada desempeño y guardaría tal cual las viñetas vacías de materiales).
  */
+/** La sesión tiene algo del documento además del tema y el detalle. */
+export function tieneDocumento(p: Planificacion): boolean {
+  return Boolean(
+    p.proposito?.trim() ||
+    p.evidencia?.trim() ||
+    p.competencias.length > 0 ||
+    p.momentos.some((m) => m.actividades?.trim()) ||
+    p.criterios.some((c) => c.trim()),
+  );
+}
+
 export function limpiarPayload(f: GuardarPlanificacionPayload): GuardarPlanificacionPayload {
   const llenas = (l?: string[]) => l?.map((x) => x.trim()).filter(Boolean);
   // Los criterios vacíos se quitan junto con su descripción

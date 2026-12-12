@@ -27,3 +27,29 @@ export async function updateEvento(
 export async function deleteEvento(id: string): Promise<void> {
   await apiClient.delete(`/calendario/${id}`);
 }
+
+/** Feriado nacional del catálogo (D. Leg. 713 y leyes que lo modifican). No se borra: se da de baja. */
+export interface FeriadoNacional {
+  id: string;
+  fecha: string;
+  nombre: string;
+  norma: string | null;
+  vigente: boolean;
+  motivoBaja: string | null;
+  dadoDeBajaEn: string | null;
+}
+
+export async function getFeriados(anio: number): Promise<FeriadoNacional[]> {
+  const response = await apiClient.get<FeriadoNacional[]>("/feriados", { params: { anio } });
+  return response.data;
+}
+
+export async function darDeBajaFeriado(id: string, motivo: string): Promise<FeriadoNacional> {
+  const response = await apiClient.patch<FeriadoNacional>(`/feriados/${id}/baja`, { motivo });
+  return response.data;
+}
+
+export async function reactivarFeriado(id: string): Promise<FeriadoNacional> {
+  const response = await apiClient.patch<FeriadoNacional>(`/feriados/${id}/reactivar`);
+  return response.data;
+}
