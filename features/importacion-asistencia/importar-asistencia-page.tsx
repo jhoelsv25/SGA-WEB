@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { FileImportIcon } from "@hugeicons/core-free-icons";
+import { Xls01Icon } from "@hugeicons/core-free-icons";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { FileDropzone } from "@/components/common/file-dropzone";
 import { PageHeader } from "@/components/common/page-header";
@@ -110,7 +110,7 @@ export function ImportarAsistenciaPage() {
       <PageHeader
         title="Importar asistencia del personal"
         description="Suba el Excel mensual del reloj. Revise las tardanzas del mes, corrija lo necesario y confirme."
-        icon={FileImportIcon}
+        icon={Xls01Icon}
       />
 
       <section className="border-border/70 bg-card space-y-4 rounded-2xl border p-4 sm:p-5">
