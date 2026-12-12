@@ -15,6 +15,14 @@ const COLOR_ESTADO: Record<DiaImportado["estado"], string> = {
   sin_marcas: "",
 };
 
+/** Los totales quedan fijos a la derecha, como el nombre a la izquierda: solo se desplazan los días. */
+const TOTALES = [
+  { titulo: "Tardanzas", posicion: "sticky right-[17rem] min-w-24" },
+  { titulo: "Minutos", posicion: "sticky right-44 min-w-24" },
+  { titulo: "Descuento", posicion: "sticky right-0 min-w-44" },
+] as const;
+const CELDA_TOTAL = "border-border/70 bg-card z-10 border-b px-3 text-center";
+
 export function textoDescuento(empleado: EmpleadoImportado): string {
   const { diasDescuento, tardanzasSueltas, minutosSueltas } = empleado.totales;
   const partes: string[] = [];
@@ -102,10 +110,13 @@ export function GrillaMes({
                 </div>
               </th>
             ))}
-            {["Tardanzas", "Minutos", "Descuento"].map((titulo) => (
+            {TOTALES.map(({ titulo, posicion }) => (
               <th
                 key={titulo}
-                className="bg-card border-border/70 sticky top-0 z-20 border-b border-l px-3 py-2 text-center text-xs font-semibold whitespace-nowrap first:border-l-0"
+                className={cn(
+                  "bg-card border-border/70 sticky top-0 z-30 border-b border-l px-3 py-2 text-center text-xs font-semibold whitespace-nowrap",
+                  posicion,
+                )}
               >
                 {titulo}
               </th>
@@ -169,7 +180,13 @@ export function GrillaMes({
               ))}
               {empleado.persona && !empleado.ignorado ? (
                 <>
-                  <td className="border-border/70 border-b border-l px-3 text-center font-semibold tabular-nums">
+                  <td
+                    className={cn(
+                      CELDA_TOTAL,
+                      "border-l font-semibold tabular-nums",
+                      TOTALES[0].posicion,
+                    )}
+                  >
                     <span
                       className={cn(
                         empleado.totales.tardanzas > 0 && "text-red-600 dark:text-red-400",
@@ -178,17 +195,23 @@ export function GrillaMes({
                       {empleado.totales.tardanzas}
                     </span>
                   </td>
-                  <td className="border-border/70 border-b px-3 text-center tabular-nums">
+                  <td className={cn(CELDA_TOTAL, "border-l tabular-nums", TOTALES[1].posicion)}>
                     {empleado.totales.minutosTotales}
                   </td>
-                  <td className="border-border/70 border-b px-3 text-center font-semibold whitespace-nowrap tabular-nums">
+                  <td
+                    className={cn(
+                      CELDA_TOTAL,
+                      "border-l font-semibold whitespace-nowrap tabular-nums",
+                      TOTALES[2].posicion,
+                    )}
+                  >
                     {textoDescuento(empleado)}
                   </td>
                 </>
               ) : (
                 <td
                   colSpan={3}
-                  className="border-border/70 text-muted-foreground border-b border-l px-3 text-center text-xs"
+                  className="border-border/70 bg-card text-muted-foreground sticky right-0 z-10 min-w-[23rem] border-b border-l px-3 text-center text-xs"
                 >
                   {empleado.ignorado ? "No se calcula (ignorado)" : "Sin vincular"}
                 </td>

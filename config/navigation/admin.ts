@@ -2,6 +2,7 @@ import {
   Agreement01Icon,
   Audit01Icon,
   Award01Icon,
+  BookEditIcon,
   BookOpen01Icon,
   Building03Icon,
   Key01Icon,
@@ -47,7 +48,43 @@ import type { NavSection } from "./types";
  * Catálogo único del menú lateral. Primero lo personal («Mi espacio»), luego la gestión en el
  * orden del año escolar y, al final, seguridad y sistema.
  */
-export const adminNavigation: NavSection[] = [
+const seccionesUnaSolaEntrada: ReadonlySet<string> = new Set([
+  "Asistencia",
+  "Evaluación y convivencia",
+  "Aula virtual",
+  "Reportes e indicadores",
+  "Comunicación",
+  "Seguridad y accesos",
+  "Kiosko y sesiones",
+]);
+
+/**
+ * Una sección con varias opciones se muestra en el menú como una sola entrada y sus opciones se abren
+ * desde las pestañas de dentro. Las opciones siguen en el árbol: de ahí salen los permisos y las rutas.
+ */
+function aUnaSolaEntrada(seccion: NavSection): NavSection {
+  const [primera] = seccion.items;
+  if (!seccion.title || !seccionesUnaSolaEntrada.has(seccion.title) || !primera) return seccion;
+  // Sin título de sección: la entrada ya lleva el mismo nombre y no se repetiría.
+  return {
+    ...seccion,
+    title: undefined,
+    items: [
+      {
+        id: `grupo-${seccion.title.toLowerCase().replace(/[^a-z]+/g, "-")}`,
+        unaSolaEntrada: true,
+        label: seccion.title,
+        link: primera.link,
+        icon: primera.icon,
+        roles: ["admin"],
+        description: seccion.items.map((i) => i.label).join(", "),
+        items: seccion.items,
+      },
+    ],
+  };
+}
+
+const adminNavigationBase: NavSection[] = [
   {
     items: [
       {
@@ -140,6 +177,7 @@ export const adminNavigation: NavSection[] = [
     items: [
       {
         id: "admin-grupo-anio",
+        unaSolaEntrada: true,
         label: "Año y calendario",
         link: "/admin/academic-years",
         icon: Calendar03Icon,
@@ -168,6 +206,7 @@ export const adminNavigation: NavSection[] = [
       },
       {
         id: "admin-grupo-plan",
+        unaSolaEntrada: true,
         label: "Plan académico",
         link: "/admin/curriculum",
         icon: BookOpen01Icon,
@@ -210,6 +249,7 @@ export const adminNavigation: NavSection[] = [
     items: [
       {
         id: "admin-grupo-personas",
+        unaSolaEntrada: true,
         label: "Personas",
         link: "/admin/personas",
         icon: UserGroupIcon,
@@ -306,17 +346,53 @@ export const adminNavigation: NavSection[] = [
     title: "Seguimiento docente",
     items: [
       {
-        // Una sola entrada: planificaciones, justificaciones y ausencias se abren desde las pestañas de dentro.
-        id: "admin-sesiones-hoy",
+        id: "admin-grupo-sesiones",
+        unaSolaEntrada: true,
         label: "Seguimiento de sesiones",
         link: "/admin/sesiones-hoy",
         icon: Clock01Icon,
         roles: ["admin"],
-        description:
-          "Sesiones en calendario, planificaciones, justificaciones y ausencias docentes",
+        description: "Sesiones del día, planificaciones, justificaciones y ausencias docentes",
+        items: [
+          {
+            id: "admin-sesiones-hoy",
+            label: "Seguimiento de sesiones",
+            link: "/admin/sesiones-hoy",
+            icon: Clock01Icon,
+            roles: ["admin"],
+            description: "Sesiones del día, justificaciones y supervisión de ausencias docentes",
+          },
+          {
+            id: "admin-planificaciones-docentes",
+            label: "Planificaciones",
+            link: "/admin/sesiones-hoy/planificaciones",
+            icon: BookEditIcon,
+            roles: ["admin"],
+            description: "Revisión de las planificaciones de sesiones de los docentes",
+            // Misma asignación que «Seguimiento de sesiones», desde donde ya se abría.
+            rutaPermiso: "/admin/sesiones-hoy",
+          },
+          {
+            id: "admin-justificaciones-sesion",
+            label: "Justificaciones",
+            link: "/admin/justificaciones-sesion",
+            icon: FileEditIcon,
+            roles: ["admin"],
+            description: "Revisión de justificaciones de sesiones",
+          },
+          {
+            id: "admin-ausencias-docentes",
+            label: "Ausencias docentes",
+            link: "/admin/ausencias-docentes",
+            icon: Task01Icon,
+            roles: ["admin"],
+            description: "Registro y supervisión de ausencias docentes",
+          },
+        ],
       },
       {
         id: "admin-grupo-consolidado",
+        unaSolaEntrada: true,
         label: "Consolidado y observaciones",
         link: "/admin/consolidados-docentes",
         icon: File01Icon,
@@ -360,7 +436,7 @@ export const adminNavigation: NavSection[] = [
       },
       {
         id: "admin-grupo-mi-docencia",
-        mostrarHijosSiEsUnico: true,
+        unaSolaEntrada: true,
         label: "Mi trabajo docente",
         link: "/admin/mis-sesiones",
         icon: TeacherIcon,
@@ -623,6 +699,7 @@ export const adminNavigation: NavSection[] = [
       },
       {
         id: "admin-configuracion",
+        unaSolaEntrada: true,
         label: "Ajustes del sistema",
         link: "/admin/configuracion",
         icon: Settings02Icon,
@@ -664,3 +741,5 @@ export const adminNavigation: NavSection[] = [
   },
   seccionTablasSistema,
 ];
+
+export const adminNavigation: NavSection[] = adminNavigationBase.map(aUnaSolaEntrada);

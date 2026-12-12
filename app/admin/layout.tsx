@@ -1,5 +1,6 @@
 import * as React from "react";
 import type { Metadata } from "next";
+import { TabsDelModulo } from "@/components/common/section-route-tabs";
 import { AdminGuard, DashboardLayout, DashboardRoleProvider } from "@/components/layouts";
 
 export const metadata: Metadata = {
@@ -19,7 +20,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <DashboardRoleProvider>
       <AdminGuard>
-        <DashboardLayout>{children}</DashboardLayout>
+        <DashboardLayout>
+          <TabsDelModulo />
+          {children}
+        </DashboardLayout>
       </AdminGuard>
     </DashboardRoleProvider>
   );

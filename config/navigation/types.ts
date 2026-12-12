@@ -65,6 +65,8 @@ export interface NavItem {
   rutasIncluidas?: string[];
   /** Si es lo único de su sección, sus opciones se muestran sin el grupo. */
   mostrarHijosSiEsUnico?: boolean;
+  /** Con opciones dentro: el menú muestra una sola entrada y las opciones se abren desde pestañas. */
+  unaSolaEntrada?: boolean;
   items?: NavItem[];
 }
 
