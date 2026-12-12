@@ -1,6 +1,10 @@
 import { apiClient, handleApiError } from "@/lib/api-client";
 import type { DarBajaFichaActualInput } from "../../personas/types/personas.types";
 import type {
+  EstudianteDetalleResponse,
+  VistaDetalleEstudiante,
+} from "../types/estudiante-detalle.types";
+import type {
   CreateEstudianteInput,
   CreateEstudianteResponse,
   Estudiante,
@@ -41,6 +45,21 @@ export const estudiantesApi = {
       return data;
     } catch (error) {
       handleApiError(error, "Error al cargar los datos del estudiante.");
+    }
+  },
+
+  async getEstudianteDetalle(
+    id: string,
+    vista: VistaDetalleEstudiante = "resumen",
+  ): Promise<EstudianteDetalleResponse> {
+    try {
+      const { data } = await apiClient.get<EstudianteDetalleResponse>(
+        `/estudiantes/${id}/detalle`,
+        { params: { vista } },
+      );
+      return data;
+    } catch (error) {
+      handleApiError(error, "Error al cargar el expediente del estudiante.");
     }
   },
 

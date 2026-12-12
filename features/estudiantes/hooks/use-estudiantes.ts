@@ -4,6 +4,10 @@ import { ApiClientError } from "@/lib/api-client";
 import { estudiantesApi } from "../api/estudiantes.api";
 import type { DarBajaFichaActualInput } from "../../personas/types/personas.types";
 import type {
+  EstudianteDetalleResponse,
+  VistaDetalleEstudiante,
+} from "../types/estudiante-detalle.types";
+import type {
   CreateEstudianteInput,
   CreateEstudianteResponse,
   Estudiante,
@@ -36,6 +40,18 @@ export function useEstudianteQuery(id?: string) {
     queryKey: [...ESTUDIANTES_QUERY_KEY, "detail", id],
     queryFn: () => estudiantesApi.getEstudianteById(id!),
     enabled: Boolean(id),
+  });
+}
+
+export function useEstudianteDetalleQuery(
+  id?: string,
+  vista: VistaDetalleEstudiante = "resumen",
+  enabled = true,
+) {
+  return useQuery<EstudianteDetalleResponse, ApiClientError>({
+    queryKey: [...ESTUDIANTES_QUERY_KEY, "detalle", id, vista],
+    queryFn: () => estudiantesApi.getEstudianteDetalle(id!, vista),
+    enabled: Boolean(id) && enabled,
   });
 }
 
