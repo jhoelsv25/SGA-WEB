@@ -11,9 +11,10 @@ import { BloqueCard } from "./bloque-card";
 
 interface MiHorarioDiaProps {
   bloques: readonly BloqueHorarioVista[];
+  onComentar?: (bloque: BloqueHorarioVista) => void;
 }
 
-export function MiHorarioDia({ bloques }: MiHorarioDiaProps) {
+export function MiHorarioDia({ bloques, onComentar }: MiHorarioDiaProps) {
   // Inicializar en el día actual si es de lunes a viernes, o lunes (1) por defecto
   const [diaSeleccionado, setDiaSeleccionado] = React.useState<number>(() => {
     const hoy = new Date().getDay(); // 0 = Domingo, 1 = Lunes, ..., 5 = Viernes, 6 = Sábado
@@ -73,7 +74,7 @@ export function MiHorarioDia({ bloques }: MiHorarioDiaProps) {
       {bloquesDelDia.length > 0 ? (
         <div className="space-y-2.5">
           {bloquesDelDia.map((bloque) => (
-            <BloqueCard key={bloque.id} bloque={bloque} />
+            <BloqueCard key={bloque.id} bloque={bloque} onComentar={onComentar} />
           ))}
         </div>
       ) : (

@@ -3,24 +3,28 @@
 import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
+  Book02Icon,
   Calendar03Icon,
   Clock01Icon,
-  Download01Icon,
-  RefreshIcon,
-  Book02Icon,
   DashboardSquare01Icon,
+  Download01Icon,
+  FileEditIcon,
+  RefreshIcon,
 } from "@hugeicons/core-free-icons";
 import { toast } from "sonner";
+import { EmptyState } from "@/components/common/empty-state";
+import { Modal } from "@/components/common/modal";
 import { PageHeader } from "@/components/common/page-header";
 import { PageState } from "@/components/common/page-state";
-import { EmptyState } from "@/components/common/empty-state";
-import { Spinner } from "@/components/common/spinner";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { SelectOption } from "@/components/common/select";
+import { Spinner } from "@/components/common/spinner";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { HistoricoObservacionesHorario } from "@/features/horarios-observaciones";
 import { miHorarioApi } from "./api/mi-horario.api";
 import { TEXTOS_MI_HORARIO } from "./consts";
 import { useMiHorarioActivo } from "./hooks";
+import type { BloqueHorarioVista } from "./types";
 import { calcularFranjasHorarias } from "./utils";
 import { MiHorarioDia, MiHorarioGrid } from "./views";
 
@@ -43,6 +47,7 @@ export function MiHorarioPage() {
   // Modo de visualización: "semana" (grilla completa) o "dia" (selector por día)
   const [modoVista, setModoVista] = React.useState<"semana" | "dia">("semana");
   const [exportandoPdf, setExportandoPdf] = React.useState(false);
+  const [bloqueNota, setBloqueNota] = React.useState<BloqueHorarioVista | null>(null);
 
   const handleExportarPdf = async () => {
     setExportandoPdf(true);
@@ -257,20 +262,46 @@ export function MiHorarioPage() {
                 <>
                   {/* Grilla completa en pantallas medianas y grandes */}
                   <div className="hidden md:block">
-                    <MiHorarioGrid bloques={bloques} franjas={franjas} />
+                    <MiHorarioGrid bloques={bloques} franjas={franjas} onComentar={setBloqueNota} />
                   </div>
                   {/* En pantallas móviles (360px), se renderiza la vista por día */}
                   <div className="block md:hidden">
-                    <MiHorarioDia bloques={bloques} />
+                    <MiHorarioDia bloques={bloques} onComentar={setBloqueNota} />
                   </div>
                 </>
               ) : (
-                <MiHorarioDia bloques={bloques} />
+                <MiHorarioDia bloques={bloques} onComentar={setBloqueNota} />
               )}
             </div>
           )}
         </PageState>
       )}
+
+      {bloqueNota?.seccionId ? (
+        <Modal
+          open={Boolean(bloqueNota)}
+          onOpenChange={(open) => {
+            if (!open) setBloqueNota(null);
+          }}
+          title="Histórico de notas y observaciones"
+          description="Consulta o registra notas y observaciones en este bloque del horario."
+          icon={FileEditIcon}
+          size="2xl"
+        >
+          <HistoricoObservacionesHorario
+            seccionId={bloqueNota.seccionId}
+            puedeComentar
+            bloqueSeleccionado={{
+              id: bloqueNota.id,
+              diaSemana: bloqueNota.diaSemana,
+              horaInicio: bloqueNota.horaInicio,
+              horaFin: bloqueNota.horaFin,
+              cursoNombre: bloqueNota.cursoNombre,
+            }}
+            onLimpiarBloque={() => setBloqueNota(null)}
+          />
+        </Modal>
+      ) : null}
     </div>
   );
 }

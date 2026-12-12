@@ -11,9 +11,10 @@ import { BloqueCard } from "./bloque-card";
 interface MiHorarioGridProps {
   bloques: readonly BloqueHorarioVista[];
   franjas: readonly FranjaHoraria[];
+  onComentar?: (bloque: BloqueHorarioVista) => void;
 }
 
-export function MiHorarioGrid({ bloques, franjas }: MiHorarioGridProps) {
+export function MiHorarioGrid({ bloques, franjas, onComentar }: MiHorarioGridProps) {
   // Mapa de bloques por día
   const mapaPorDia = React.useMemo(() => {
     const mapa = new Map<number, BloqueHorarioVista[]>();
@@ -85,7 +86,11 @@ export function MiHorarioGrid({ bloques, franjas }: MiHorarioGridProps) {
                           rowSpan={span}
                           className="border-border/40 border-r p-1.5 align-top last:border-r-0"
                         >
-                          <BloqueCard bloque={bloqueInicia} className="h-full min-h-[72px]" />
+                          <BloqueCard
+                            bloque={bloqueInicia}
+                            className="h-full min-h-[72px]"
+                            onComentar={onComentar}
+                          />
                         </td>
                       );
                     }

@@ -459,7 +459,7 @@ export function HorariosPage() {
               >
                 <HistoricoObservacionesHorario
                   seccionId={seccionId}
-                  puedeComentar={permisoGestionar}
+                  puedeComentar
                   bloqueSeleccionado={bloqueObservacion}
                   onLimpiarBloque={() => setBloqueObservacion(null)}
                 />

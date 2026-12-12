@@ -85,6 +85,7 @@ export function mapearBloqueDocenteAVista(b: BloqueDocenteDto): BloqueHorarioVis
   const duracion = calcularDuracionMinutos(b.horaInicio, b.horaFin);
   return {
     id: b.id,
+    seccionId: b.seccionId,
     diaSemana: b.diaSemana,
     horaInicio: b.horaInicio,
     horaFin: b.horaFin,
@@ -112,6 +113,7 @@ export function mapearBloqueEstudianteAVista(b: BloqueHorarioDto): BloqueHorario
 
   return {
     id: b.id,
+    seccionId: b.seccionId,
     diaSemana: b.diaSemana,
     horaInicio: b.horaInicio,
     horaFin: b.horaFin,

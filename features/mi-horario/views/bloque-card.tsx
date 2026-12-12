@@ -2,7 +2,13 @@
 
 import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Clock01Icon, Location01Icon, Coffee01Icon, Book02Icon } from "@hugeicons/core-free-icons";
+import {
+  Book02Icon,
+  Clock01Icon,
+  Coffee01Icon,
+  FileEditIcon,
+  Location01Icon,
+} from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
 import type { BloqueHorarioVista } from "../types";
 import { obtenerEstilosContraste } from "../utils";
@@ -11,9 +17,10 @@ interface BloqueCardProps {
   bloque: BloqueHorarioVista;
   className?: string;
   compacto?: boolean;
+  onComentar?: (bloque: BloqueHorarioVista) => void;
 }
 
-export function BloqueCard({ bloque, className, compacto = false }: BloqueCardProps) {
+export function BloqueCard({ bloque, className, compacto = false, onComentar }: BloqueCardProps) {
   const esReceso = bloque.tipoBloque === "receso";
 
   if (esReceso) {
@@ -142,6 +149,22 @@ export function BloqueCard({ bloque, className, compacto = false }: BloqueCardPr
             <span className="line-clamp-1">{bloque.aula}</span>
           </div>
         )}
+
+        {onComentar && bloque.seccionId ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onComentar(bloque);
+            }}
+            style={{ backgroundColor: colorBorde, color: colorTexto }}
+            className="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold transition-opacity hover:opacity-90"
+            title="Ver o registrar nota en este bloque"
+          >
+            <HugeiconsIcon icon={FileEditIcon} className="size-3" aria-hidden="true" />
+            <span>Notas</span>
+          </button>
+        ) : null}
       </div>
     </div>
   );
