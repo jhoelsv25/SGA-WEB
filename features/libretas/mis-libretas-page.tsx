@@ -1,15 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { Award01Icon } from "@hugeicons/core-free-icons";
-import { PageHeader } from "@/components/common/page-header";
+import { Award01Icon, CheckmarkCircle02Icon, Clock01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { EmptyState } from "@/components/common/empty-state";
+import { PageHeader } from "@/components/common/page-header";
 import { SelectOption } from "@/components/common/select";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ModalVisorLibreta } from "./components/modals";
-import { ETIQUETA_ESTADO, formatearFecha } from "./constants";
+import { TarjetaMiLibreta } from "./components/tarjeta-mi-libreta";
+import { tituloBimestre } from "./constants";
 import { useMisLibretasQuery } from "./hooks";
 
 export function MisLibretasPage() {
@@ -22,12 +22,10 @@ export function MisLibretasPage() {
   const libretas = React.useMemo(() => consulta.data?.libretas ?? [], [consulta.data?.libretas]);
   const [estudianteFiltro, setEstudianteFiltro] = React.useState<string>("");
 
-  const estudiantesUnicos = React.useMemo(() => {
-    const nombres = Array.from(
-      new Set(libretas.map((l) => l.estudianteNombre).filter(Boolean) as string[]),
-    );
-    return nombres;
-  }, [libretas]);
+  const estudiantesUnicos = React.useMemo(
+    () => Array.from(new Set(libretas.map((l) => l.estudianteNombre).filter(Boolean) as string[])),
+    [libretas],
+  );
 
   const estudianteActivo =
     estudianteFiltro && estudiantesUnicos.includes(estudianteFiltro) ? estudianteFiltro : "";
@@ -37,32 +35,59 @@ export function MisLibretasPage() {
     return libretas.filter((l) => l.estudianteNombre === estudianteActivo);
   }, [libretas, estudianteActivo]);
 
+  const totalDisponibles = libretasFiltradas.filter((l) => l.disponible).length;
+  const totalPendientes = libretasFiltradas.length - totalDisponibles;
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Mis libretas"
-        description="Libretas oficiales del SIAGIE publicadas por el colegio."
+        description="Consulta, imprime o descarga las boletas oficiales del SIAGIE publicadas por el colegio."
         icon={Award01Icon}
+        breadcrumbs={[{ label: "Inicio", href: "/admin/dashboard" }, { label: "Mis libretas" }]}
       />
 
-      {estudiantesUnicos.length > 1 && (
-        <div className="w-full max-w-72">
-          <SelectOption
-            options={[
-              { value: "", label: "Todos los estudiantes" },
-              ...estudiantesUnicos.map((nombre) => ({
-                value: nombre,
-                label: nombre,
-              })),
-            ]}
-            value={estudianteActivo}
-            onSelect={setEstudianteFiltro}
-            placeholder="Filtrar por estudiante..."
-          />
-        </div>
-      )}
+      {!consulta.isLoading && !consulta.isError && libretas.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+              <HugeiconsIcon icon={CheckmarkCircle02Icon} className="size-3.5" />
+              {totalDisponibles} {totalDisponibles === 1 ? "disponible" : "disponibles"}
+            </span>
+            {totalPendientes > 0 ? (
+              <span className="bg-muted text-muted-foreground inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold">
+                <HugeiconsIcon icon={Clock01Icon} className="size-3.5" />
+                {totalPendientes} {totalPendientes === 1 ? "pendiente" : "pendientes"}
+              </span>
+            ) : null}
+          </div>
 
-      {consulta.isLoading ? <Skeleton className="h-28 w-full" /> : null}
+          {estudiantesUnicos.length > 1 ? (
+            <div className="w-full max-w-72">
+              <SelectOption
+                options={[
+                  { value: "", label: "Todos los estudiantes" },
+                  ...estudiantesUnicos.map((nombre) => ({
+                    value: nombre,
+                    label: nombre,
+                  })),
+                ]}
+                value={estudianteActivo}
+                onSelect={setEstudianteFiltro}
+                placeholder="Filtrar por estudiante..."
+              />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {consulta.isLoading ? (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <Skeleton className="h-52 w-full rounded-2xl" />
+          <Skeleton className="h-52 w-full rounded-2xl" />
+        </div>
+      ) : null}
+
       {consulta.isError ? (
         <EmptyState
           title="No se pudieron cargar tus libretas"
@@ -70,6 +95,7 @@ export function MisLibretasPage() {
           icon={Award01Icon}
         />
       ) : null}
+
       {!consulta.isLoading && !consulta.isError && libretasFiltradas.length === 0 ? (
         <EmptyState
           title="Aún no hay libretas"
@@ -78,49 +104,23 @@ export function MisLibretasPage() {
         />
       ) : null}
 
-      <ul className="grid gap-3 md:grid-cols-2">
-        {libretasFiltradas.map((libreta) => (
-          <li key={libreta.id} className="rounded-xl border p-4">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="text-sm font-semibold">{libreta.bimestre}</p>
-                <p className="text-muted-foreground text-xs">{libreta.estudianteNombre}</p>
-              </div>
-              <Badge
-                variant={
-                  libreta.estado === "a_tiempo"
-                    ? "success"
-                    : libreta.estado === "fuera_de_plazo"
-                      ? "warning"
-                      : "secondary"
-                }
-              >
-                {ETIQUETA_ESTADO[libreta.estado]}
-              </Badge>
-            </div>
-            <p className="text-muted-foreground mt-2 text-xs">
-              Fecha límite {formatearFecha(libreta.fechaLimite)}
-            </p>
-            {libreta.mensaje ? <p className="mt-2 text-sm">{libreta.mensaje}</p> : null}
-            {libreta.disponible ? (
-              <Button
-                type="button"
-                size="sm"
-                className="mt-3"
-                onClick={() =>
-                  setLibretaSeleccionada({
-                    id: libreta.id,
-                    bimestre: libreta.bimestre,
-                    estudianteNombre: libreta.estudianteNombre,
-                  })
-                }
-              >
-                Ver libreta
-              </Button>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+      {libretasFiltradas.length > 0 ? (
+        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {libretasFiltradas.map((libreta) => (
+            <TarjetaMiLibreta
+              key={libreta.id}
+              libreta={libreta}
+              onVer={(item) =>
+                setLibretaSeleccionada({
+                  id: item.id,
+                  bimestre: tituloBimestre(item.bimestre),
+                  estudianteNombre: item.estudianteNombre,
+                })
+              }
+            />
+          ))}
+        </ul>
+      ) : null}
 
       <ModalVisorLibreta
         open={Boolean(libretaSeleccionada)}
