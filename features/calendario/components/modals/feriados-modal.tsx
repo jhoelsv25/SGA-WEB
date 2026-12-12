@@ -18,7 +18,7 @@ function fechaCorta(fecha: string): string {
 }
 
 /**
- * Feriados nacionales del año (cargados por migración de 2026 a 2035). No se borran: se dan de baja
+ * Feriados nacionales del año (cargados por migración de 2026 a 2050). No se borran: se dan de baja
  * con un motivo y se pueden reactivar; la baja también los saca del calendario escolar.
  */
 export function FeriadosModal({

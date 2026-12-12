@@ -13,6 +13,8 @@ export interface EventoCalendario {
   /** Sin clases, pero docentes y auxiliares trabajan. */
   personalLabora: boolean;
   mensaje?: string;
+  /** Feriado nacional del catálogo: no se edita aquí; se da de baja en «Feriados». */
+  nacional?: boolean;
 }
 
 export interface CalendarioConsulta {
