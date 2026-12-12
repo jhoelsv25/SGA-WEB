@@ -67,6 +67,7 @@ export const adminNavigation: NavSection[] = [
   },
   {
     title: "Mi espacio",
+    ocultarAlAdministrador: true,
     items: [
       {
         id: "admin-mi-clase",

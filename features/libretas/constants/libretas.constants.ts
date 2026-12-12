@@ -10,6 +10,7 @@ export const LIBRETAS_ENDPOINTS = {
   PROGRAMAR: "/libretas/programar",
   PROGRAMACIONES: (periodoId: string) => `/libretas/programaciones/${periodoId}`,
   VISTA_PREVIA: "/libretas/vista-previa",
+  VISTA_PREVIA_PDF: "/libretas/vista-previa/pdf",
   PUBLICAR: "/libretas/publicar",
   ALCANCES: "/libretas/alcances",
   SEGUIMIENTO: "/libretas/seguimiento",

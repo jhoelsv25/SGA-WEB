@@ -12,8 +12,16 @@ import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/common/spinner";
 import { MAX_ARCHIVOS, MAX_BYTES_PDF, ETIQUETA_ESTADO, tituloBimestre } from "../constants";
 import { ModalAsignarArchivo } from "./modals";
+import { ModalVistaPreviaLibreta } from "./modals/modal-vista-previa-libreta";
 import { usePublicarLibretasMutation, useVistaPreviaLibretasMutation } from "../hooks";
-import type { AsignacionManual, ContextoLibretas, EstadoLibreta } from "../types";
+import type {
+  ArchivoAsignadoPreview,
+  AsignacionManual,
+  ContextoLibretas,
+  EstadoLibreta,
+} from "../types";
+
+const MAX_BYTES_CARGA = 32 * 1024 * 1024;
 
 const MENSAJE_INVALIDO = "Solo se aceptan archivos PDF de hasta 5 MB.";
 const MENSAJE_DEMASIADOS = "Puede subir hasta 50 archivos por carga.";
@@ -49,6 +57,7 @@ export function PanelSubirLibretas({
   const [motivos, setMotivos] = useState<Record<string, string>>({});
   const [excluidos, setExcluidos] = useState<string[]>([]);
   const [archivoManual, setArchivoManual] = useState<string | null>(null);
+  const [boleta, setBoleta] = useState<ArchivoAsignadoPreview | null>(null);
   const vista = useVistaPreviaLibretasMutation();
   const publicar = usePublicarLibretasMutation(() => {
     setArchivos([]);
@@ -130,6 +139,12 @@ export function PanelSubirLibretas({
       }
       siguientes.push(archivo);
     }
+    if (siguientes.reduce((total, archivo) => total + archivo.size, 0) > MAX_BYTES_CARGA) {
+      toast.error(
+        "La carga completa puede pesar hasta 32 MB. Divide los PDF en cargas más pequeñas.",
+      );
+      return;
+    }
     cambiarArchivos(siguientes);
   }
 
@@ -160,8 +175,11 @@ export function PanelSubirLibretas({
       toast.error("No hay libretas asignadas para publicar.");
       return;
     }
-    const excluidosSet = new Set(excluidos);
-    const archivosAPublicar = archivos.filter((archivo) => !excluidosSet.has(archivo.name));
+    const nombresPublicables = new Set([
+      ...asignadasVisibles.map(({ nombreArchivo }) => nombreArchivo),
+      ...manualesSinReconocer,
+    ]);
+    const archivosAPublicar = archivos.filter((archivo) => nombresPublicables.has(archivo.name));
     publicar.mutate({ seccionId, periodoId, archivos: archivosAPublicar, asignaciones });
   }
 
@@ -278,8 +296,8 @@ export function PanelSubirLibretas({
           </span>
         )}
         <span className="text-muted-foreground text-xs">
-          Hasta {MAX_ARCHIVOS} archivos, 5 MB cada uno. Si el nombre no incluye el código del
-          estudiante, se intentará leer automáticamente del PDF.
+          Hasta {MAX_ARCHIVOS} PDF con texto seleccionable, 5 MB por archivo y 32 MB por carga. SGA
+          identifica al estudiante por el código impreso.
         </span>
       </div>
       <input
@@ -388,6 +406,28 @@ export function PanelSubirLibretas({
                           </Badge>
                         </div>
                       </div>
+                      {item.metodoReconocimiento === "contenido" ? (
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setBoleta(item)}
+                          >
+                            Ver boleta
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() =>
+                              setExcluidos((actual) => [...actual, item.nombreArchivo])
+                            }
+                          >
+                            Quitar
+                          </Button>
+                        </div>
+                      ) : null}
                       {porOcr ? (
                         <div className="mt-2 flex flex-wrap gap-2">
                           <Button
@@ -437,41 +477,57 @@ export function PanelSubirLibretas({
             )}
           </section>
 
-          <section className="space-y-2">
-            <h3 className="text-sm font-semibold">Sin reconocer</h3>
-            {preview.sinReconocer.length === 0 ? (
-              <p className="text-muted-foreground text-xs">
-                Todos los archivos de esta sección fueron reconocidos.
-              </p>
-            ) : (
+          {preview.rechazadas?.length ? (
+            <section className="space-y-2">
+              <h3 className="text-sm font-semibold">Para revisar</h3>
               <ul className="space-y-2">
-                {preview.sinReconocer.map((item) => {
-                  const manual = manuales[item.nombreArchivo];
-                  const estudiante = preview.estudiantes.find(
-                    (fila) => fila.matriculaId === manual?.matriculaId,
-                  );
-                  return (
-                    <li key={item.nombreArchivo} className="rounded-lg border p-3">
-                      <p className="text-sm font-medium">{item.nombreArchivo}</p>
-                      <p className="text-muted-foreground text-xs">{item.mensaje}</p>
-                      {estudiante ? (
-                        <p className="mt-1 text-xs">Asignado a {estudiante.nombreCompleto}</p>
-                      ) : null}
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="mt-2"
-                        onClick={() => setArchivoManual(item.nombreArchivo)}
-                      >
-                        Asignar estudiante
-                      </Button>
-                    </li>
-                  );
-                })}
+                {preview.rechazadas.map((item) => (
+                  <li key={item.nombreArchivo} className="rounded-lg border p-3">
+                    <p className="text-sm font-medium">{item.nombreArchivo}</p>
+                    <p className="text-muted-foreground text-xs">{item.mensaje}</p>
+                  </li>
+                ))}
               </ul>
-            )}
-          </section>
+            </section>
+          ) : null}
+
+          {!preview.rechazadas ? (
+            <section className="space-y-2">
+              <h3 className="text-sm font-semibold">Sin reconocer</h3>
+              {preview.sinReconocer.length === 0 ? (
+                <p className="text-muted-foreground text-xs">
+                  Todos los archivos de esta sección fueron reconocidos.
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {preview.sinReconocer.map((item) => {
+                    const manual = manuales[item.nombreArchivo];
+                    const estudiante = preview.estudiantes.find(
+                      (fila) => fila.matriculaId === manual?.matriculaId,
+                    );
+                    return (
+                      <li key={item.nombreArchivo} className="rounded-lg border p-3">
+                        <p className="text-sm font-medium">{item.nombreArchivo}</p>
+                        <p className="text-muted-foreground text-xs">{item.mensaje}</p>
+                        {estudiante ? (
+                          <p className="mt-1 text-xs">Asignado a {estudiante.nombreCompleto}</p>
+                        ) : null}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="mt-2"
+                          onClick={() => setArchivoManual(item.nombreArchivo)}
+                        >
+                          Asignar estudiante
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          ) : null}
 
           <section className="space-y-2">
             <h3 className="text-sm font-semibold">Otra sección</h3>
@@ -494,16 +550,32 @@ export function PanelSubirLibretas({
           <div className="flex justify-end">
             <Button
               type="button"
-              disabled={!cargaHabilitada || publicar.isPending}
+              disabled={
+                !cargaHabilitada ||
+                publicar.isPending ||
+                asignadasVisibles.length + Object.keys(manuales).length === 0
+              }
               onClick={publicarCarga}
             >
               {publicar.isPending ? <Spinner className="size-3.5" /> : null}
-              Procesar y publicar {preview.asignadas.length + Object.keys(manuales).length}{" "}
+              Procesar y publicar{" "}
+              {asignadasVisibles.length +
+                Object.keys(manuales).filter(
+                  (nombre) => !asignadasVisibles.some((item) => item.nombreArchivo === nombre),
+                ).length}{" "}
               libreta(s)
             </Button>
           </div>
         </div>
       ) : null}
+
+      <ModalVistaPreviaLibreta
+        archivo={archivos.find((archivo) => archivo.name === boleta?.nombreArchivo)}
+        estudiante={boleta?.nombreCompleto}
+        seccionId={seccionId}
+        periodoId={periodoId}
+        cerrar={() => setBoleta(null)}
+      />
 
       <ModalAsignarArchivo
         open={Boolean(archivoManual)}

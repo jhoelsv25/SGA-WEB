@@ -52,6 +52,8 @@ export interface NavItem {
   roles?: UserRole[];
   badge?: NavBadge | string;
   description?: string;
+  /** Nombres que llevan a esta misma entrada desde los buscadores del menú. */
+  terminosBusqueda?: readonly string[];
   exact?: boolean;
   external?: boolean;
   disabled?: boolean;
@@ -71,5 +73,6 @@ export interface NavItem {
  */
 export interface NavSection {
   title?: string;
+  ocultarAlAdministrador?: boolean;
   items: NavItem[];
 }
