@@ -491,14 +491,6 @@ export function HorariosPage() {
                 onProponerGrilla={() => dialogs.setProponerModalOpen(true)}
               />
             </section>
-
-            {/* Histórico de notas y observaciones del horario */}
-            {seccionId && (
-              <HistoricoObservacionesHorario
-                seccionId={seccionId}
-                puedeComentar={permisoGestionar}
-              />
-            )}
           </div>
         )}
       </PageState>
