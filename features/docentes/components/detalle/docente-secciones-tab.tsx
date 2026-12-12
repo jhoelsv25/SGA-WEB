@@ -69,57 +69,25 @@ export function DocenteSeccionesTab({
     });
   }, [cargaActual, busqueda, gradoFiltro]);
 
-  // Agrupar secciones por curso para evitar repetir tarjetas iguales
-  const gruposPorCurso = React.useMemo(() => {
-    const mapa = new Map<
-      string,
-      {
-        cursoNombre: string;
-        color: string;
-        totalHoras: number;
-        totalEstudiantes: number;
-        secciones: DocenteDetalle["cargaActual"];
-      }
-    >();
-
-    for (const item of filtrados) {
-      const existente = mapa.get(item.cursoNombre);
-      if (existente) {
-        existente.secciones.push(item);
-        existente.totalHoras += item.horasSemanales;
-        existente.totalEstudiantes += item.totalEstudiantes;
-      } else {
-        mapa.set(item.cursoNombre, {
-          cursoNombre: item.cursoNombre,
-          color: resolverColorCurso(item.cursoNombre, item.colorHex),
-          totalHoras: item.horasSemanales,
-          totalEstudiantes: item.totalEstudiantes,
-          secciones: [item],
-        });
-      }
-    }
-
-    return Array.from(mapa.values()).sort((a, b) => b.secciones.length - a.secciones.length);
-  }, [filtrados]);
-
   const resumenTotales = React.useMemo(() => {
+    const cursosDistintos = new Set(filtrados.map((c) => c.cursoNombre)).size;
     const totalHoras = filtrados.reduce((acc, c) => acc + c.horasSemanales, 0);
     const totalAlumnos = filtrados.reduce((acc, c) => acc + c.totalEstudiantes, 0);
     return {
-      cursosDistintos: gruposPorCurso.length,
+      cursosDistintos,
       secciones: filtrados.length,
       totalHoras,
       totalAlumnos,
     };
-  }, [filtrados, gruposPorCurso.length]);
+  }, [filtrados]);
 
   return (
     <div className="space-y-4">
       {/* Banner de tutorías asignadas */}
       {tutorias.length > 0 && (
         <div className="border-primary/25 bg-primary/5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3">
-          <div className="flex items-center gap-2">
-            <span className="bg-primary/15 text-primary flex size-8 items-center justify-center rounded-xl">
+          <div className="flex items-center gap-2.5">
+            <span className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-xl shadow-xs">
               <HugeiconsIcon icon={School01Icon} className="size-4" />
             </span>
             <div>
@@ -151,7 +119,7 @@ export function DocenteSeccionesTab({
         </div>
       )}
 
-      {/* Barra de filtros + resumen compacto */}
+      {/* Barra de búsqueda, filtros por grado y resumen */}
       {cargaActual.length > 0 && (
         <div className="border-border/70 bg-card space-y-3 rounded-2xl border p-3.5 shadow-xs">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
@@ -227,131 +195,98 @@ export function DocenteSeccionesTab({
         </div>
       )}
 
-      {/* Grupos de cursos con acento de color y lista limpia de secciones */}
-      {gruposPorCurso.length === 0 ? (
+      {/* Grilla de tarjetas llamativas con cabecera a color por asignatura */}
+      {filtrados.length === 0 ? (
         <p className="border-border/70 bg-card text-muted-foreground rounded-2xl border border-dashed p-10 text-center text-sm">
           {cargaActual.length === 0
             ? "Este docente no tiene cursos ni secciones asignadas en el año lectivo vigente."
             : "No se encontraron cursos con los filtros aplicados."}
         </p>
       ) : (
-        <div className="space-y-4">
-          {gruposPorCurso.map((grupo) => (
-            <section
-              key={grupo.cursoNombre}
-              className="border-border/70 bg-card overflow-hidden rounded-2xl border shadow-xs"
-            >
-              {/* Cabecera del curso con su color oficial */}
-              <div
-                className="border-border/60 flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3"
-                style={{
-                  borderLeftWidth: "4px",
-                  borderLeftColor: grupo.color,
-                  background: `linear-gradient(90deg, ${grupo.color}12 0%, transparent 65%)`,
-                }}
+        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+          {filtrados.map((c) => {
+            const color = resolverColorCurso(c.cursoNombre, c.colorHex);
+            return (
+              <article
+                key={c.cursoSeccionId}
+                className="border-border/70 bg-card group flex flex-col overflow-hidden rounded-2xl border shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
               >
-                <div className="flex items-center gap-2.5">
-                  <span
-                    className="flex size-8 shrink-0 items-center justify-center rounded-xl text-white shadow-xs"
-                    style={{ backgroundColor: grupo.color }}
-                  >
-                    <HugeiconsIcon icon={BookOpen01Icon} className="size-4" />
-                  </span>
-                  <div>
-                    <h3 className="text-foreground text-sm font-bold">{grupo.cursoNombre}</h3>
-                    <p className="text-muted-foreground text-[11px]">
-                      {grupo.secciones.length}{" "}
-                      {grupo.secciones.length === 1 ? "sección asignada" : "secciones asignadas"}
-                    </p>
+                {/* Cabecera visual a color del curso */}
+                <div
+                  className="relative overflow-hidden px-4 py-3.5 text-white"
+                  style={{
+                    background: `linear-gradient(135deg, ${color} 0%, ${color}dd 100%)`,
+                  }}
+                >
+                  <div className="pointer-events-none absolute -right-4 -bottom-4 opacity-15">
+                    <HugeiconsIcon icon={BookOpen01Icon} className="size-20" />
+                  </div>
+
+                  <div className="relative flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="truncate text-sm leading-snug font-extrabold tracking-tight text-white">
+                        {c.cursoNombre}
+                      </h3>
+                      <p className="mt-0.5 text-[11px] font-medium text-white/85">
+                        {c.gradoNombre}
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-lg bg-white/20 px-2.5 py-1 font-mono text-xs font-extrabold text-white backdrop-blur-xs">
+                      {c.gradoNumero}.° {c.seccionNombre}
+                    </span>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="bg-muted/70 text-foreground inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold tabular-nums">
-                    <HugeiconsIcon
-                      icon={UserGroupIcon}
-                      className="text-muted-foreground size-3.5"
-                    />
-                    <span>{grupo.totalEstudiantes} alumnos</span>
-                  </span>
-                  <span
-                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono font-bold tabular-nums"
-                    style={{
-                      backgroundColor: `${grupo.color}1a`,
-                      color: grupo.color,
-                    }}
-                  >
-                    <HugeiconsIcon icon={Clock01Icon} className="size-3.5" />
-                    <span>{grupo.totalHoras} h/sem</span>
-                  </span>
-                </div>
-              </div>
-
-              {/* Lista limpia de secciones del curso */}
-              <div className="divide-border/50 divide-y">
-                {grupo.secciones.map((c) => (
-                  <div
-                    key={c.cursoSeccionId}
-                    className="hover:bg-muted/20 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 transition-colors"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span
-                        className="inline-flex min-w-12 justify-center rounded-lg px-2 py-1 font-mono text-xs font-extrabold"
-                        style={{
-                          backgroundColor: `${grupo.color}18`,
-                          color: grupo.color,
-                        }}
-                      >
-                        {c.gradoNumero}.° {c.seccionNombre}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-foreground truncate text-xs font-semibold">
-                          {c.gradoNombre} · Sección &ldquo;{c.seccionNombre}&rdquo;
-                        </p>
-                        <div className="text-muted-foreground mt-0.5 flex items-center gap-3 text-[11px]">
-                          <span className="inline-flex items-center gap-1">
-                            <HugeiconsIcon icon={UserGroupIcon} className="size-3" />
-                            <span>{c.totalEstudiantes} alumnos</span>
-                          </span>
-                          <span className="inline-flex items-center gap-1 font-mono font-semibold">
-                            <HugeiconsIcon icon={Clock01Icon} className="size-3" />
-                            <span>{c.horasSemanales} h/sem</span>
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      <Button
-                        asChild
-                        variant="outline"
-                        size="sm"
-                        className="h-7.5 gap-1.5 rounded-xl px-2.5 text-xs font-semibold"
-                      >
-                        <Link href={`/admin/aula-virtual/${c.cursoSeccionId}`}>
-                          <HugeiconsIcon icon={BookOpen01Icon} className="size-3.5" />
-                          <span>Aula virtual</span>
-                        </Link>
-                      </Button>
-                      <Button
-                        asChild
-                        variant="ghost"
-                        size="sm"
-                        className="h-7.5 gap-1.5 rounded-xl px-2.5 text-xs font-semibold"
-                      >
-                        <Link
-                          href={`/admin/horarios?gradoId=${c.gradoId}&seccionId=${c.seccionId}`}
-                        >
-                          <HugeiconsIcon icon={Calendar03Icon} className="size-3.5" />
-                          <span>Horario</span>
-                        </Link>
-                      </Button>
-                    </div>
+                {/* Cuerpo: métricas + acciones */}
+                <div className="flex flex-1 flex-col justify-between gap-3.5 p-3.5">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="bg-muted/60 text-foreground inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-semibold tabular-nums">
+                      <HugeiconsIcon
+                        icon={UserGroupIcon}
+                        className="text-muted-foreground size-3.5"
+                      />
+                      <span>{c.totalEstudiantes} alumnos</span>
+                    </span>
+                    <span
+                      className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-mono font-bold tabular-nums"
+                      style={{
+                        backgroundColor: `${color}18`,
+                        color,
+                      }}
+                    >
+                      <HugeiconsIcon icon={Clock01Icon} className="size-3.5" />
+                      <span>{c.horasSemanales} h/sem</span>
+                    </span>
                   </div>
-                ))}
-              </div>
-            </section>
-          ))}
+
+                  <div className="border-border/50 grid grid-cols-2 gap-2 border-t pt-3">
+                    <Button
+                      asChild
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1.5 rounded-xl text-xs font-semibold"
+                    >
+                      <Link href={`/admin/aula-virtual/${c.cursoSeccionId}`}>
+                        <HugeiconsIcon icon={BookOpen01Icon} className="size-3.5" />
+                        <span>Aula virtual</span>
+                      </Link>
+                    </Button>
+                    <Button
+                      asChild
+                      variant="ghost"
+                      size="sm"
+                      className="bg-muted/40 hover:bg-muted h-8 gap-1.5 rounded-xl text-xs font-semibold"
+                    >
+                      <Link href={`/admin/horarios?gradoId=${c.gradoId}&seccionId=${c.seccionId}`}>
+                        <HugeiconsIcon icon={Calendar03Icon} className="size-3.5" />
+                        <span>Horario</span>
+                      </Link>
+                    </Button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
     </div>
