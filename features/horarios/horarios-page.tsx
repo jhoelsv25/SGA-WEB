@@ -13,6 +13,7 @@ import { Modal } from "@/components/common/modal";
 import { PageHeader } from "@/components/common/page-header";
 import { PageState } from "@/components/common/page-state";
 import { StatusBadge } from "@/components/common/status-badge";
+import { useAnioVigenteQuery } from "@/features/anio-escolar/hooks";
 import { useGradosQuery } from "@/features/grados";
 import {
   HistoricoObservacionesHorario,
@@ -46,6 +47,7 @@ import { toast } from "@/lib/toast";
 
 export function HorariosPage() {
   const permisoGestionar = usePuedeGestionarHorarios();
+  const { data: anioVigente } = useAnioVigenteQuery();
 
   // 1. Cargar grados escolares
   const {
@@ -473,6 +475,7 @@ export function HorariosPage() {
               <GrillaSemanal
                 bloques={bloquesHorario}
                 bloquesPropuestos={bloquesPropuestos}
+                anioAcademico={anioVigente ?? null}
                 puedeGestionar={puedeGestionar}
                 docenteFiltroNombre={
                   docentesDeLaSeccion.find((d) => d.id === docenteFiltroId)?.nombre

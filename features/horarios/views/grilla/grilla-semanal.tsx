@@ -9,6 +9,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
+import type { AnioAcademico } from "@/features/anio-escolar";
 import { cn } from "@/lib/utils";
 import type { BloqueHorario, BloquePropuesta, CargaItemHorario } from "../../types";
 import { DIAS_SEMANA, convertirHoraAMinutos } from "../../utils";
@@ -54,6 +55,7 @@ function calcularSemanaLima(semanaOffset: number): {
   dias: Record<number, { etiqueta: string; iso: string; esHoy: boolean }>;
   rangoLabel: string;
   lunesIso: string;
+  viernesIso: string;
 } {
   const { hoyIso, lunesActualUtc } = obtenerHoyLimaUtc();
   const lunes = new Date(lunesActualUtc);
@@ -87,11 +89,11 @@ function calcularSemanaLima(semanaOffset: number): {
         : `${d1} ${m1} – ${d5} ${m5} ${y5}`
       : `${d1} ${m1} ${y1} – ${d5} ${m5} ${y5}`;
 
-  return { dias, rangoLabel, lunesIso: dias[1]!.iso };
+  return { dias, rangoLabel, lunesIso: dias[1]!.iso, viernesIso: dias[5]!.iso };
 }
 
 function offsetDesdeFechaIso(fechaIso: string): number | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fechaIso);
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(fechaIso);
   if (!match) return null;
   const objetivo = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
   const diaSemana = objetivo.getUTCDay();
@@ -108,6 +110,7 @@ function offsetDesdeFechaIso(fechaIso: string): number | null {
 interface GrillaSemanalProps {
   bloques: BloqueHorario[];
   bloquesPropuestos: BloquePropuesta[];
+  anioAcademico?: AnioAcademico | null;
   puedeGestionar: boolean;
   docenteFiltroNombre?: string | null;
   docenteIdPorCursoSeccion?: Record<string, string>;
@@ -134,6 +137,7 @@ interface GrillaSemanalProps {
 export function GrillaSemanal({
   bloques,
   bloquesPropuestos,
+  anioAcademico = null,
   puedeGestionar,
   docenteFiltroNombre,
   docenteIdPorCursoSeccion,
@@ -146,6 +150,24 @@ export function GrillaSemanal({
   onProponerGrilla,
 }: GrillaSemanalProps) {
   const [semanaOffset, setSemanaOffset] = React.useState(0);
+
+  const fechaInicioAnio = anioAcademico?.fechaInicio?.slice(0, 10) ?? null;
+  const fechaFinAnio = anioAcademico?.fechaFin?.slice(0, 10) ?? null;
+  const minOffset = fechaInicioAnio ? offsetDesdeFechaIso(fechaInicioAnio) : null;
+  const maxOffset = fechaFinAnio ? offsetDesdeFechaIso(fechaFinAnio) : null;
+
+  const limitarOffset = (valor: number): number => {
+    let res = valor;
+    if (minOffset !== null && res < minOffset) res = minOffset;
+    if (maxOffset !== null && res > maxOffset) res = maxOffset;
+    return res;
+  };
+
+  const offsetEfectivo = limitarOffset(semanaOffset);
+  const puedeAnterior = minOffset === null || offsetEfectivo > minOffset;
+  const puedeSiguiente = maxOffset === null || offsetEfectivo < maxOffset;
+  const hoyEnRango =
+    (minOffset === null || 0 >= minOffset) && (maxOffset === null || 0 <= maxOffset);
 
   // Franjas horarias y duración base calculadas exclusivamente a partir de los datos
   const { franjas, duracionBaseClase, tieneContenido } = useFranjasHorarias(
@@ -160,18 +182,37 @@ export function GrillaSemanal({
 
   // Rastreo de celdas cubiertas por bloques con rowSpan durante el render
   const cubiertoHastaMinuto = new Map<number, number>();
-  const { dias: fechasSemana, rangoLabel, lunesIso } = calcularSemanaLima(semanaOffset);
+  const {
+    dias: fechasSemana,
+    rangoLabel,
+    lunesIso,
+    viernesIso,
+  } = calcularSemanaLima(offsetEfectivo);
+
+  const periodoSemana = anioAcademico?.bimestres?.find((b) => {
+    const ini = b.fechaInicio.slice(0, 10);
+    const fin = b.fechaFin.slice(0, 10);
+    return lunesIso <= fin && viernesIso >= ini;
+  });
+
+  const fechaInputValor =
+    fechaInicioAnio && lunesIso < fechaInicioAnio
+      ? fechaInicioAnio
+      : fechaFinAnio && lunesIso > fechaFinAnio
+        ? fechaFinAnio
+        : lunesIso;
 
   return (
     <div className="border-border/80 bg-card w-full overflow-hidden rounded-xl border shadow-sm">
-      {/* Navegación por semana / fecha para rastrear notas exactas */}
+      {/* Navegación por semana / fecha ligada al año académico y sus periodos */}
       <div className="border-border/60 bg-muted/20 flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <Button
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => setSemanaOffset((prev) => prev - 1)}
+            disabled={!puedeAnterior}
+            onClick={() => setSemanaOffset(limitarOffset(offsetEfectivo - 1))}
             className="h-7.5 w-7.5 rounded-lg p-0"
             title="Semana anterior"
             aria-label="Semana anterior"
@@ -180,10 +221,16 @@ export function GrillaSemanal({
           </Button>
           <Button
             type="button"
-            variant={semanaOffset === 0 ? "secondary" : "outline"}
+            variant={offsetEfectivo === 0 && hoyEnRango ? "secondary" : "outline"}
             size="sm"
+            disabled={!hoyEnRango}
             onClick={() => setSemanaOffset(0)}
             className="h-7.5 rounded-lg px-2.5 text-xs font-semibold"
+            title={
+              hoyEnRango
+                ? "Ir a la semana actual"
+                : "La fecha actual está fuera del rango del año académico"
+            }
           >
             Hoy
           </Button>
@@ -191,7 +238,8 @@ export function GrillaSemanal({
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => setSemanaOffset((prev) => prev + 1)}
+            disabled={!puedeSiguiente}
+            onClick={() => setSemanaOffset(limitarOffset(offsetEfectivo + 1))}
             className="h-7.5 w-7.5 rounded-lg p-0"
             title="Semana siguiente"
             aria-label="Semana siguiente"
@@ -199,11 +247,20 @@ export function GrillaSemanal({
             <HugeiconsIcon icon={ArrowRight01Icon} className="size-3.5" />
           </Button>
 
-          <div className="ml-1 flex items-center gap-1.5 text-xs">
+          <div className="ml-1 flex flex-wrap items-center gap-1.5 text-xs">
             <HugeiconsIcon icon={Calendar03Icon} className="text-primary size-3.5 shrink-0" />
             <span className="text-foreground font-bold">{rangoLabel}</span>
-            {semanaOffset === 0 ? (
-              <span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-[10px] font-semibold">
+            {periodoSemana ? (
+              <span className="border-primary/25 bg-primary/10 text-primary rounded-full border px-2 py-0.5 text-[10px] font-semibold">
+                {periodoSemana.nombre}
+              </span>
+            ) : anioAcademico ? (
+              <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-[10px] font-medium">
+                Año {anioAcademico.anio}
+              </span>
+            ) : null}
+            {offsetEfectivo === 0 && hoyEnRango ? (
+              <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
                 Semana actual
               </span>
             ) : null}
@@ -214,13 +271,15 @@ export function GrillaSemanal({
           <span className="hidden sm:inline">Ir a fecha:</span>
           <input
             type="date"
-            value={lunesIso}
+            value={fechaInputValor}
+            min={fechaInicioAnio ?? undefined}
+            max={fechaFinAnio ?? undefined}
             onChange={(e) => {
               const nuevoOffset = offsetDesdeFechaIso(e.target.value);
-              if (nuevoOffset !== null) setSemanaOffset(nuevoOffset);
+              if (nuevoOffset !== null) setSemanaOffset(limitarOffset(nuevoOffset));
             }}
             className="border-border/70 bg-background text-foreground focus:border-primary h-7.5 rounded-lg border px-2 font-mono text-[11px] outline-none"
-            aria-label="Ir a una fecha específica de la semana"
+            aria-label="Ir a una fecha específica dentro del año académico"
           />
         </label>
       </div>
