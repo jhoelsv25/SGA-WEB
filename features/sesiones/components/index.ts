@@ -15,3 +15,4 @@ export * from "./tarjetas-sesiones-hoy";
 export * from "./modal-detalle-sesion";
 export * from "./calendario-sesiones";
 export * from "./alertas-minutos-perdidos";
+export * from "./comentarios-sesion";

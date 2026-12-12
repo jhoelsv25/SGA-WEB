@@ -23,6 +23,7 @@ export const SESIONES_ENDPOINTS = {
   BASE: "/sesiones-clase",
   HOY: "/sesiones-clase/hoy",
   SEMANA: "/sesiones-clase/semana",
+  COMENTARIOS: (id: string) => `/sesiones-clase/${id}/comentarios`,
   JUSTIFICACIONES: "/sesiones-clase/justificaciones",
   SIN_SALIDA: "/sesiones-clase/sin-salida",
   SALIDA_REAL: (id: string) => `/sesiones-clase/${id}/salida-real`,

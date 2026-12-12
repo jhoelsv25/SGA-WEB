@@ -7,6 +7,7 @@ import { Modal } from "@/components/common/modal";
 import { StatusBadge } from "@/components/common/status-badge";
 import { usePlanificacionSupervision } from "@/features/planificacion-sesiones/hooks";
 import { formatDate } from "@/lib/formatters/date";
+import { HistorialComentariosSesion } from "./comentarios-sesion";
 import { EnlacesJustificacion } from "./enlaces-justificacion";
 import { EstadoSesionBadge, HorasFirmadas } from "./estado-sesion";
 import type { Sesion } from "../types";
@@ -155,6 +156,10 @@ export function ModalDetalleSesion({
             ) : (
               <span className="text-muted-foreground">El docente no planificó esta sesión.</span>
             )}
+          </Dato>
+
+          <Dato titulo="Comentarios de la sesión">
+            <HistorialComentariosSesion sesionId={sesion.id} />
           </Dato>
 
           <Dato titulo="Otras clases del docente en este periodo">

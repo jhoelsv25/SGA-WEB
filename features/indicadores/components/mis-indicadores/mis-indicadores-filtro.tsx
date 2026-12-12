@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { SelectOption } from "@/components/common/select";
 import type { Bimestre } from "@/features/anio-escolar/types";
 
 export interface MisIndicadoresFiltroProps {
@@ -37,32 +31,21 @@ export function MisIndicadoresFiltro({
 
   return (
     <div className={`flex items-center gap-2.5 ${className}`}>
-      <label
-        htmlFor="selector-bimestre"
-        className="text-muted-foreground shrink-0 text-xs font-medium"
-      >
-        Período académico:
-      </label>
-      <Select value={valorSelect} onValueChange={handleValueChange}>
-        <SelectTrigger id="selector-bimestre" className="bg-card w-[210px] text-xs">
-          <SelectValue placeholder="Seleccionar período" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="todos">
-            <span className="font-medium">Todo el año académico</span>
-          </SelectItem>
-          {bimestres.map((b) => (
-            <SelectItem key={b.id} value={b.id}>
-              <span>{`Bimestre ${b.nombre}`}</span>
-              {b.estado === "en_curso" && (
-                <span className="ml-1.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400">
-                  (En curso)
-                </span>
-              )}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <span className="text-muted-foreground shrink-0 text-xs font-medium">Período académico:</span>
+      <div className="w-[230px]">
+        <SelectOption
+          options={[
+            { value: "todos", label: "Todo el año académico" },
+            ...bimestres.map((b) => ({
+              value: b.id,
+              label: `Bimestre ${b.nombre}${b.estado === "en_curso" ? " (en curso)" : ""}`,
+            })),
+          ]}
+          value={valorSelect}
+          onSelect={handleValueChange}
+          placeholder="Seleccionar período"
+        />
+      </div>
     </div>
   );
 }

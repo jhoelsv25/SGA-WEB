@@ -17,13 +17,7 @@ import { EmptyState } from "@/components/common/empty-state";
 import { Spinner } from "@/components/common/spinner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { SelectOption } from "@/components/common/select";
 import { miHorarioApi } from "./api/mi-horario.api";
 import { TEXTOS_MI_HORARIO } from "./consts";
 import { useMiHorarioActivo } from "./hooks";
@@ -182,19 +176,17 @@ export function MiHorarioPage() {
               <span className="text-muted-foreground text-xs font-semibold">
                 {TEXTOS_MI_HORARIO.SELECTOR_ESTUDIANTE_LABEL}
               </span>
-              <Select value={estudianteSeleccionadoId} onValueChange={seleccionarEstudiante}>
-                <SelectTrigger className="h-9 w-auto min-w-48 text-sm">
-                  <SelectValue placeholder="Selecciona un estudiante" />
-                </SelectTrigger>
-                <SelectContent>
-                  {misEstudiantes.map((estudiante) => (
-                    <SelectItem key={estudiante.estudianteId} value={estudiante.estudianteId}>
-                      {estudiante.nombreCompleto}
-                      {estudiante.seccionNombre ? ` · ${estudiante.seccionNombre}` : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="w-72">
+                <SelectOption
+                  options={misEstudiantes.map((e) => ({
+                    value: e.estudianteId,
+                    label: `${e.nombreCompleto}${e.seccionNombre ? ` · ${e.seccionNombre}` : ""}`,
+                  }))}
+                  value={estudianteSeleccionadoId}
+                  onSelect={seleccionarEstudiante}
+                  placeholder="Selecciona un estudiante"
+                />
+              </div>
             </div>
           )}
 

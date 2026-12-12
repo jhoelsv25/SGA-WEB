@@ -19,6 +19,8 @@ import {
   getMotivosJustificacion,
   getPanelSesionesHoy,
   getPanelSesionesRango,
+  getComentariosSesion,
+  comentarSesion,
   getSesionesSinSalida,
   registrarSalidaReal,
   rechazarJustificacion,
@@ -54,6 +56,29 @@ export const sesionesKeys = {
   jornadaHoy: (anioId?: string) =>
     [...sesionesKeys.all, anioId ?? "vigente", "mi-jornada-hoy"] as const,
 };
+
+/** Comentarios de una sesión; se refrescan solos para verlos en vivo. */
+export function useComentariosSesion(id?: string) {
+  return useQuery({
+    queryKey: [...sesionesKeys.all, "comentarios", id],
+    queryFn: () => getComentariosSesion(id as string),
+    enabled: Boolean(id),
+    refetchInterval: 10_000,
+    refetchIntervalInBackground: false,
+  });
+}
+
+export function useComentarSesion(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (texto: string) => comentarSesion(id, texto),
+    onSuccess: (datos) => {
+      qc.setQueryData([...sesionesKeys.all, "comentarios", id], datos);
+    },
+    onError: (e) =>
+      toast.error(e instanceof Error ? e.message : "No se pudo guardar el comentario."),
+  });
+}
 
 /** Seguimiento de una semana (lunes a domingo) de todo el colegio. */
 export function usePanelSesionesSemana(desde: string, hasta: string, habilitado: boolean) {
