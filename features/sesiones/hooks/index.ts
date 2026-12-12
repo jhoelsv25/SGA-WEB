@@ -53,14 +53,12 @@ export const sesionesKeys = {
     [...sesionesKeys.all, anioId ?? "vigente", "mi-jornada-hoy"] as const,
 };
 
-/** Comentarios de una sesión; se refrescan solos para verlos en vivo. */
+/** Comentarios de una sesión; se cargan al abrir su ficha. */
 export function useComentariosSesion(id?: string) {
   return useQuery({
     queryKey: [...sesionesKeys.all, "comentarios", id],
     queryFn: () => getComentariosSesion(id as string),
     enabled: Boolean(id),
-    refetchInterval: 10_000,
-    refetchIntervalInBackground: false,
   });
 }
 
