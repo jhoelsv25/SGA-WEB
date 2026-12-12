@@ -26,6 +26,12 @@ interface Props<T extends ItemDeRejilla> {
   /** Semana (lunes AAAA-MM-DD) con la que abrir; sin ella, la actual o la última que ya pasó. */
   semanaInicial?: string;
   vacio?: string;
+  /**
+   * Modo controlado: la pantalla trae los datos de cada semana, así que la rejilla navega libremente
+   * entre semanas (con o sin datos) y avisa cuál se eligió.
+   */
+  semana?: string;
+  onCambiarSemana?: (lunes: string) => void;
 }
 
 /**
@@ -37,16 +43,21 @@ export function RejillaSemanal<T extends ItemDeRejilla>({
   renderItem,
   semanaInicial,
   vacio = "No hay elementos en este periodo.",
+  semana: semanaControlada,
+  onCambiarSemana,
 }: Props<T>) {
+  const controlada = semanaControlada !== undefined && onCambiarSemana !== undefined;
   const hoy = claveDeFecha(new Date());
   const semanas = React.useMemo(
     () => [...new Set(items.map((s) => lunesDe(s.fecha.slice(0, 10))))].sort(),
     [items],
   );
   const [elegida, setElegida] = React.useState(semanaInicial ?? "");
-  const semana = semanas.includes(elegida)
-    ? elegida
-    : (semanas.filter((s) => s <= hoy).at(-1) ?? semanas[0]);
+  const semana = controlada
+    ? semanaControlada
+    : semanas.includes(elegida)
+      ? elegida
+      : (semanas.filter((s) => s <= hoy).at(-1) ?? semanas[0]);
 
   if (!semana) {
     return (
@@ -64,6 +75,7 @@ export function RejillaSemanal<T extends ItemDeRejilla>({
     ...new Set(deLaSemana.map((s) => `${hhmm(s.horaInicio)}–${hhmm(s.horaFin)}`)),
   ].sort();
   const indice = semanas.indexOf(semana);
+  const irA = (lunes: string) => (controlada ? onCambiarSemana(lunes) : setElegida(lunes));
 
   return (
     <div className="space-y-3">
@@ -73,8 +85,8 @@ export function RejillaSemanal<T extends ItemDeRejilla>({
           variant="outline"
           size="icon"
           aria-label="Semana anterior"
-          disabled={indice <= 0}
-          onClick={() => setElegida(semanas[indice - 1])}
+          disabled={!controlada && indice <= 0}
+          onClick={() => irA(controlada ? sumarDias(semana, -7) : semanas[indice - 1])}
         >
           <HugeiconsIcon icon={ArrowLeft01Icon} className="size-4" />
         </Button>
@@ -86,8 +98,8 @@ export function RejillaSemanal<T extends ItemDeRejilla>({
           variant="outline"
           size="icon"
           aria-label="Semana siguiente"
-          disabled={indice >= semanas.length - 1}
-          onClick={() => setElegida(semanas[indice + 1])}
+          disabled={!controlada && indice >= semanas.length - 1}
+          onClick={() => irA(controlada ? sumarDias(semana, 7) : semanas[indice + 1])}
         >
           <HugeiconsIcon icon={ArrowRight01Icon} className="size-4" />
         </Button>
@@ -116,6 +128,13 @@ export function RejillaSemanal<T extends ItemDeRejilla>({
             </tr>
           </thead>
           <tbody>
+            {controlada && horas.length === 0 && (
+              <tr>
+                <td colSpan={dias.length + 1} className="text-muted-foreground p-8 text-center">
+                  {vacio}
+                </td>
+              </tr>
+            )}
             {horas.map((hora) => (
               <tr key={hora} className="border-border/60 border-t">
                 <th scope="row" className="p-2 text-left align-top font-mono font-semibold">

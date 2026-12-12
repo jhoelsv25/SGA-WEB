@@ -20,7 +20,9 @@ import { usePuedeGestionarAusencias } from "@/features/ausencias-docente/hooks";
 import { RegistrarAusenciaModal } from "@/features/ausencias-docente/components/registro";
 import { ModalHorasReales } from "@/features/planificacion-sesiones";
 import {
+  CalendarioSesiones,
   ModalContingencia,
+  ModalDetalleSesion,
   ModalCorregirTema,
   ModalReemplazo,
   SalidasSinFirma,
@@ -29,7 +31,9 @@ import {
   useEdicionTemaDisponible,
 } from "./components";
 import { getSesionesHoyColumns } from "./views";
-import { usePanelSesionesHoy, usePuedeGestionarSesiones } from "./hooks";
+import { usePanelSesionesHoy, usePanelSesionesSemana, usePuedeGestionarSesiones } from "./hooks";
+import { AccionesSesionHoy } from "./views/columns/sesiones-hoy-columns";
+import { claveDeFecha, lunesDe, sumarDias } from "./utils/semana";
 import type { Sesion, SesionPanel } from "./types";
 
 const TODAS = "todas";
@@ -52,7 +56,14 @@ export function SesionesHoyPage() {
     "todas" | "alertas" | "firmadas" | "pendientes"
   >("todas");
 
-  const [vista, setVista] = React.useState<"tarjetas" | "lista">("tarjetas");
+  const [vista, setVista] = React.useState<"semana" | "tarjetas" | "lista">("semana");
+  const [lunes, setLunes] = React.useState(() => lunesDe(claveDeFecha(new Date())));
+  const [verDetalle, setVerDetalle] = React.useState<SesionPanel | null>(null);
+  const { data: dataSemana } = usePanelSesionesSemana(
+    lunes,
+    sumarDias(lunes, 6),
+    vista === "semana",
+  );
   const [filtroSeccion, setFiltroSeccion] = React.useState(TODAS);
   const [filtroDocente, setFiltroDocente] = React.useState(TODAS);
 
@@ -101,17 +112,23 @@ export function SesionesHoyPage() {
     return { total, alertas, alertasSesiones, firmadas, pendientes };
   }, [data]);
 
+  // La semana trae su propio listado; «hoy» y la lista usan el panel del día.
+  const fuente = React.useMemo(
+    () => (vista === "semana" ? (dataSemana?.sesiones ?? []) : (data?.sesiones ?? [])),
+    [vista, dataSemana?.sesiones, data?.sesiones],
+  );
+
   const opciones = React.useMemo(() => {
     const unicas = (valores: string[]) =>
       [...new Set(valores)]
         .sort((a, b) => a.localeCompare(b, "es", { numeric: true }))
         .map((v) => ({ value: v, label: v }));
-    const sesiones = data?.sesiones ?? [];
+    const sesiones = fuente;
     return {
       secciones: unicas(sesiones.map((s) => s.seccionNombre)),
       docentes: unicas(sesiones.map((s) => s.docenteNombre)),
     };
-  }, [data?.sesiones]);
+  }, [fuente]);
 
   const hayFiltros =
     Boolean(busqueda) ||
@@ -121,7 +138,7 @@ export function SesionesHoyPage() {
 
   // Filtrado reactivo de sesiones
   const sesionesFiltradas = React.useMemo(() => {
-    const sesiones = data?.sesiones ?? [];
+    const sesiones = fuente;
     return sesiones.filter((s) => {
       const matchBusqueda =
         !busqueda ||
@@ -145,15 +162,18 @@ export function SesionesHoyPage() {
         (filtroDocente === TODAS || s.docenteNombre === filtroDocente)
       );
     });
-  }, [data?.sesiones, busqueda, filtroEstado, filtroSeccion, filtroDocente]);
+  }, [fuente, busqueda, filtroEstado, filtroSeccion, filtroDocente]);
 
   return (
     <div className="animate-in fade-in-50 flex flex-col gap-6 duration-300">
       <PageHeader
-        title="Sesiones de hoy"
+        title="Seguimiento de sesiones"
         description="Quién firmó cada sesión, a qué hora y con qué tema. Se actualiza solo cada 30 segundos."
         icon={Clock01Icon}
-        breadcrumbs={[{ label: "Inicio", href: "/admin/dashboard" }, { label: "Sesiones de hoy" }]}
+        breadcrumbs={[
+          { label: "Inicio", href: "/admin/dashboard" },
+          { label: "Seguimiento de sesiones" },
+        ]}
         actions={
           <div className="flex items-center gap-2">
             <Button
@@ -360,7 +380,7 @@ export function SesionesHoyPage() {
               aria-label="Forma de ver las sesiones"
               className="bg-muted/70 border-border/50 inline-flex w-fit rounded-xl border p-1"
             >
-              {(["tarjetas", "lista"] as const).map((v) => (
+              {(["semana", "tarjetas", "lista"] as const).map((v) => (
                 <button
                   key={v}
                   type="button"
@@ -371,13 +391,28 @@ export function SesionesHoyPage() {
                     vista === v ? "bg-card text-foreground shadow-xs" : "text-muted-foreground"
                   }`}
                 >
-                  {v === "tarjetas" ? "Horario del día" : "Lista"}
+                  {v === "semana"
+                    ? "Calendario semanal"
+                    : v === "tarjetas"
+                      ? "Hoy por horas"
+                      : "Lista"}
                 </button>
               ))}
             </div>
 
-            {vista === "tarjetas" ? (
-              <TarjetasSesionesHoy sesiones={sesionesFiltradas} opciones={opcionesAcciones} />
+            {vista === "semana" ? (
+              <CalendarioSesiones
+                sesiones={sesionesFiltradas}
+                semana={lunes}
+                onCambiarSemana={setLunes}
+                onSeleccionar={setVerDetalle}
+              />
+            ) : vista === "tarjetas" ? (
+              <TarjetasSesionesHoy
+                sesiones={sesionesFiltradas}
+                opciones={opcionesAcciones}
+                onSeleccionar={setVerDetalle}
+              />
             ) : (
               <DataTable
                 // Al cambiar un filtro se vuelve a la primera página
@@ -407,6 +442,16 @@ export function SesionesHoyPage() {
         onOpenChange={(abierto) => !abierto && setAFirmar(null)}
       />
 
+      <ModalDetalleSesion
+        sesion={verDetalle}
+        otras={fuente}
+        onClose={() => setVerDetalle(null)}
+        acciones={
+          verDetalle ? (
+            <AccionesSesionHoy sesion={verDetalle} opciones={opcionesAcciones} />
+          ) : undefined
+        }
+      />
       <ModalCorregirTema
         sesion={aCorregirTema}
         onOpenChange={(abierto) => !abierto && setACorregirTema(null)}

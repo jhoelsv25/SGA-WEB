@@ -10,7 +10,7 @@ import {
 import type { EstadoSesion, SesionPanel } from "../types";
 import { EstadoSesionBadge, HorasFirmadas } from "./estado-sesion";
 
-const COLOR: Record<EstadoSesion, string> = {
+export const COLOR_ESTADO_SESION: Record<EstadoSesion, string> = {
   pendiente: "border-border bg-muted/40",
   en_curso: "border-sky-500/50 bg-sky-500/10",
   cumplida: "border-emerald-500/50 bg-emerald-500/10",
@@ -29,9 +29,11 @@ const hhmm = (hora: string) => hora.slice(0, 5);
 export function TarjetasSesionesHoy({
   sesiones,
   opciones,
+  onSeleccionar,
 }: {
   sesiones: readonly SesionPanel[];
   opciones: SesionesHoyColumnsOptions;
+  onSeleccionar: (sesion: SesionPanel) => void;
 }) {
   const franjas = [
     ...new Set(sesiones.map((s) => `${hhmm(s.horaInicio)}–${hhmm(s.horaFin)}`)),
@@ -63,9 +65,13 @@ export function TarjetasSesionesHoy({
               {deLaFranja.map((s) => (
                 <article
                   key={s.id}
+                  tabIndex={0}
+                  aria-label={`Ver el detalle de ${s.cursoNombre}, ${s.seccionNombre}`}
+                  onClick={() => onSeleccionar(s)}
+                  onKeyDown={(e) => e.key === "Enter" && onSeleccionar(s)}
                   className={cn(
-                    "flex flex-col gap-2 rounded-2xl border p-3.5 text-sm shadow-xs",
-                    COLOR[s.estado],
+                    "flex cursor-pointer flex-col gap-2 rounded-2xl border p-3.5 text-sm shadow-xs transition-shadow hover:shadow-md",
+                    COLOR_ESTADO_SESION[s.estado],
                     s.alerta && "ring-destructive/50 ring-2",
                   )}
                 >
@@ -74,7 +80,12 @@ export function TarjetasSesionesHoy({
                       <p className="leading-tight font-semibold">{s.cursoNombre}</p>
                       <p className="text-muted-foreground text-xs">{s.seccionNombre}</p>
                     </div>
-                    <AccionesSesionHoy sesion={s} opciones={opciones} />
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => e.stopPropagation()}
+                    >
+                      <AccionesSesionHoy sesion={s} opciones={opciones} />
+                    </div>
                   </div>
                   <div className="text-xs">
                     <p className="font-medium">{s.docenteNombre}</p>
@@ -96,6 +107,7 @@ export function TarjetasSesionesHoy({
                     {s.planificacion ? (
                       <Link
                         href={`/admin/sesiones-hoy/planificacion/${s.planificacion.id}`}
+                        onClick={(e) => e.stopPropagation()}
                         className="text-primary text-xs font-medium underline-offset-2 hover:underline"
                       >
                         Ver sesión planificada

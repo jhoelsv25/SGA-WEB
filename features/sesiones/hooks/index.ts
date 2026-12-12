@@ -18,6 +18,7 @@ import {
   getMisSesiones,
   getMotivosJustificacion,
   getPanelSesionesHoy,
+  getPanelSesionesRango,
   getSesionesSinSalida,
   registrarSalidaReal,
   rechazarJustificacion,
@@ -53,6 +54,19 @@ export const sesionesKeys = {
   jornadaHoy: (anioId?: string) =>
     [...sesionesKeys.all, anioId ?? "vigente", "mi-jornada-hoy"] as const,
 };
+
+/** Seguimiento de una semana (lunes a domingo) de todo el colegio. */
+export function usePanelSesionesSemana(desde: string, hasta: string, habilitado: boolean) {
+  const { anio } = useAnioLectivo();
+  return useQuery({
+    queryKey: [...sesionesKeys.all, anio?.id ?? "vigente", "panel-semana", desde, hasta],
+    queryFn: () => getPanelSesionesRango(desde, hasta),
+    enabled: habilitado,
+    refetchInterval: INTERVALO_PANEL_SESIONES_MS,
+    refetchIntervalInBackground: false,
+    staleTime: 10_000,
+  });
+}
 
 export function usePanelSesionesHoy() {
   const { anio } = useAnioLectivo();

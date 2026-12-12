@@ -28,6 +28,17 @@ export async function getPanelSesionesHoy(): Promise<PanelSesiones> {
   }
 }
 
+export async function getPanelSesionesRango(desde: string, hasta: string): Promise<PanelSesiones> {
+  try {
+    const { data } = await apiClient.get<PanelSesiones>(SESIONES_ENDPOINTS.SEMANA, {
+      params: { desde, hasta },
+    });
+    return data;
+  } catch (error) {
+    handleApiError(error, "Error al cargar el seguimiento de la semana.");
+  }
+}
+
 export async function getSesionesSinSalida(): Promise<Sesion[]> {
   try {
     const { data } = await apiClient.get<Sesion[]>(SESIONES_ENDPOINTS.SIN_SALIDA);

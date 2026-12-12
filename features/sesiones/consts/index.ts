@@ -22,6 +22,7 @@ export const ROLES_REGISTRAN_SALIDA_REAL: readonly string[] = ["Director", "Subd
 export const SESIONES_ENDPOINTS = {
   BASE: "/sesiones-clase",
   HOY: "/sesiones-clase/hoy",
+  SEMANA: "/sesiones-clase/semana",
   JUSTIFICACIONES: "/sesiones-clase/justificaciones",
   SIN_SALIDA: "/sesiones-clase/sin-salida",
   SALIDA_REAL: (id: string) => `/sesiones-clase/${id}/salida-real`,

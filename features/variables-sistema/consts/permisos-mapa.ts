@@ -130,7 +130,7 @@ export const PERMISO_UBICACION: Record<string, UbicacionPermiso> = {
   // Seguimiento docente
   "permiso.sesiones.salida_real": {
     seccion: "Seguimiento docente",
-    opcion: "Sesiones de hoy",
+    opcion: "Seguimiento de sesiones",
   },
   "permiso.sesiones.resolver_justificacion": {
     seccion: "Seguimiento docente",

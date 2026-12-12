@@ -316,7 +316,7 @@ export const adminNavigation: NavSection[] = [
         items: [
           {
             id: "admin-sesiones-hoy",
-            label: "Sesiones de hoy",
+            label: "Seguimiento de sesiones",
             link: "/admin/sesiones-hoy",
             icon: Clock01Icon,
             roles: ["admin"],
@@ -329,7 +329,7 @@ export const adminNavigation: NavSection[] = [
             icon: BookEditIcon,
             roles: ["admin"],
             description: "Revisión de las planificaciones de sesiones de los docentes",
-            // Misma asignación que «Sesiones de hoy», desde donde ya se abría.
+            // Misma asignación que «Seguimiento de sesiones», desde donde ya se abría.
             rutaPermiso: "/admin/sesiones-hoy",
           },
           {
