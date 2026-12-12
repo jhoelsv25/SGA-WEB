@@ -20,39 +20,51 @@ import {
   CheckmarkCircle02Icon,
   Megaphone01Icon,
 } from "@hugeicons/core-free-icons";
-import { AVISO_PORTAL } from "../constants/aviso";
-
-const CLAVE_ALMACENAMIENTO = `aviso-portal:${AVISO_PORTAL.id}`;
+import { obtenerAvisoVigente, type AvisoPortalPublico } from "../api/avisos";
 
 export function AvisoPortal() {
+  const [aviso, setAviso] = React.useState<AvisoPortalPublico | null>(null);
+  React.useEffect(() => {
+    const solicitud = new AbortController();
+    void obtenerAvisoVigente(solicitud.signal)
+      .then((vigente) => {
+        if (!solicitud.signal.aborted) setAviso(vigente);
+      })
+      .catch(() => undefined);
+    return () => solicitud.abort();
+  }, []);
+  return aviso ? <ModalAvisoPortal key={aviso.id} aviso={aviso} /> : null;
+}
+
+function ModalAvisoPortal({ aviso }: { aviso: AvisoPortalPublico }) {
+  const claveAlmacenamiento = `aviso-portal:${aviso.id}`;
   const [abierto, setAbierto] = React.useState(false);
   const [cerrado, setCerrado] = React.useState(false);
 
   React.useEffect(() => {
-    if (!AVISO_PORTAL.activo) return;
-    if (window.sessionStorage.getItem(CLAVE_ALMACENAMIENTO)) {
+    if (window.sessionStorage.getItem(claveAlmacenamiento)) {
       const marca = window.setTimeout(() => setCerrado(true), 0);
       return () => window.clearTimeout(marca);
     }
     const temporizador = window.setTimeout(() => setAbierto(true), 600);
     return () => window.clearTimeout(temporizador);
-  }, []);
+  }, [claveAlmacenamiento]);
 
   const cambiarEstado = (valor: boolean) => {
     setAbierto(valor);
     if (!valor) {
-      window.sessionStorage.setItem(CLAVE_ALMACENAMIENTO, "1");
+      window.sessionStorage.setItem(claveAlmacenamiento, "1");
       setCerrado(true);
     }
   };
 
   return (
     <>
-      {cerrado && !abierto && AVISO_PORTAL.activo && (
+      {cerrado && !abierto && (
         <button
           type="button"
           onClick={() => setAbierto(true)}
-          aria-label={`Ver aviso: ${AVISO_PORTAL.titulo}`}
+          aria-label={`Ver aviso: ${aviso.titulo}`}
           className="animate-in slide-in-from-bottom-8 fade-in from-primary group hover:shadow-primary/40 fixed bottom-5 left-5 z-40 flex items-center gap-3 rounded-full bg-linear-to-br to-[#2a0714] p-2 pr-5 text-white shadow-2xl ring-1 ring-white/20 transition-all duration-300 hover:-translate-y-1 max-sm:pr-2"
         >
           <span className="relative flex size-11 items-center justify-center rounded-full bg-white text-[#8a1538]">
@@ -61,9 +73,9 @@ export function AvisoPortal() {
           </span>
           <span className="text-left text-xs leading-tight font-bold max-sm:hidden">
             <span className="block text-[10px] tracking-widest text-white/70 uppercase">
-              {AVISO_PORTAL.etiqueta}
+              {aviso.etiqueta}
             </span>
-            {AVISO_PORTAL.titulo}
+            {aviso.titulo}
           </span>
         </button>
       )}
@@ -71,7 +83,7 @@ export function AvisoPortal() {
         <DialogContent showCloseButton={false} className="gap-0 overflow-hidden p-0 sm:max-w-lg">
           <div className="relative h-52 sm:h-60">
             <Image
-              src={AVISO_PORTAL.imagen ?? "/assets/portada/slide-1.jpg"}
+              src={aviso.imagen ?? "/assets/portada/slide-1.jpg"}
               alt=""
               fill
               sizes="(min-width: 640px) 512px, 100vw"
@@ -91,7 +103,7 @@ export function AvisoPortal() {
                 <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#8a1538]/60" />
                 <span className="relative inline-flex size-2 rounded-full bg-[#8a1538]" />
               </span>
-              {AVISO_PORTAL.etiqueta}
+              {aviso.etiqueta}
             </span>
           </div>
 
@@ -109,19 +121,22 @@ export function AvisoPortal() {
           </div>
 
           <DialogHeader className="items-center gap-3 px-6 pt-4 pb-6 text-center sm:px-10">
-            <DialogTitle className="text-3xl font-black tracking-tight">
-              {AVISO_PORTAL.titulo}
-            </DialogTitle>
+            <DialogTitle className="text-3xl font-black tracking-tight">{aviso.titulo}</DialogTitle>
             <DialogDescription className="text-base leading-relaxed">
-              {AVISO_PORTAL.mensaje}
+              {aviso.mensaje}
             </DialogDescription>
           </DialogHeader>
 
           <div className="max-h-[30vh] overflow-y-auto px-6 pb-6 sm:px-10">
-            <p className="text-foreground text-sm font-bold">{AVISO_PORTAL.subtitulo}</p>
+            {aviso.subtitulo ? (
+              <p className="text-foreground text-sm font-bold">{aviso.subtitulo}</p>
+            ) : null}
             <ul className="mt-3 space-y-2.5">
-              {AVISO_PORTAL.puntos.map((punto) => (
-                <li key={punto} className="text-muted-foreground flex items-start gap-3 text-sm">
+              {aviso.puntos.map((punto, indice) => (
+                <li
+                  key={`${indice}-${punto}`}
+                  className="text-muted-foreground flex items-start gap-3 text-sm"
+                >
                   <HugeiconsIcon
                     icon={CheckmarkCircle02Icon}
                     className="text-primary mt-0.5 size-5 shrink-0"
@@ -130,13 +145,17 @@ export function AvisoPortal() {
                 </li>
               ))}
             </ul>
-            <p className="bg-primary/6 text-muted-foreground mt-5 rounded-xl px-4 py-3 text-xs leading-relaxed">
-              {AVISO_PORTAL.nota}{" "}
-              <strong className="text-foreground">
-                {siteConfig.institution.contact.supportPhone} ·{" "}
-                {siteConfig.institution.contact.schedule}
-              </strong>
-            </p>
+            {aviso.nota || aviso.mostrarContacto ? (
+              <p className="bg-primary/6 text-muted-foreground mt-5 rounded-xl px-4 py-3 text-xs leading-relaxed">
+                {aviso.nota}{" "}
+                {aviso.mostrarContacto ? (
+                  <strong className="text-foreground">
+                    {siteConfig.institution.contact.supportPhone} ·{" "}
+                    {siteConfig.institution.contact.schedule}
+                  </strong>
+                ) : null}
+              </p>
+            ) : null}
           </div>
 
           <DialogFooter className="mx-0 mb-0 flex-col-reverse gap-3 rounded-none px-6 py-5 sm:flex-row sm:justify-center sm:px-10">
@@ -147,12 +166,14 @@ export function AvisoPortal() {
             >
               Ahora no
             </Button>
-            <Button asChild className="h-11 gap-2 rounded-lg px-7 font-semibold">
-              <Link href={siteConfig.routes.login}>
-                <span>{AVISO_PORTAL.accion.texto}</span>
-                <HugeiconsIcon icon={ArrowRight01Icon} className="size-4" />
-              </Link>
-            </Button>
+            {aviso.accionUrl && aviso.accionTexto ? (
+              <Button asChild className="h-11 gap-2 rounded-lg px-7 font-semibold">
+                <Link href={aviso.accionUrl}>
+                  <span>{aviso.accionTexto}</span>
+                  <HugeiconsIcon icon={ArrowRight01Icon} className="size-4" />
+                </Link>
+              </Button>
+            ) : null}
           </DialogFooter>
         </DialogContent>
       </Dialog>
