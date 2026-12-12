@@ -30,14 +30,14 @@ export function PanelProgramarLibretas({ periodos, onProgramar }: PanelProgramar
       </div>
 
       {periodos.length === 0 ? (
-        <p className="text-muted-foreground text-sm">Este año no tiene bimestres.</p>
+        <p className="text-muted-foreground text-sm">Este año no tiene periodos.</p>
       ) : (
         <>
           <p className="text-sm">
             <span className="font-semibold">
               {programados} de {periodos.length}
             </span>{" "}
-            {periodos.length === 1 ? "bimestre tiene" : "bimestres tienen"} fecha límite.
+            {periodos.length === 1 ? "periodo tiene" : "periodos tienen"} fecha límite.
           </p>
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {periodos.map((periodo) => (
@@ -57,7 +57,7 @@ export function PanelProgramarLibretas({ periodos, onProgramar }: PanelProgramar
                 <p className="text-muted-foreground mt-3 flex-1 text-sm leading-relaxed">
                   {periodo.programada
                     ? `Los docentes publican hasta el ${formatearFecha(periodo.fechaLimite)}. Cambiar la fecha solo afecta a las libretas que aún no se subieron.`
-                    : "Todavía no hay fecha límite. Sin esto, nadie puede subir las libretas de este bimestre."}
+                    : "Todavía no hay fecha límite. Sin esto, nadie puede subir las libretas de este periodo."}
                 </p>
                 <Button
                   type="button"

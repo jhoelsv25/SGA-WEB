@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useAnioLectivo } from "@/features/anio-escolar/anio-lectivo-context";
 import { ApiClientError } from "@/lib/api-client";
 import {
   abrirLibreta,
@@ -34,8 +35,10 @@ function mensajeError(error: ApiClientError, respaldo: string): string {
 }
 
 export function useContextoLibretasQuery() {
+  const { anio, cargando } = useAnioLectivo();
   return useQuery({
-    queryKey: LIBRETAS_QUERY_KEYS.contexto(),
+    queryKey: [...LIBRETAS_QUERY_KEYS.contexto(), anio?.id ?? null],
+    enabled: !cargando,
     queryFn: getContextoLibretas,
     staleTime: 15_000,
   });

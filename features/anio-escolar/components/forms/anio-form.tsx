@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon, CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/common/spinner";
 import { NOMBRES_BIMESTRE } from "../../types";
 import { anioSchema, type AnioFormValues } from "../../schemas";
-import { fechasSugeridas } from "../../utils";
+import { cantidadPeriodos, fechasSugeridas } from "../../utils";
 import { CampoFecha } from "@/components/common/date-field";
 
 interface AnioFormProps {
@@ -28,13 +28,18 @@ export function AnioForm({ onSubmit, onCancel, isSubmitting = false }: AnioFormP
       nombre: "",
       fechaInicio: sugerido.fechaInicio,
       fechaFin: sugerido.fechaFin,
+      tipoPeriodo: "bimestre",
       bimestres: sugerido.bimestres,
     },
   });
 
+  const tipoPeriodo = useWatch({ control: form.control, name: "tipoPeriodo" });
+  const cantidad = cantidadPeriodos(tipoPeriodo);
+
   const aplicarAnio = (valor: number) => {
     if (!Number.isInteger(valor) || valor < 2000 || valor > 2100) return;
-    const fechas = fechasSugeridas(valor);
+    if (form.getValues("fechaInicio").startsWith(`${valor}-`)) return;
+    const fechas = fechasSugeridas(valor, form.getValues("tipoPeriodo"));
     form.setValue("fechaInicio", fechas.fechaInicio, { shouldValidate: true });
     form.setValue("fechaFin", fechas.fechaFin, { shouldValidate: true });
     form.setValue("bimestres", fechas.bimestres, { shouldValidate: true });
@@ -66,7 +71,7 @@ export function AnioForm({ onSubmit, onCancel, isSubmitting = false }: AnioFormP
             })}
           />
           <p className="text-muted-foreground text-xs">
-            Al cambiar el año se proponen las fechas de clases y de los bimestres.
+            Al cambiar el año se proponen las fechas de clases y de los periodos.
           </p>
           {form.formState.errors.anio ? (
             <p className="text-destructive text-xs font-medium">
@@ -110,12 +115,33 @@ export function AnioForm({ onSubmit, onCancel, isSubmitting = false }: AnioFormP
 
       <div className="space-y-3">
         <div className="space-y-1.5">
-          <p className="text-sm font-medium">Bimestres I al IV</p>
+          <Label htmlFor="tipo-periodo">Organización del año *</Label>
+          <select
+            id="tipo-periodo"
+            className="border-input bg-background text-foreground focus-visible:ring-ring h-10 w-full rounded-lg border px-3 text-sm focus-visible:ring-2"
+            value={tipoPeriodo}
+            onChange={(evento) => {
+              const tipo = evento.target.value;
+              if (tipo !== "bimestre" && tipo !== "trimestre") return;
+              form.setValue("tipoPeriodo", tipo, { shouldDirty: true });
+              form.setValue("bimestres", fechasSugeridas(form.getValues("anio"), tipo).bimestres, {
+                shouldDirty: true,
+              });
+              form.clearErrors("bimestres");
+            }}
+            disabled={isSubmitting}
+          >
+            <option value="bimestre">4 bimestres</option>
+            <option value="trimestre">3 trimestres</option>
+          </select>
           <p className="text-muted-foreground text-xs">
-            Cada bimestre va dentro del año y empieza después de que termina el anterior.
+            Cada periodo va dentro del año y empieza después de que termina el anterior.
           </p>
         </div>
-        {NOMBRES_BIMESTRE.map((nombre, indice) => (
+        {form.formState.errors.bimestres?.message && (
+          <p className="text-destructive text-xs">{form.formState.errors.bimestres.message}</p>
+        )}
+        {NOMBRES_BIMESTRE.slice(0, cantidad).map((nombre, indice) => (
           <div key={nombre} className="grid gap-4 sm:grid-cols-[4rem_1fr_1fr]">
             <p className="pt-7 text-sm font-medium">{nombre}</p>
             <CampoFecha

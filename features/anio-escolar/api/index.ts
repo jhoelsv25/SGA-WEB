@@ -24,6 +24,7 @@ export async function createAnio(payload: CreateAnioPayload): Promise<AnioAcadem
     nombre: payload.nombre?.trim() || undefined,
     fechaInicio: payload.fechaInicio,
     fechaFin: payload.fechaFin,
+    tipoPeriodo: payload.tipoPeriodo,
     bimestres: payload.bimestres,
   });
   return response.data;

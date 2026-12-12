@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/common/spinner";
 import { NOMBRES_BIMESTRE, type AnioAcademico } from "../../types";
 import { bimestresSchema, type BimestresFormValues } from "../../schemas";
+import { cantidadPeriodos } from "../../utils";
 import { CampoFecha } from "@/components/common/date-field";
 
 interface BimestresFormProps {
@@ -17,13 +18,17 @@ interface BimestresFormProps {
 }
 
 export function BimestresForm({ anio, onSubmit, isSubmitting = false }: BimestresFormProps) {
+  const tipoPeriodo = anio.tipoPeriodo ?? "bimestre";
+  const nombres = NOMBRES_BIMESTRE.slice(0, cantidadPeriodos(tipoPeriodo));
   const existentes = [...anio.bimestres].sort((a, b) => a.numero - b.numero);
   const form = useForm<BimestresFormValues>({
     resolver: zodResolver(bimestresSchema),
     defaultValues: {
       fechaInicio: anio.fechaInicio,
       fechaFin: anio.fechaFin,
-      bimestres: [1, 2, 3, 4].map((numero) => {
+      tipoPeriodo,
+      bimestres: nombres.map((_, indice) => {
+        const numero = indice + 1;
         const actual = existentes.find((item) => item.numero === numero);
         return {
           numero,
@@ -43,7 +48,7 @@ export function BimestresForm({ anio, onSubmit, isSubmitting = false }: Bimestre
         await onSubmit(values);
       })}
     >
-      {NOMBRES_BIMESTRE.map((nombre, indice) => (
+      {nombres.map((nombre, indice) => (
         <div
           key={nombre}
           className="bg-card grid items-end gap-3 rounded-xl border p-4 sm:grid-cols-[2.5rem_1fr_1fr]"
@@ -85,7 +90,7 @@ export function BimestresForm({ anio, onSubmit, isSubmitting = false }: Bimestre
             ) : (
               <HugeiconsIcon icon={CheckmarkCircle02Icon} className="size-3.5" />
             )}
-            <span>Guardar bimestres</span>
+            <span>Guardar periodos</span>
           </Button>
         </div>
       )}

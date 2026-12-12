@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { BimestresFormValues, FechasAnioFormValues } from "../../schemas";
 import type { AnioAcademico } from "../../types";
-import { formatoFecha } from "../../utils";
+import { cantidadPeriodos, formatoFecha } from "../../utils";
 import { BimestresForm } from "../forms/bimestres-form";
 import { FechasAnioForm } from "../forms/fechas-anio-form";
 import { ESTADO_ANIO, ESTADO_BIMESTRE, TONO_ESTADO_ANIO, TONO_ESTADO_BIMESTRE } from "./estados";
@@ -47,6 +47,8 @@ export function AnioDetalle({
   const planificado = anio.estado === "planificado";
   const abierto = anio.estado === "en_curso" || anio.estado === "reabierto";
   const bimestres = [...anio.bimestres].sort((a, b) => a.numero - b.numero);
+  const cantidad = cantidadPeriodos(anio.tipoPeriodo);
+  const esTrimestral = anio.tipoPeriodo === "trimestre";
   const cerrados = bimestres.filter((item) => item.estado === "cerrado").length;
 
   return (
@@ -114,17 +116,17 @@ export function AnioDetalle({
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-3">
-          <CardTitle>Bimestres</CardTitle>
+          <CardTitle>{esTrimestral ? "Trimestres" : "Bimestres"}</CardTitle>
           <span className="text-muted-foreground text-xs font-medium">
-            {cerrados} de {bimestres.length || 4} cerrados
+            {cerrados} de {cantidad} cerrados
           </span>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {planificado ? (
             <>
-              {bimestres.length < 4 ? (
+              {bimestres.length < cantidad ? (
                 <p className="text-muted-foreground text-sm">
-                  Complete las fechas de los 4 bimestres antes de iniciar el año.
+                  Complete las fechas de los {cantidad} periodos antes de iniciar el año.
                 </p>
               ) : null}
               <BimestresForm
@@ -176,7 +178,9 @@ export function AnioDetalle({
                         </StatusBadge>
                       </div>
                       <div className="flex flex-col gap-0.5">
-                        <p className="text-sm font-semibold">Bimestre {bimestre.nombre}</p>
+                        <p className="text-sm font-semibold">
+                          {esTrimestral ? "Trimestre" : "Bimestre"} {bimestre.nombre}
+                        </p>
                         <p className="text-muted-foreground text-xs">
                           {formatoFecha(bimestre.fechaInicio)} – {formatoFecha(bimestre.fechaFin)}
                         </p>

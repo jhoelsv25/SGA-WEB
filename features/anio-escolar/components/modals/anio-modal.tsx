@@ -18,7 +18,7 @@ export function AnioModal({ open, onOpenChange }: AnioModalProps) {
       open={open}
       onOpenChange={onOpenChange}
       title="Nuevo año académico"
-      description="Queda en planificado hasta que completes los bimestres e inicies el año."
+      description="Queda en planificado hasta que completes los periodos e inicies el año."
       icon={Calendar03Icon}
       size="2xl"
     >
@@ -31,6 +31,7 @@ export function AnioModal({ open, onOpenChange }: AnioModalProps) {
             nombre: values.nombre,
             fechaInicio: values.fechaInicio,
             fechaFin: values.fechaFin,
+            tipoPeriodo: values.tipoPeriodo,
             bimestres: values.bimestres,
           });
           onOpenChange(false);

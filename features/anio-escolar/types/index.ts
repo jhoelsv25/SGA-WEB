@@ -4,6 +4,9 @@ export type EstadoAnio = (typeof ESTADOS_ANIO)[number];
 export const ESTADOS_BIMESTRE = ["planificado", "en_curso", "cerrado"] as const;
 export type EstadoBimestre = (typeof ESTADOS_BIMESTRE)[number];
 
+export const TIPOS_PERIODO = ["bimestre", "trimestre"] as const;
+export type TipoPeriodo = (typeof TIPOS_PERIODO)[number];
+
 export const NOMBRES_BIMESTRE = ["I", "II", "III", "IV"] as const;
 
 export interface Bimestre {
@@ -24,6 +27,7 @@ export interface AnioAcademico {
   estado: EstadoAnio;
   reabiertoHasta: string | null;
   motivoReapertura: string | null;
+  tipoPeriodo?: TipoPeriodo;
   bimestres: Bimestre[];
 }
 
@@ -38,6 +42,7 @@ export interface CreateAnioPayload {
   nombre?: string;
   fechaInicio: string;
   fechaFin: string;
+  tipoPeriodo?: TipoPeriodo;
   bimestres?: BimestreFechaInput[];
 }
 

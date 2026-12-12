@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { AnioAcademico } from "../../types";
-import { formatoFecha } from "../../utils";
+import { cantidadPeriodos, formatoFecha } from "../../utils";
 import {
   ESTADO_ANIO,
   ESTADO_BIMESTRE,
@@ -64,7 +64,8 @@ export function PasoCierreAnio({
 
   const bimestres = [...anioOrigen.bimestres].sort((a, b) => a.numero - b.numero);
   const cerrados = bimestres.filter((b) => b.estado === "cerrado").length;
-  const todosBimestresCerrados = bimestres.length === 4 && cerrados === 4;
+  const cantidad = cantidadPeriodos(anioOrigen.tipoPeriodo);
+  const todosBimestresCerrados = bimestres.length === cantidad && cerrados === cantidad;
   const yaCerrado = anioOrigen.estado === "cerrado";
   const abierto = anioOrigen.estado === "en_curso" || anioOrigen.estado === "reabierto";
 
@@ -74,7 +75,7 @@ export function PasoCierreAnio({
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
-              <CardTitle>Paso 1: Cerrar bimestres y Año {anioOrigen.anio}</CardTitle>
+              <CardTitle>Paso 1: Cerrar periodos y año {anioOrigen.anio}</CardTitle>
               <StatusBadge
                 tone={TONO_ESTADO_ANIO[anioOrigen.estado]}
                 dot={anioOrigen.estado === "en_curso"}
@@ -83,13 +84,13 @@ export function PasoCierreAnio({
               </StatusBadge>
             </div>
             <CardDescription>
-              Cierre los 4 bimestres en orden y luego cierre el año académico. Al cerrar el año,
-              todas las matrículas activas pasan automáticamente a estado <strong>culminado</strong>{" "}
-              para habilitar la promoción y el egreso.
+              Cierre los {cantidad} periodos en orden y luego cierre el año académico. Al cerrar el
+              año, todas las matrículas activas pasan automáticamente a estado{" "}
+              <strong>culminado</strong> para habilitar la promoción y el egreso.
             </CardDescription>
           </div>
           <span className="text-muted-foreground text-xs font-medium">
-            {cerrados} de 4 bimestres cerrados
+            {cerrados} de {cantidad} periodos cerrados
           </span>
         </CardHeader>
 
@@ -193,8 +194,8 @@ export function PasoCierreAnio({
                   />
                   <span className="text-muted-foreground">
                     {todosBimestresCerrados
-                      ? `Los 4 bimestres están cerrados. Ya puede cerrar el año ${anioOrigen.anio} y culminar las matrículas activas.`
-                      : "Debe cerrar los 4 bimestres antes de poder cerrar el año académico."}
+                      ? `Los ${cantidad} periodos están cerrados. Ya puede cerrar el año ${anioOrigen.anio} y culminar las matrículas activas.`
+                      : "Debe cerrar todos los periodos antes de poder cerrar el año académico."}
                   </span>
                 </div>
                 <Button

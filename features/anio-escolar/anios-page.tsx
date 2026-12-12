@@ -53,7 +53,7 @@ export function AniosPage() {
       <div className="flex flex-col gap-6">
         <PageHeader
           title="Año académico"
-          description="La apertura del año y los bimestres las confirma el administrador."
+          description="La apertura del año y los periodos las confirma el administrador."
           icon={Calendar03Icon}
         />
         <Card>
@@ -72,7 +72,7 @@ export function AniosPage() {
     <div className="animate-in fade-in-50 flex flex-col gap-6 duration-300">
       <PageHeader
         title="Año académico"
-        description="Crea el año, completa los cuatro bimestres y controla cuándo está en curso, cerrado o reabierto."
+        description="Crea el año, completa los periodos y controla cuándo está en curso, cerrado o reabierto."
         icon={Calendar03Icon}
         breadcrumbs={[
           { label: "Inicio", href: "/admin/dashboard" },
@@ -106,7 +106,7 @@ export function AniosPage() {
           icon: Calendar03Icon,
           title: "Todavía no hay un año académico.",
           description:
-            "Al crearlo queda en planificado, con los bimestres I al IV, hasta que lo inicies.",
+            "Al crearlo queda en planificado, con los periodos que configures, hasta que lo inicies.",
           action: <Button onClick={() => setCrearAbierto(true)}>Crear el primer año</Button>,
         }}
       >
@@ -147,7 +147,7 @@ export function AniosPage() {
               onCerrar={() =>
                 setConfirmacion({
                   titulo: "Cerrar el año académico",
-                  detalle: "Solo se cierra si los cuatro bimestres ya están cerrados.",
+                  detalle: "Solo se cierra si todos los periodos ya están cerrados.",
                   variant: "warning",
                   accion: () => cerrar.mutate(seleccionado.id),
                 })

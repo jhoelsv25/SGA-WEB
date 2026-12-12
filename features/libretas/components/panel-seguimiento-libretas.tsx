@@ -28,7 +28,7 @@ export function PanelSeguimientoLibretas({
   return (
     <div className="space-y-4">
       <div className="max-w-sm space-y-1.5">
-        <Label className="text-sm font-medium">Bimestre</Label>
+        <Label className="text-sm font-medium">Periodo</Label>
         <SelectOption
           options={contexto.periodos
             .filter((periodo) => periodo.programada)
@@ -38,8 +38,8 @@ export function PanelSeguimientoLibretas({
             setPeriodoId(valor);
             setSeccionId(null);
           }}
-          placeholder="Elige el bimestre"
-          emptyMessage="No hay bimestres programados"
+          placeholder="Elige el periodo"
+          emptyMessage="No hay periodos programados"
         />
       </div>
 
@@ -47,7 +47,7 @@ export function PanelSeguimientoLibretas({
 
       {seguimiento.data && seguimiento.data.secciones.length === 0 ? (
         <p className="text-muted-foreground text-sm">
-          No hay secciones en tu alcance para este bimestre.
+          No hay secciones en tu alcance para este periodo.
         </p>
       ) : null}
 
