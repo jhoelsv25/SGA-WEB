@@ -65,14 +65,26 @@ export function VariablesPage() {
     }
   };
 
+  // Oculta variables de activación/permisos del reloj biométrico ZKTeco (deshabilitado en código).
+  const variablesVisibles = React.useMemo(
+    () =>
+      variables.filter(
+        (v) =>
+          v.modulo !== "biometrico" &&
+          v.codigo !== "biometrico.agente_habilitado" &&
+          !v.codigo.startsWith("permiso.biometrico."),
+      ),
+    [variables],
+  );
+
   // Filtrado local por término de búsqueda (inmediato con searchInput o valor en URL)
   const searchTerm = (listFilters.searchInput || listFilters.getString("search"))
     .trim()
     .toLowerCase();
 
   const filteredVariables = React.useMemo(() => {
-    if (!searchTerm) return variables;
-    return variables.filter((v) => {
+    if (!searchTerm) return variablesVisibles;
+    return variablesVisibles.filter((v) => {
       if (
         v.codigo.toLowerCase().includes(searchTerm) ||
         v.descripcion.toLowerCase().includes(searchTerm) ||
@@ -88,7 +100,7 @@ export function VariablesPage() {
       }
       return false;
     });
-  }, [variables, searchTerm]);
+  }, [variablesVisibles, searchTerm]);
 
   const autoExpandPermisos = Boolean(searchTerm || selectedModulo === "permisos");
 
