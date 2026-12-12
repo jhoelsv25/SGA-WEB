@@ -73,6 +73,7 @@ function aUnaSolaEntrada(seccion: NavSection): NavSection {
       {
         id: `grupo-${seccion.title.toLowerCase().replace(/[^a-z]+/g, "-")}`,
         unaSolaEntrada: true,
+        aplanarEnMenu: true,
         label: etiqueta,
         link: primera.link,
         icon: primera.icon,
@@ -348,7 +349,7 @@ const adminNavigationBase: NavSection[] = [
       {
         id: "admin-grupo-sesiones",
         unaSolaEntrada: true,
-        label: "Seguimiento de sesiones",
+        label: "Sesiones y ausencias",
         link: "/admin/sesiones-hoy",
         icon: Clock01Icon,
         roles: ["admin"],
@@ -437,6 +438,7 @@ const adminNavigationBase: NavSection[] = [
       {
         id: "admin-grupo-mi-docencia",
         unaSolaEntrada: true,
+        mostrarHijosSiEsUnico: true,
         label: "Mi trabajo docente",
         link: "/admin/mis-sesiones",
         icon: TeacherIcon,

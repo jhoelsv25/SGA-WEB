@@ -103,10 +103,8 @@ function filtrarItems(
   return items.flatMap((item) => {
     if (item.items?.length) {
       const hijos = filtrarItems(item.items, esVisible, resolverEnlace);
-      // Una sola entrada: las opciones se abren desde las pestañas de la pantalla.
-      if (item.unaSolaEntrada && hijos.length > 0) {
-        return [{ ...item, link: hijos[0].link, items: undefined }];
-      }
+      // Grupo solo para pestañas: el menú conserva sus opciones como siempre.
+      if (item.aplanarEnMenu) return hijos;
       // Un grupo con una sola opción visible la muestra directamente, sin un clic de más.
       if (hijos.length <= 1) return hijos;
       // El grupo enlaza a su primera opción visible, para no llevar a una ruta no asignada.
