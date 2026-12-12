@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { MAX_ARCHIVOS, MAX_BYTES_PDF } from "../constants";
 import { usePublicarLibretasMutation, useVistaPreviaLibretasMutation } from "../hooks";
 import type {
@@ -54,6 +55,7 @@ export function PanelSubirLibretas({
   const [excluidos, setExcluidos] = useState<string[]>([]);
   const [archivoManual, setArchivoManual] = useState<string | null>(null);
   const [boleta, setBoleta] = useState<ArchivoAsignadoPreview | null>(null);
+  const [modalResultadoAbierto, setModalResultadoAbierto] = useState(false);
 
   const vista = useVistaPreviaLibretasMutation();
   const publicar = usePublicarLibretasMutation(() => {
@@ -61,6 +63,7 @@ export function PanelSubirLibretas({
     setManuales({});
     setMotivos({});
     setExcluidos([]);
+    setModalResultadoAbierto(false);
     vista.reset();
   });
 
@@ -116,6 +119,7 @@ export function PanelSubirLibretas({
     setManuales({});
     setMotivos({});
     setExcluidos([]);
+    setModalResultadoAbierto(false);
     vista.reset();
   }
 
@@ -210,34 +214,55 @@ export function PanelSubirLibretas({
         mensajeError={mensajeErrorVista}
         onQuitarTodos={() => cambiarArchivos([])}
         onQuitarArchivo={(archivo) => cambiarArchivos(archivos.filter((a) => a !== archivo))}
-        onValidar={() => vista.mutate({ seccionId, periodoId, archivos })}
+        onValidar={() =>
+          vista.mutate(
+            { seccionId, periodoId, archivos },
+            { onSuccess: () => setModalResultadoAbierto(true) },
+          )
+        }
       />
 
       {preview ? (
-        <ResultadoValidacionLibretas
-          preview={preview}
-          asignadasVisibles={asignadasVisibles}
-          manuales={manuales}
-          motivos={motivos}
-          cargaHabilitada={cargaHabilitada}
-          publicando={publicar.isPending}
-          onVerBoleta={setBoleta}
-          onCambiarEstudiante={setArchivoManual}
-          onExcluirArchivo={(nombreArchivo, limpiarManual) => {
-            setExcluidos((actual) => [...actual, nombreArchivo]);
-            if (limpiarManual) {
-              setManuales((actual) => {
-                const copia = { ...actual };
-                delete copia[nombreArchivo];
-                return copia;
-              });
+        <>
+          <div className="border-primary/30 bg-primary/5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3">
+            <p className="text-foreground text-sm font-medium">{preview.mensaje}</p>
+            <Button
+              type="button"
+              size="sm"
+              className="rounded-xl px-4"
+              onClick={() => setModalResultadoAbierto(true)}
+            >
+              Revisar tabla y publicar
+            </Button>
+          </div>
+
+          <ResultadoValidacionLibretas
+            open={modalResultadoAbierto}
+            onOpenChange={setModalResultadoAbierto}
+            preview={preview}
+            asignadasVisibles={asignadasVisibles}
+            manuales={manuales}
+            motivos={motivos}
+            cargaHabilitada={cargaHabilitada}
+            publicando={publicar.isPending}
+            onVerBoleta={setBoleta}
+            onCambiarEstudiante={setArchivoManual}
+            onExcluirArchivo={(nombreArchivo, limpiarManual) => {
+              setExcluidos((actual) => [...actual, nombreArchivo]);
+              if (limpiarManual) {
+                setManuales((actual) => {
+                  const copia = { ...actual };
+                  delete copia[nombreArchivo];
+                  return copia;
+                });
+              }
+            }}
+            onCambiarMotivo={(nombreArchivo, valor) =>
+              setMotivos((actual) => ({ ...actual, [nombreArchivo]: valor }))
             }
-          }}
-          onCambiarMotivo={(nombreArchivo, valor) =>
-            setMotivos((actual) => ({ ...actual, [nombreArchivo]: valor }))
-          }
-          onPublicar={publicarCarga}
-        />
+            onPublicar={publicarCarga}
+          />
+        </>
       ) : null}
 
       <ModalVistaPreviaLibreta
