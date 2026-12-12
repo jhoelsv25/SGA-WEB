@@ -20,15 +20,21 @@ import { usePuedeGestionarAusencias } from "@/features/ausencias-docente/hooks";
 import { RegistrarAusenciaModal } from "@/features/ausencias-docente/components/registro";
 import { ModalHorasReales } from "@/features/planificacion-sesiones";
 import {
+  AlertasMinutosPerdidos,
+  CalendarioSesiones,
   ModalContingencia,
+  ModalDetalleSesion,
   ModalCorregirTema,
   ModalReemplazo,
   SalidasSinFirma,
+  TarjetasSesionesHoy,
   useContingenciaDisponible,
   useEdicionTemaDisponible,
 } from "./components";
 import { getSesionesHoyColumns } from "./views";
-import { usePanelSesionesHoy, usePuedeGestionarSesiones } from "./hooks";
+import { usePanelSesionesHoy, usePanelSesionesSemana, usePuedeGestionarSesiones } from "./hooks";
+import { AccionesSesionHoy } from "./views/columns/sesiones-hoy-columns";
+import { claveDeFecha, lunesDe, sumarDias } from "./utils/semana";
 import type { Sesion, SesionPanel } from "./types";
 
 const TODAS = "todas";
@@ -51,6 +57,14 @@ export function SesionesHoyPage() {
     "todas" | "alertas" | "firmadas" | "pendientes"
   >("todas");
 
+  const [vista, setVista] = React.useState<"semana" | "tarjetas" | "lista">("semana");
+  const [lunes, setLunes] = React.useState(() => lunesDe(claveDeFecha(new Date())));
+  const [verDetalle, setVerDetalle] = React.useState<SesionPanel | null>(null);
+  const { data: dataSemana } = usePanelSesionesSemana(
+    lunes,
+    sumarDias(lunes, 6),
+    vista === "semana",
+  );
   const [filtroSeccion, setFiltroSeccion] = React.useState(TODAS);
   const [filtroDocente, setFiltroDocente] = React.useState(TODAS);
 
@@ -62,19 +76,18 @@ export function SesionesHoyPage() {
     setARegistrarAusencia(sesion);
   }, []);
 
-  const columns = React.useMemo(
-    () =>
-      getSesionesHoyColumns({
-        puedeGestionar,
-        puedeGestionarAusencias,
-        onReemplazo: handleReemplazo,
-        onRegistrarAusencia: handleRegistrarAusencia,
-        onHorasReales: setAHorasReales,
-        puedeFirmarContingencia,
-        onContingencia: setAFirmar,
-        puedeCorregirTema,
-        onCorregirTema: setACorregirTema,
-      }),
+  const opcionesAcciones = React.useMemo(
+    () => ({
+      puedeGestionar,
+      puedeGestionarAusencias,
+      onReemplazo: handleReemplazo,
+      onRegistrarAusencia: handleRegistrarAusencia,
+      onHorasReales: setAHorasReales,
+      puedeFirmarContingencia,
+      onContingencia: setAFirmar,
+      puedeCorregirTema,
+      onCorregirTema: setACorregirTema,
+    }),
     [
       puedeGestionar,
       puedeGestionarAusencias,
@@ -84,6 +97,7 @@ export function SesionesHoyPage() {
       handleRegistrarAusencia,
     ],
   );
+  const columns = React.useMemo(() => getSesionesHoyColumns(opcionesAcciones), [opcionesAcciones]);
 
   // Cálculos de métricas ejecutivas
   const metricas = React.useMemo(() => {
@@ -99,17 +113,23 @@ export function SesionesHoyPage() {
     return { total, alertas, alertasSesiones, firmadas, pendientes };
   }, [data]);
 
+  // La semana trae su propio listado; «hoy» y la lista usan el panel del día.
+  const fuente = React.useMemo(
+    () => (vista === "semana" ? (dataSemana?.sesiones ?? []) : (data?.sesiones ?? [])),
+    [vista, dataSemana?.sesiones, data?.sesiones],
+  );
+
   const opciones = React.useMemo(() => {
     const unicas = (valores: string[]) =>
       [...new Set(valores)]
         .sort((a, b) => a.localeCompare(b, "es", { numeric: true }))
         .map((v) => ({ value: v, label: v }));
-    const sesiones = data?.sesiones ?? [];
+    const sesiones = fuente;
     return {
       secciones: unicas(sesiones.map((s) => s.seccionNombre)),
       docentes: unicas(sesiones.map((s) => s.docenteNombre)),
     };
-  }, [data?.sesiones]);
+  }, [fuente]);
 
   const hayFiltros =
     Boolean(busqueda) ||
@@ -119,7 +139,7 @@ export function SesionesHoyPage() {
 
   // Filtrado reactivo de sesiones
   const sesionesFiltradas = React.useMemo(() => {
-    const sesiones = data?.sesiones ?? [];
+    const sesiones = fuente;
     return sesiones.filter((s) => {
       const matchBusqueda =
         !busqueda ||
@@ -143,15 +163,18 @@ export function SesionesHoyPage() {
         (filtroDocente === TODAS || s.docenteNombre === filtroDocente)
       );
     });
-  }, [data?.sesiones, busqueda, filtroEstado, filtroSeccion, filtroDocente]);
+  }, [fuente, busqueda, filtroEstado, filtroSeccion, filtroDocente]);
 
   return (
     <div className="animate-in fade-in-50 flex flex-col gap-6 duration-300">
       <PageHeader
-        title="Sesiones de hoy"
+        title="Seguimiento de sesiones"
         description="Quién firmó cada sesión, a qué hora y con qué tema. Se actualiza solo cada 30 segundos."
         icon={Clock01Icon}
-        breadcrumbs={[{ label: "Inicio", href: "/admin/dashboard" }, { label: "Sesiones de hoy" }]}
+        breadcrumbs={[
+          { label: "Inicio", href: "/admin/dashboard" },
+          { label: "Seguimiento de sesiones" },
+        ]}
         actions={
           <div className="flex items-center gap-2">
             <Button
@@ -255,19 +278,7 @@ export function SesionesHoyPage() {
             </div>
 
             {data.alertasMinutos.length > 0 && (
-              <section
-                aria-label="Minutos perdidos"
-                className="border-warning/30 bg-warning/10 space-y-2 rounded-2xl border p-4"
-              >
-                <h2 className="text-sm font-semibold">Minutos perdidos sobre el umbral</h2>
-                <ul className="space-y-1">
-                  {data.alertasMinutos.map((a) => (
-                    <li key={`${a.docenteId}-${a.periodo}`} className="text-sm">
-                      {a.mensaje}
-                    </li>
-                  ))}
-                </ul>
-              </section>
+              <AlertasMinutosPerdidos alertas={data.alertasMinutos} />
             )}
 
             {/* Barra de Búsqueda y Filtros Rápidos */}
@@ -353,23 +364,62 @@ export function SesionesHoyPage() {
               />
             </div>
 
-            {/* Tabla de Sesiones */}
-            <DataTable
-              // Al cambiar un filtro se vuelve a la primera página
-              key={[busqueda, filtroEstado, filtroSeccion, filtroDocente].join("|")}
-              columns={columns}
-              data={sesionesFiltradas}
-              conservarPagina
-              caption="Supervisión en vivo de sesiones de clase del día"
-              emptyState={{
-                title: hayFiltros
-                  ? "No se encontraron sesiones"
-                  : "No hay sesiones programadas hoy",
-                description: hayFiltros
-                  ? "Prueba cambiando el término de búsqueda o el filtro seleccionado."
-                  : "Puede ser un día sin clases, vacaciones o aún no hay horarios con docente.",
-              }}
-            />
+            <div
+              role="tablist"
+              aria-label="Forma de ver las sesiones"
+              className="bg-muted/70 border-border/50 inline-flex w-fit rounded-xl border p-1"
+            >
+              {(["semana", "tarjetas", "lista"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="tab"
+                  aria-selected={vista === v}
+                  onClick={() => setVista(v)}
+                  className={`rounded-lg px-4 py-1.5 text-xs font-bold transition-all ${
+                    vista === v ? "bg-card text-foreground shadow-xs" : "text-muted-foreground"
+                  }`}
+                >
+                  {v === "semana"
+                    ? "Calendario semanal"
+                    : v === "tarjetas"
+                      ? "Hoy por horas"
+                      : "Lista"}
+                </button>
+              ))}
+            </div>
+
+            {vista === "semana" ? (
+              <CalendarioSesiones
+                sesiones={sesionesFiltradas}
+                semana={lunes}
+                onCambiarSemana={setLunes}
+                onSeleccionar={setVerDetalle}
+              />
+            ) : vista === "tarjetas" ? (
+              <TarjetasSesionesHoy
+                sesiones={sesionesFiltradas}
+                opciones={opcionesAcciones}
+                onSeleccionar={setVerDetalle}
+              />
+            ) : (
+              <DataTable
+                // Al cambiar un filtro se vuelve a la primera página
+                key={[busqueda, filtroEstado, filtroSeccion, filtroDocente].join("|")}
+                columns={columns}
+                data={sesionesFiltradas}
+                conservarPagina
+                caption="Supervisión en vivo de sesiones de clase del día"
+                emptyState={{
+                  title: hayFiltros
+                    ? "No se encontraron sesiones"
+                    : "No hay sesiones programadas hoy",
+                  description: hayFiltros
+                    ? "Prueba cambiando el término de búsqueda o el filtro seleccionado."
+                    : "Puede ser un día sin clases, vacaciones o aún no hay horarios con docente.",
+                }}
+              />
+            )}
           </div>
         )}
       </PageState>
@@ -381,6 +431,16 @@ export function SesionesHoyPage() {
         onOpenChange={(abierto) => !abierto && setAFirmar(null)}
       />
 
+      <ModalDetalleSesion
+        sesion={verDetalle}
+        otras={fuente}
+        onClose={() => setVerDetalle(null)}
+        acciones={
+          verDetalle ? (
+            <AccionesSesionHoy sesion={verDetalle} opciones={opcionesAcciones} />
+          ) : undefined
+        }
+      />
       <ModalCorregirTema
         sesion={aCorregirTema}
         onOpenChange={(abierto) => !abierto && setACorregirTema(null)}

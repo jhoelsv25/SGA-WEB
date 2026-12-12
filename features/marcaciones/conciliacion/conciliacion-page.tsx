@@ -123,7 +123,7 @@ export function ConciliacionPage() {
               <Link href="/admin/marcacion-manual">Registrar marcación manual</Link>
             </Button>
             <Button asChild variant="outline" className="rounded-full">
-              <Link href="/admin/sesiones-hoy">Sesiones de hoy</Link>
+              <Link href="/admin/sesiones-hoy">Seguimiento de sesiones</Link>
             </Button>
           </div>
         }

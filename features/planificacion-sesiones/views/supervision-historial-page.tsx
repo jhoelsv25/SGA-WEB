@@ -16,7 +16,7 @@ export function PlanificacionesSupervisionPage() {
         icon={Archive01Icon}
         breadcrumbs={[
           { label: "Inicio", href: "/admin/dashboard" },
-          { label: "Sesiones de hoy", href: "/admin/sesiones-hoy" },
+          { label: "Seguimiento de sesiones", href: "/admin/sesiones-hoy" },
           { label: "Planificaciones" },
         ]}
         actions={

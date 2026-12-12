@@ -15,9 +15,7 @@ import {
   type Justificacion,
   type TipoJustificacion,
 } from "./types";
-
-const CAMPO_SELECT =
-  "border-input bg-background h-10 w-full rounded-md border px-3 text-sm focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-none";
+import { SelectOption } from "@/components/common/select";
 
 function Campo({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
   return (
@@ -85,33 +83,25 @@ function Formulario({ mes, onCerrar }: { mes: string; onCerrar: () => void }) {
   return (
     <form onSubmit={enviar} className="space-y-4" noValidate>
       <Campo id="j-persona" label="Docente o auxiliar *">
-        <select
-          id="j-persona"
-          className={CAMPO_SELECT}
+        <SelectOption
+          options={(personas.data ?? []).map((p) => ({
+            value: p.personaId,
+            label: p.nombreCompleto,
+          }))}
           value={personaId}
-          onChange={(e) => setPersonaId(e.target.value)}
-        >
-          <option value="">{personas.isLoading ? "Cargando…" : "Elija una persona"}</option>
-          {personas.data?.map((p) => (
-            <option key={p.personaId} value={p.personaId}>
-              {p.nombreCompleto}
-            </option>
-          ))}
-        </select>
+          onSelect={setPersonaId}
+          placeholder={personas.isLoading ? "Cargando…" : "Elija una persona"}
+        />
       </Campo>
       <Campo id="j-tipo" label="Tipo *">
-        <select
-          id="j-tipo"
-          className={CAMPO_SELECT}
+        <SelectOption
+          options={Object.entries(TIPOS_JUSTIFICACION).map(([valor, etiqueta]) => ({
+            value: valor,
+            label: etiqueta,
+          }))}
           value={tipo}
-          onChange={(e) => setTipo(e.target.value as TipoJustificacion)}
-        >
-          {Object.entries(TIPOS_JUSTIFICACION).map(([valor, etiqueta]) => (
-            <option key={valor} value={valor}>
-              {etiqueta}
-            </option>
-          ))}
-        </select>
+          onSelect={(v) => setTipo(v as TipoJustificacion)}
+        />
       </Campo>
       <div className="grid gap-3 sm:grid-cols-2">
         <Campo id="j-desde" label={unDia ? "Fecha *" : "Desde *"}>
@@ -150,16 +140,15 @@ function Formulario({ mes, onCerrar }: { mes: string; onCerrar: () => void }) {
         )}
         {esOmision && (
           <Campo id="j-marca" label="Marca que faltó *">
-            <select
-              id="j-marca"
-              className={CAMPO_SELECT}
+            <SelectOption
+              options={[
+                { value: "ingreso", label: "Ingreso" },
+                { value: "salida", label: "Salida" },
+              ]}
               value={marcaOmitida}
-              onChange={(e) => setMarcaOmitida(e.target.value as "" | "ingreso" | "salida")}
-            >
-              <option value="">Elija una</option>
-              <option value="ingreso">Ingreso</option>
-              <option value="salida">Salida</option>
-            </select>
+              onSelect={(v) => setMarcaOmitida(v as "ingreso" | "salida")}
+              placeholder="Elija una"
+            />
           </Campo>
         )}
         {esOmision && (

@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { File02Icon } from "@hugeicons/core-free-icons";
 import { PageHeader } from "@/components/common/page-header";
 import { PageState } from "@/components/common/page-state";
-import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { toast } from "@/lib/toast";
 import { descargarDocx, descargarPdf } from "../api";
 import { BarraSesion, HojaSesionEditable, ModalAsistenteIa } from "../components";
@@ -54,6 +53,16 @@ interface Props {
 }
 
 const AUTOGUARDADO_MS = 10_000;
+
+/** La sesión termina a la hora de fin de su bloque; desde entonces el docente ya no edita. */
+function sesionTerminada(fecha: string, horaFin?: string): boolean {
+  if (!fecha || !horaFin) return false;
+  const ahora = new Date();
+  const dos = (n: number) => String(n).padStart(2, "0");
+  const hoy = `${ahora.getFullYear()}-${dos(ahora.getMonth() + 1)}-${dos(ahora.getDate())}`;
+  const hora = `${dos(ahora.getHours())}:${dos(ahora.getMinutes())}`;
+  return fecha < hoy || (fecha === hoy && hora > horaFin.slice(0, 5));
+}
 
 export function EditorSesionPage({ id, horarioId, fecha }: Props) {
   useMenuPlegado(); // la hoja necesita todo el ancho (RF-024 V3)
@@ -144,13 +153,13 @@ function Formulario({
   const lista = useMarcarLista();
   const { data: opciones = [] } = useOpciones();
   const [ultimoGuardado, setUltimoGuardado] = React.useState(() => JSON.stringify(f));
-  const [confirmarBorrador, setConfirmarBorrador] = React.useState(false);
   const [modalIaAbierto, setModalIaAbierto] = React.useState(false);
   const [guardadoEn, setGuardadoEn] = React.useState<Date | null>(null);
   const { data: estadoIa } = useEstadoIaPlanificacion();
 
   const bloque = plan?.bloque ?? nuevo?.bloque;
-  const solo = plan?.estado === "ejecutada";
+  // La hoja se edita, aunque ya esté publicada o firmada, hasta que termina la sesión (la API deja rastro).
+  const solo = sesionTerminada(f.fecha, bloque?.horaFin);
   const minutos = bloque ? minutosDeBloque(bloque.horaInicio, bloque.horaFin) : 0;
   const poner = (p: Partial<GuardarPlanificacionPayload>) => setF((a) => ({ ...a, ...p }));
 
@@ -410,11 +419,7 @@ function Formulario({
         autoguardado={f.autoguardado !== false}
         onAutoguardado={solo || publicada ? undefined : cambiarAutoguardado}
         onAsistirIa={!solo && estadoIa?.habilitada ? () => setModalIaAbierto(true) : undefined}
-        onGuardar={
-          solo || (publicada && !hayCambios)
-            ? undefined
-            : () => (publicada ? setConfirmarBorrador(true) : void onGuardar())
-        }
+        onGuardar={solo || publicada ? undefined : () => void onGuardar()}
         onPublicar={solo ? undefined : () => void onPublicar()}
         onDescargar={publicada ? (tipo) => void bajar(tipo) : undefined}
       />
@@ -434,17 +439,6 @@ function Formulario({
           onAplicar={aplicarSugerenciaIa}
         />
       )}
-      <ConfirmDialog
-        open={confirmarBorrador}
-        onOpenChange={setConfirmarBorrador}
-        variant="warning"
-        title="¿Guardar como borrador?"
-        description="La sesión dejará de estar publicada hasta que la vuelva a publicar."
-        confirmText="Guardar borrador"
-        onConfirm={async () => {
-          await onGuardar();
-        }}
-      />
       {plan && plan.comentarios.length > 0 && (
         <section className="border-warning/40 bg-warning/10 rounded-2xl border p-4 text-sm">
           <h2 className="font-semibold">Comentarios de la subdirección</h2>
@@ -460,8 +454,10 @@ function Formulario({
 
       <p className="text-muted-foreground text-sm">
         {solo
-          ? "La sesión ya se firmó: la hoja queda de solo lectura."
-          : "Escriba directamente en la hoja: así quedará el Word. Haga clic en una celda para elegir del catálogo; lo que está en azul no sale en el documento."}
+          ? "La sesión ya terminó: la hoja queda de solo lectura."
+          : publicada
+            ? "Esta sesión ya está publicada: puede corregirla hasta que termine y cada cambio queda registrado en la auditoría."
+            : "Escriba directamente en la hoja: así quedará el Word. Haga clic en una celda para elegir del catálogo; lo que está en azul no sale en el documento."}
         {bloque && (
           <span className="block sm:inline">
             {" "}

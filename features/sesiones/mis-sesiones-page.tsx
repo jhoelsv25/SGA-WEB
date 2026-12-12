@@ -107,7 +107,7 @@ export function MisSesionesPage() {
       </div>
 
       {esNoDocente ? (
-        <AccesoNoPermitido detalle="Su cuenta no está vinculada a un docente activo. Las clases de todo el colegio se supervisan en «Sesiones de hoy»." />
+        <AccesoNoPermitido detalle="Su cuenta no está vinculada a un docente activo. Las clases de todo el colegio se supervisan en «Seguimiento de sesiones»." />
       ) : (
         <PageState
           isLoading={isLoading}

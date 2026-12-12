@@ -11,3 +11,8 @@ export * from "./mis-sesiones-columns";
 export * from "./sesiones-hoy-columns";
 export * from "./enlaces-justificacion";
 export * from "./historial-justificaciones";
+export * from "./tarjetas-sesiones-hoy";
+export * from "./modal-detalle-sesion";
+export * from "./calendario-sesiones";
+export * from "./alertas-minutos-perdidos";
+export * from "./comentarios-sesion";

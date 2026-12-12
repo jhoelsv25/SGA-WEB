@@ -29,7 +29,7 @@ export function SupervisionDetallePage({ id }: { id: string }) {
         icon={File02Icon}
         breadcrumbs={[
           { label: "Inicio", href: "/admin/dashboard" },
-          { label: "Sesiones de hoy", href: "/admin/sesiones-hoy" },
+          { label: "Seguimiento de sesiones", href: "/admin/sesiones-hoy" },
           { label: "Planificación" },
         ]}
         actions={

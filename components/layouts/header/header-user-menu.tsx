@@ -27,7 +27,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { MiPerfilModal } from "./mi-perfil-modal";
 import { CambiarRolModal } from "./cambiar-rol-modal";
 import { CambiarPasswordModal } from "./cambiar-password-modal";
 import type { UserProfileData } from "../sidebar/nav-user";
@@ -38,7 +37,6 @@ export interface HeaderUserMenuProps {
 
 export function HeaderUserMenu({ user }: HeaderUserMenuProps) {
   const puedeConfigurar = useRutaPermitida("/admin/configuracion");
-  const [perfilModalOpen, setPerfilModalOpen] = React.useState(false);
   const [passwordModalOpen, setPasswordModalOpen] = React.useState(false);
   const [rolModalOpen, setRolModalOpen] = React.useState(false);
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
@@ -128,11 +126,13 @@ export function HeaderUserMenu({ user }: HeaderUserMenuProps) {
 
           {/* Opción Mi Perfil */}
           <DropdownMenuItem
-            onClick={() => setPerfilModalOpen(true)}
+            asChild
             className="flex h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium"
           >
-            <HugeiconsIcon icon={UserIcon} className="text-primary size-4 shrink-0" />
-            <span>Mi perfil</span>
+            <Link href="/admin/mi-perfil">
+              <HugeiconsIcon icon={UserIcon} className="text-primary size-4 shrink-0" />
+              <span>Mi perfil</span>
+            </Link>
           </DropdownMenuItem>
 
           {/* Opción Cambiar Contraseña */}
@@ -172,16 +172,6 @@ export function HeaderUserMenu({ user }: HeaderUserMenuProps) {
       {puedeCambiarRol && cuenta && (
         <CambiarRolModal open={rolModalOpen} onOpenChange={setRolModalOpen} usuario={cuenta} />
       )}
-
-      {/* Modal Mi Perfil */}
-      <MiPerfilModal
-        open={perfilModalOpen}
-        onOpenChange={setPerfilModalOpen}
-        user={user}
-        currentUser={dashboard?.currentUser}
-        rolActivo={rolActivo}
-        onOpenCambiarPassword={() => setPasswordModalOpen(true)}
-      />
 
       {/* Modal Cambiar Contraseña */}
       <CambiarPasswordModal open={passwordModalOpen} onOpenChange={setPasswordModalOpen} />

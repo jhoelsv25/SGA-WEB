@@ -1,6 +1,7 @@
 import { apiClient, handleApiError } from "@/lib/api-client";
 import { SESIONES_ENDPOINTS } from "../consts";
 import type {
+  ComentariosSesion,
   CredencialesKiosko,
   DetalleSolicitudJustificacion,
   FiltrosBandejaJustificaciones,
@@ -25,6 +26,37 @@ export async function getPanelSesionesHoy(): Promise<PanelSesiones> {
     return data;
   } catch (error) {
     handleApiError(error, "Error al cargar el panel de sesiones de hoy.");
+  }
+}
+
+export async function getPanelSesionesRango(desde: string, hasta: string): Promise<PanelSesiones> {
+  try {
+    const { data } = await apiClient.get<PanelSesiones>(SESIONES_ENDPOINTS.SEMANA, {
+      params: { desde, hasta },
+    });
+    return data;
+  } catch (error) {
+    handleApiError(error, "Error al cargar el seguimiento de la semana.");
+  }
+}
+
+export async function getComentariosSesion(id: string): Promise<ComentariosSesion> {
+  try {
+    const { data } = await apiClient.get<ComentariosSesion>(SESIONES_ENDPOINTS.COMENTARIOS(id));
+    return data;
+  } catch (error) {
+    handleApiError(error, "Error al cargar los comentarios de la sesión.");
+  }
+}
+
+export async function comentarSesion(id: string, texto: string): Promise<ComentariosSesion> {
+  try {
+    const { data } = await apiClient.post<ComentariosSesion>(SESIONES_ENDPOINTS.COMENTARIOS(id), {
+      texto,
+    });
+    return data;
+  } catch (error) {
+    handleApiError(error, "No se pudo guardar el comentario.");
   }
 }
 

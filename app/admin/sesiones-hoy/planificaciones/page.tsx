@@ -7,5 +7,9 @@ export const metadata: Metadata = {
 };
 
 export default function PlanificacionesSupervisionRoute() {
-  return <PlanificacionesSupervisionPage />;
+  return (
+    <div className="space-y-4">
+      <PlanificacionesSupervisionPage />
+    </div>
+  );
 }

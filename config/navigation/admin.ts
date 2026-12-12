@@ -1,6 +1,5 @@
 import {
   Agreement01Icon,
-  Alert02Icon,
   Audit01Icon,
   Award01Icon,
   BookEditIcon,
@@ -16,7 +15,6 @@ import {
   ClipboardIcon,
   Clock01Icon,
   ComputerIcon,
-  ComputerPhoneSyncIcon,
   File01Icon,
   FileEditIcon,
   FingerPrintScanIcon,
@@ -28,7 +26,6 @@ import {
   School01Icon,
   SchoolReportCardIcon,
   Settings02Icon,
-  UserSearch01Icon,
   ShieldCheckIcon,
   SlidersHorizontalIcon,
   StudentIcon,
@@ -39,6 +36,7 @@ import {
   Time04Icon,
   UserAccountIcon,
   UserAdd01Icon,
+  Xls01Icon,
   IdCardIcon,
   UserCheck01Icon,
   UserGroupIcon,
@@ -50,7 +48,44 @@ import type { NavSection } from "./types";
  * Catálogo único del menú lateral. Primero lo personal («Mi espacio»), luego la gestión en el
  * orden del año escolar y, al final, seguridad y sistema.
  */
-export const adminNavigation: NavSection[] = [
+/** Secciones con varias opciones: se muestran bajo su título como una sola entrada, con este nombre. */
+const ENTRADA_DE_SECCION: Readonly<Record<string, string>> = {
+  Asistencia: "Control de asistencia",
+  "Evaluación y convivencia": "Libretas y conducta",
+  "Aula virtual": "Materiales y fechas",
+  "Reportes e indicadores": "Reportes",
+  Comunicación: "Comunicados",
+  "Seguridad y accesos": "Usuarios y accesos",
+  "Kiosko y sesiones": "Kioskos y marcaciones",
+};
+
+/**
+ * La sección conserva su título y sus opciones se abren desde las pestañas de la entrada. Las opciones
+ * siguen en el árbol: de ahí salen los permisos y las rutas.
+ */
+function aUnaSolaEntrada(seccion: NavSection): NavSection {
+  const [primera] = seccion.items;
+  const etiqueta = seccion.title ? ENTRADA_DE_SECCION[seccion.title] : undefined;
+  if (!seccion.title || !etiqueta || !primera) return seccion;
+  return {
+    ...seccion,
+    items: [
+      {
+        id: `grupo-${seccion.title.toLowerCase().replace(/[^a-z]+/g, "-")}`,
+        unaSolaEntrada: true,
+        aplanarEnMenu: true,
+        label: etiqueta,
+        link: primera.link,
+        icon: primera.icon,
+        roles: ["admin"],
+        description: seccion.items.map((i) => i.label).join(", "),
+        items: seccion.items,
+      },
+    ],
+  };
+}
+
+const adminNavigationBase: NavSection[] = [
   {
     items: [
       {
@@ -143,6 +178,7 @@ export const adminNavigation: NavSection[] = [
     items: [
       {
         id: "admin-grupo-anio",
+        unaSolaEntrada: true,
         label: "Año y calendario",
         link: "/admin/academic-years",
         icon: Calendar03Icon,
@@ -171,6 +207,7 @@ export const adminNavigation: NavSection[] = [
       },
       {
         id: "admin-grupo-plan",
+        unaSolaEntrada: true,
         label: "Plan académico",
         link: "/admin/curriculum",
         icon: BookOpen01Icon,
@@ -213,6 +250,7 @@ export const adminNavigation: NavSection[] = [
     items: [
       {
         id: "admin-grupo-personas",
+        unaSolaEntrada: true,
         label: "Personas",
         link: "/admin/personas",
         icon: UserGroupIcon,
@@ -310,6 +348,7 @@ export const adminNavigation: NavSection[] = [
     items: [
       {
         id: "admin-grupo-sesiones",
+        unaSolaEntrada: true,
         label: "Sesiones y ausencias",
         link: "/admin/sesiones-hoy",
         icon: Clock01Icon,
@@ -318,7 +357,7 @@ export const adminNavigation: NavSection[] = [
         items: [
           {
             id: "admin-sesiones-hoy",
-            label: "Sesiones de hoy",
+            label: "Seguimiento de sesiones",
             link: "/admin/sesiones-hoy",
             icon: Clock01Icon,
             roles: ["admin"],
@@ -331,7 +370,7 @@ export const adminNavigation: NavSection[] = [
             icon: BookEditIcon,
             roles: ["admin"],
             description: "Revisión de las planificaciones de sesiones de los docentes",
-            // Misma asignación que «Sesiones de hoy», desde donde ya se abría.
+            // Misma asignación que «Seguimiento de sesiones», desde donde ya se abría.
             rutaPermiso: "/admin/sesiones-hoy",
           },
           {
@@ -354,6 +393,7 @@ export const adminNavigation: NavSection[] = [
       },
       {
         id: "admin-grupo-consolidado",
+        unaSolaEntrada: true,
         label: "Consolidado y observaciones",
         link: "/admin/consolidados-docentes",
         icon: File01Icon,
@@ -397,6 +437,7 @@ export const adminNavigation: NavSection[] = [
       },
       {
         id: "admin-grupo-mi-docencia",
+        unaSolaEntrada: true,
         mostrarHijosSiEsUnico: true,
         label: "Mi trabajo docente",
         link: "/admin/mis-sesiones",
@@ -602,50 +643,12 @@ export const adminNavigation: NavSection[] = [
         description: "Aprobación de dispositivos kiosko por su código",
       },
       {
-        id: "admin-biometrico-equipos",
-        label: "Relojes biométricos",
-        link: "/admin/biometrico/equipos",
-        icon: FingerPrintScanIcon,
-        permissions: ["parametros:ver"],
+        id: "admin-importar-asistencia",
+        label: "Importar asistencia",
+        link: "/admin/importar-asistencia",
+        icon: Xls01Icon,
         roles: ["admin"],
-        description: "Aprobar computadoras con el programa del reloj",
-      },
-      {
-        id: "admin-biometrico-horas",
-        label: "Horas de sincronización",
-        link: "/admin/biometrico",
-        icon: Time04Icon,
-        permissions: ["parametros:ver"],
-        roles: ["admin"],
-        description: "Horas en las que se traen las marcas del reloj",
-        exact: true,
-      },
-      {
-        id: "admin-biometrico-sincronizaciones",
-        label: "Última sincronización",
-        link: "/admin/biometrico/sincronizaciones",
-        icon: ComputerPhoneSyncIcon,
-        permissions: ["parametros:ver"],
-        roles: ["admin"],
-        description: "Estado de sincronización de cada reloj",
-      },
-      {
-        id: "admin-biometrico-usuarios-reloj",
-        label: "Usuarios del reloj",
-        link: "/admin/biometrico/usuarios-reloj",
-        icon: UserSearch01Icon,
-        permissions: ["parametros:ver"],
-        roles: ["admin"],
-        description: "Usuarios del reloj y a qué persona corresponde cada uno",
-      },
-      {
-        id: "admin-biometrico-marcas-rechazadas",
-        label: "Marcas rechazadas",
-        link: "/admin/biometrico/marcas-rechazadas",
-        icon: Alert02Icon,
-        permissions: ["parametros:ver"],
-        roles: ["admin"],
-        description: "Marcas del reloj que no se convirtieron en asistencia",
+        description: "Excel mensual del reloj: tardanzas y descuento del personal",
       },
       {
         id: "admin-conciliacion-marcaciones",
@@ -698,6 +701,7 @@ export const adminNavigation: NavSection[] = [
       },
       {
         id: "admin-configuracion",
+        unaSolaEntrada: true,
         label: "Ajustes del sistema",
         link: "/admin/configuracion",
         icon: Settings02Icon,
@@ -739,3 +743,5 @@ export const adminNavigation: NavSection[] = [
   },
   seccionTablasSistema,
 ];
+
+export const adminNavigation: NavSection[] = adminNavigationBase.map(aUnaSolaEntrada);

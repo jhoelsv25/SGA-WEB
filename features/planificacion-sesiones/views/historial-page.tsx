@@ -4,16 +4,27 @@ import * as React from "react";
 import Link from "next/link";
 import { Archive01Icon } from "@hugeicons/core-free-icons";
 import { PageState } from "@/components/common/page-state";
+import { RejillaSemanal } from "@/components/common/rejilla-semanal";
 import { SelectOption } from "@/components/common/select";
 import { StatusBadge } from "@/components/common/status-badge";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { useAnioLectivo } from "@/features/anio-escolar/anio-lectivo-context";
 import { ESTADOS_PLANIFICACION, MENU_PLANIFICACION_SESIONES } from "../consts";
 import { useHistorial } from "../hooks";
 import type { EstadoPlanificacion, ItemHistorial } from "../types";
 import { hoyIso, recortarHora, semanasDeBimestre } from "../utils";
+import { lunesDe as lunesDeFecha } from "@/features/sesiones/utils/semana";
 
 const TODAS = "todas";
+
+type Vista = "horario" | "lista";
+
+const COLOR_ESTADO: Record<EstadoPlanificacion, string> = {
+  borrador: "border-amber-500/50 bg-amber-500/10",
+  lista: "border-sky-500/50 bg-sky-500/10",
+  ejecutada: "border-emerald-500/50 bg-emerald-500/10",
+};
 
 interface Props {
   /** true: el supervisor ve las de todos los docentes, en solo lectura. */
@@ -27,6 +38,7 @@ export function HistorialPlanificacionesView({ supervision = false }: Props) {
   const [elegido, setElegido] = React.useState<string>();
   const [semana, setSemana] = React.useState(TODAS);
   const [estado, setEstado] = React.useState(TODAS);
+  const [vista, setVista] = React.useState<Vista>("horario");
 
   const bimestre = React.useMemo(() => {
     const hoy = hoyIso();
@@ -102,6 +114,27 @@ export function HistorialPlanificacionesView({ supervision = false }: Props) {
           onSelect={setEstado}
         />
       </div>
+      <div
+        role="tablist"
+        aria-label="Forma de ver las planificaciones"
+        className="bg-muted/70 border-border/50 inline-flex w-fit rounded-xl border p-1 text-sm"
+      >
+        {(["horario", "lista"] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            role="tab"
+            aria-selected={vista === v}
+            onClick={() => setVista(v)}
+            className={cn(
+              "rounded-lg px-4 py-1.5 text-xs font-bold transition-all",
+              vista === v ? "bg-card text-foreground shadow-xs" : "text-muted-foreground",
+            )}
+          >
+            {v === "horario" ? "Horario semanal" : "Lista"}
+          </button>
+        ))}
+      </div>
       {bimestre && (
         <PageState
           isLoading={isLoading}
@@ -115,44 +148,78 @@ export function HistorialPlanificacionesView({ supervision = false }: Props) {
             icon: Archive01Icon,
           }}
         >
-          <div className="space-y-6">
-            {porSemana.map(([n, items]) => (
-              <section key={n} className="space-y-2">
-                <h2 className="text-base font-semibold">
-                  {n === 0 ? "Fuera del bimestre" : `Semana ${n}`}
-                </h2>
-                <ul className="space-y-2">
-                  {items.map((i) => {
-                    const e = ESTADOS_PLANIFICACION[i.estado];
-                    return (
-                      <li
-                        key={i.id}
-                        className="border-border/80 bg-card flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between"
-                      >
-                        <div className="space-y-0.5 text-sm">
-                          <p className="font-medium">
-                            {i.fecha} · {recortarHora(i.horaInicio)}–{recortarHora(i.horaFin)} ·{" "}
-                            {i.titulo}
-                          </p>
-                          <p className="text-muted-foreground text-xs">
-                            {supervision ? `${i.docenteNombre} · ` : ""}
-                            {i.cursoNombre} · {i.gradoNombre} {i.seccionNombre}
-                            {i.comentarios > 0 ? ` · ${i.comentarios} comentario(s)` : ""}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <StatusBadge tone={e.tono}>{e.etiqueta}</StatusBadge>
-                          <Button asChild variant="outline">
-                            <Link href={href(i)}>{supervision ? "Ver" : "Abrir"}</Link>
-                          </Button>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            ))}
-          </div>
+          {vista === "horario" ? (
+            <RejillaSemanal
+              items={data ?? []}
+              semanaInicial={sel ? lunesDeFecha(sel.desde) : undefined}
+              vacio="No hay sesiones planificadas en este periodo."
+              renderItem={(i) => {
+                const e = ESTADOS_PLANIFICACION[i.estado];
+                return (
+                  <div className={cn("space-y-1.5 rounded-xl border p-2", COLOR_ESTADO[i.estado])}>
+                    <div>
+                      <p className="font-semibold">{i.cursoNombre}</p>
+                      <p className="text-muted-foreground">
+                        {i.gradoNombre} {i.seccionNombre}
+                      </p>
+                      {supervision && <p className="text-muted-foreground">{i.docenteNombre}</p>}
+                    </div>
+                    <p className="line-clamp-2" title={i.titulo}>
+                      {i.titulo}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <StatusBadge tone={e.tono}>{e.etiqueta}</StatusBadge>
+                      {i.comentarios > 0 && (
+                        <span className="text-muted-foreground">{i.comentarios} com.</span>
+                      )}
+                    </div>
+                    <Button asChild variant="outline" size="sm" className="h-7 px-2 text-[11px]">
+                      <Link href={href(i)}>{supervision ? "Ver" : "Abrir"}</Link>
+                    </Button>
+                  </div>
+                );
+              }}
+            />
+          ) : (
+            <div className="space-y-6">
+              {porSemana.map(([n, items]) => (
+                <section key={n} className="space-y-2">
+                  <h2 className="text-base font-semibold">
+                    {n === 0 ? "Fuera del bimestre" : `Semana ${n}`}
+                  </h2>
+                  <ul className="space-y-2">
+                    {items.map((i) => {
+                      const e = ESTADOS_PLANIFICACION[i.estado];
+                      return (
+                        <li
+                          key={i.id}
+                          className="border-border/80 bg-card flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                          <div className="space-y-0.5 text-sm">
+                            <p className="font-medium">
+                              {i.fecha} · {recortarHora(i.horaInicio)}–{recortarHora(i.horaFin)} ·{" "}
+                              {i.titulo}
+                            </p>
+                            <p className="text-muted-foreground text-xs">
+                              {supervision ? `${i.docenteNombre} · ` : ""}
+                              {i.cursoNombre} · {i.gradoNombre} {i.seccionNombre}
+                              {i.comentarios > 0 ? ` · ${i.comentarios} comentario(s)` : ""}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <StatusBadge tone={e.tono}>{e.etiqueta}</StatusBadge>
+                            <Button asChild variant="outline">
+                              <Link href={href(i)}>{supervision ? "Ver" : "Abrir"}</Link>
+                            </Button>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          )}
         </PageState>
       )}
     </div>

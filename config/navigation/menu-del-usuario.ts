@@ -51,6 +51,7 @@ export const RUTAS_CON_PAGINA: ReadonlySet<string> = new Set([
   "/admin/marcaciones-hoy",
   "/admin/marcacion-manual",
   "/admin/conciliacion-marcaciones",
+  "/admin/importar-asistencia",
   "/admin/asistencia",
   "/admin/asistencia-seccion",
   "/admin/mi-asistencia",
@@ -102,6 +103,8 @@ function filtrarItems(
   return items.flatMap((item) => {
     if (item.items?.length) {
       const hijos = filtrarItems(item.items, esVisible, resolverEnlace);
+      // Grupo solo para pestañas: el menú conserva sus opciones como siempre.
+      if (item.aplanarEnMenu) return hijos;
       // Un grupo con una sola opción visible la muestra directamente, sin un clic de más.
       if (hijos.length <= 1) return hijos;
       // El grupo enlaza a su primera opción visible, para no llevar a una ruta no asignada.
@@ -217,4 +220,32 @@ export function puedeAbrirRuta(
       if (esAdministrador) return !item.ocultarAlAdministrador;
       return [ruta, item.rutaPermiso ?? item.link].some((r) => menuRoutes.includes(r));
     });
+}
+
+/** Pestañas de la pantalla en la que está el usuario, si pertenece a un grupo de una sola entrada. */
+export function pestanasDelModulo(
+  pathname: string,
+  { esAdministrador, menuRoutes = [] }: OpcionesMenu,
+): NavItem[] {
+  const asignadas = new Set(menuRoutes);
+  const grupos = adminNavigation
+    .flatMap((seccion) => seccion.items)
+    .filter((item) => item.unaSolaEntrada && item.items?.length);
+  const rutasDe = (hijo: NavItem) => [hijo.link, ...(hijo.rutasIncluidas ?? [])];
+  // El grupo cuya opción contiene la ruta con mayor precisión (Planificaciones cuelga de Seguimiento).
+  const candidatos = grupos.flatMap((grupo) =>
+    (grupo.items ?? []).flatMap((hijo) =>
+      rutasDe(hijo)
+        .filter((ruta) => dentroDe(pathname, ruta))
+        .map((ruta) => ({ grupo, largo: ruta.length })),
+    ),
+  );
+  if (candidatos.length === 0) return [];
+  const { grupo } = candidatos.sort((x, y) => y.largo - x.largo)[0];
+  return (grupo.items ?? []).filter((hijo) => {
+    if (!RUTAS_CON_PAGINA.has(hijo.link)) return false;
+    if (hijo.ocultarAlAdministrador && esAdministrador) return false;
+    if (esAdministrador) return true;
+    return asignadas.has(hijo.rutaPermiso ?? hijo.link);
+  });
 }

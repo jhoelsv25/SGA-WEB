@@ -28,17 +28,9 @@ export interface SesionesHoyColumnsOptions {
   onCorregirTema: (sesion: SesionPanel) => void;
 }
 
-export function getSesionesHoyColumns({
-  puedeGestionar,
-  puedeGestionarAusencias,
-  onReemplazo,
-  onRegistrarAusencia,
-  onHorasReales,
-  puedeFirmarContingencia,
-  onContingencia,
-  puedeCorregirTema,
-  onCorregirTema,
-}: SesionesHoyColumnsOptions): ColumnDef<SesionPanel>[] {
+export function getSesionesHoyColumns(
+  opciones: SesionesHoyColumnsOptions,
+): ColumnDef<SesionPanel>[] {
   return [
     {
       id: "bloque",
@@ -148,58 +140,77 @@ export function getSesionesHoyColumns({
     {
       id: "acciones",
       header: () => <span className="sr-only">Acciones</span>,
-      cell: ({ row }) => {
-        const s = row.original;
-        const sinIngreso = !s.horaIngreso;
-        const items: RowActionCustomItem[] = [
-          ...(puedeFirmarContingencia && ["pendiente", "en_curso"].includes(s.estado)
-            ? [
-                {
-                  label: sinIngreso ? "Firmar ingreso" : "Firmar salida",
-                  icon: SignatureIcon,
-                  onClick: () => onContingencia(s),
-                },
-              ]
-            : []),
-          ...(puedeCorregirTema
-            ? [
-                {
-                  label: "Corregir tema",
-                  icon: PencilEdit02Icon,
-                  onClick: () => onCorregirTema(s),
-                },
-              ]
-            : []),
-          // RF-012: se registra con la firma hecha o en el horario de clase; la API valida el tramo
-          ...(puedeGestionarAusencias
-            ? [
-                {
-                  label: "Registrar ausencia",
-                  icon: UserRemove01Icon,
-                  variant: "destructive" as const,
-                  onClick: () => onRegistrarAusencia(s),
-                },
-              ]
-            : []),
-          ...(puedeGestionar
-            ? [{ label: "Horas en aula", icon: Clock01Icon, onClick: () => onHorasReales(s) }]
-            : []),
-          ...(puedeGestionar && sinIngreso
-            ? [{ label: "Reemplazo", icon: UserSwitchIcon, onClick: () => onReemplazo(s) }]
-            : []),
-        ];
-        if (items.length === 0) return null;
-
-        return (
-          <div className="flex justify-end">
-            <TableRowActions
-              header={{ title: s.seccionNombre, subtitle: s.cursoNombre }}
-              items={items}
-              triggerAriaLabel={`Acciones de ${s.cursoNombre}, ${s.seccionNombre}, ${s.horaInicio}`}
-            />
-          </div>
-        );
-      },
+      cell: ({ row }) => <AccionesSesionHoy sesion={row.original} opciones={opciones} />,
     },
   ];
+}
+
+/** Menú de acciones de una sesión del día; lo usan la tabla y las tarjetas. */
+export function AccionesSesionHoy({
+  sesion: s,
+  opciones,
+}: {
+  sesion: SesionPanel;
+  opciones: SesionesHoyColumnsOptions;
+}) {
+  const {
+    puedeGestionar,
+    puedeGestionarAusencias,
+    onReemplazo,
+    onRegistrarAusencia,
+    onHorasReales,
+    puedeFirmarContingencia,
+    onContingencia,
+    puedeCorregirTema,
+    onCorregirTema,
+  } = opciones;
+  const sinIngreso = !s.horaIngreso;
+  const items: RowActionCustomItem[] = [
+    ...(puedeFirmarContingencia && ["pendiente", "en_curso"].includes(s.estado)
+      ? [
+          {
+            label: sinIngreso ? "Firmar ingreso" : "Firmar salida",
+            icon: SignatureIcon,
+            onClick: () => onContingencia(s),
+          },
+        ]
+      : []),
+    ...(puedeCorregirTema
+      ? [
+          {
+            label: "Corregir tema",
+            icon: PencilEdit02Icon,
+            onClick: () => onCorregirTema(s),
+          },
+        ]
+      : []),
+    // RF-012: se registra con la firma hecha o en el horario de clase; la API valida el tramo
+    ...(puedeGestionarAusencias
+      ? [
+          {
+            label: "Registrar ausencia",
+            icon: UserRemove01Icon,
+            variant: "destructive" as const,
+            onClick: () => onRegistrarAusencia(s),
+          },
+        ]
+      : []),
+    ...(puedeGestionar
+      ? [{ label: "Horas en aula", icon: Clock01Icon, onClick: () => onHorasReales(s) }]
+      : []),
+    ...(puedeGestionar && sinIngreso
+      ? [{ label: "Reemplazo", icon: UserSwitchIcon, onClick: () => onReemplazo(s) }]
+      : []),
+  ];
+  if (items.length === 0) return null;
+
+  return (
+    <div className="flex justify-end">
+      <TableRowActions
+        header={{ title: s.seccionNombre, subtitle: s.cursoNombre }}
+        items={items}
+        triggerAriaLabel={`Acciones de ${s.cursoNombre}, ${s.seccionNombre}, ${s.horaInicio}`}
+      />
+    </div>
+  );
 }

@@ -51,6 +51,20 @@ export interface SesionPanel extends Sesion {
   alertaSalida: string | null;
 }
 
+export interface ComentarioSesion {
+  id: string;
+  usuarioId: string;
+  autor: string;
+  rol: string;
+  texto: string;
+  creadoEn: string;
+}
+
+export interface ComentariosSesion {
+  comentarios: ComentarioSesion[];
+  puedeComentar: boolean;
+}
+
 export type PeriodoAlertaMinutos = "dia" | "semana";
 
 export interface AlertaMinutosDocente {

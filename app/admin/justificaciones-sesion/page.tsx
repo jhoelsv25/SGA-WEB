@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { SectionRouteTabs } from "@/components/common/section-route-tabs";
 import { JustificacionesSesionPage } from "@/features/sesiones";
 
 export const metadata: Metadata = {
@@ -10,7 +9,6 @@ export const metadata: Metadata = {
 export default function JustificacionesSesionRoute() {
   return (
     <div className="space-y-4">
-      <SectionRouteTabs grupo="sesiones-ausencias" />
       <JustificacionesSesionPage />
     </div>
   );
