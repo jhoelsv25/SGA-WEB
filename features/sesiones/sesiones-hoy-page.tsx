@@ -20,6 +20,7 @@ import { usePuedeGestionarAusencias } from "@/features/ausencias-docente/hooks";
 import { RegistrarAusenciaModal } from "@/features/ausencias-docente/components/registro";
 import { ModalHorasReales } from "@/features/planificacion-sesiones";
 import {
+  AlertasMinutosPerdidos,
   CalendarioSesiones,
   ModalContingencia,
   ModalDetalleSesion,
@@ -277,19 +278,7 @@ export function SesionesHoyPage() {
             </div>
 
             {data.alertasMinutos.length > 0 && (
-              <section
-                aria-label="Minutos perdidos"
-                className="border-warning/30 bg-warning/10 space-y-2 rounded-2xl border p-4"
-              >
-                <h2 className="text-sm font-semibold">Minutos perdidos sobre el umbral</h2>
-                <ul className="space-y-1">
-                  {data.alertasMinutos.map((a) => (
-                    <li key={`${a.docenteId}-${a.periodo}`} className="text-sm">
-                      {a.mensaje}
-                    </li>
-                  ))}
-                </ul>
-              </section>
+              <AlertasMinutosPerdidos alertas={data.alertasMinutos} />
             )}
 
             {/* Barra de Búsqueda y Filtros Rápidos */}

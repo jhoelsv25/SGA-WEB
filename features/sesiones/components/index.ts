@@ -14,3 +14,4 @@ export * from "./historial-justificaciones";
 export * from "./tarjetas-sesiones-hoy";
 export * from "./modal-detalle-sesion";
 export * from "./calendario-sesiones";
+export * from "./alertas-minutos-perdidos";
