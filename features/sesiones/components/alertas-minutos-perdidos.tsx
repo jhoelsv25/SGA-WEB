@@ -6,85 +6,102 @@ import { cn } from "@/lib/utils";
 import type { AlertaMinutosDocente } from "../types";
 
 const VISIBLES = 8;
+const PERIODO: Record<AlertaMinutosDocente["periodo"], string> = {
+  dia: "Hoy",
+  semana: "Esta semana",
+};
 
-/** Anillo de avance: una vuelta completa es el docente con más minutos perdidos. */
-function Anillo({ minutos, maximo, grave }: { minutos: number; maximo: number; grave: boolean }) {
-  const radio = 22;
-  const largo = 2 * Math.PI * radio;
-  const avance = Math.min(1, minutos / Math.max(1, maximo));
+/** Una línea por periodo: cuánto perdió, cuánto es lo permitido y cuánto se pasó, con una barra y la marca del límite. */
+function Periodo({ alerta }: { alerta: AlertaMinutosDocente }) {
+  const escala = Math.max(alerta.minutos, alerta.umbral);
+  const exceso = alerta.minutos - alerta.umbral;
   return (
-    <svg viewBox="0 0 56 56" className="size-14 shrink-0 -rotate-90" aria-hidden="true">
-      <circle cx="28" cy="28" r={radio} fill="none" strokeWidth="6" className="stroke-muted" />
-      <circle
-        cx="28"
-        cy="28"
-        r={radio}
-        fill="none"
-        strokeWidth="6"
-        strokeLinecap="round"
-        strokeDasharray={largo}
-        strokeDashoffset={largo * (1 - avance)}
-        className={grave ? "stroke-destructive" : "stroke-warning"}
-      />
-    </svg>
+    <div className="space-y-1">
+      <div className="flex items-baseline justify-between gap-2 text-xs">
+        <span className="font-medium">{PERIODO[alerta.periodo]}</span>
+        <span>
+          <strong className="text-destructive text-sm tabular-nums">{alerta.minutos} min</strong>
+          <span className="text-muted-foreground"> · permitido {alerta.umbral}</span>
+        </span>
+      </div>
+      <div
+        className="bg-muted relative h-2 rounded-full"
+        role="img"
+        aria-label={`${alerta.minutos} minutos perdidos; lo permitido es ${alerta.umbral}`}
+      >
+        <div
+          className="bg-destructive h-full rounded-full"
+          style={{ width: `${(alerta.minutos / escala) * 100}%` }}
+        />
+        <div
+          className="bg-foreground absolute -top-0.5 h-3 w-0.5 rounded"
+          style={{ left: `${(alerta.umbral / escala) * 100}%` }}
+        />
+      </div>
+      <p className="text-muted-foreground text-xs">Se pasó por {exceso} min</p>
+    </div>
   );
 }
 
-/** Quienes pasaron el umbral de minutos perdidos, como tarjetas con su medidor y no como una lista de frases. */
+/** Docentes que pasaron el límite de minutos perdidos: una tarjeta por docente, con hoy y la semana en claro. */
 export function AlertasMinutosPerdidos({ alertas }: { alertas: readonly AlertaMinutosDocente[] }) {
   const [verTodas, setVerTodas] = React.useState(false);
-  const ordenadas = [...alertas].sort((a, b) => b.minutos - a.minutos);
-  const maximo = ordenadas[0]?.minutos ?? 1;
-  const mostradas = verTodas ? ordenadas : ordenadas.slice(0, VISIBLES);
+  const porDocente = React.useMemo(() => {
+    const mapa = new Map<string, { nombre: string; periodos: AlertaMinutosDocente[] }>();
+    for (const a of alertas) {
+      const actual = mapa.get(a.docenteId) ?? { nombre: a.docenteNombre, periodos: [] };
+      actual.periodos.push(a);
+      mapa.set(a.docenteId, actual);
+    }
+    return [...mapa.entries()]
+      .map(([id, d]) => ({
+        id,
+        ...d,
+        periodos: d.periodos.sort(
+          (x, y) => (x.periodo === "dia" ? -1 : 1) - (y.periodo === "dia" ? -1 : 1),
+        ),
+        peor: Math.max(...d.periodos.map((p) => p.minutos)),
+      }))
+      .sort((a, b) => b.peor - a.peor);
+  }, [alertas]);
+  const mostrados = verTodas ? porDocente : porDocente.slice(0, VISIBLES);
+
   return (
     <section aria-label="Minutos perdidos" className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold">Minutos perdidos sobre el umbral</h2>
+        <div>
+          <h2 className="text-sm font-semibold">
+            Docentes que pasaron el límite de minutos perdidos
+          </h2>
+          <p className="text-muted-foreground text-xs">
+            La barra roja son los minutos perdidos y la raya negra, lo permitido.
+          </p>
+        </div>
         <p className="text-muted-foreground text-xs">
-          {alertas.length} {alertas.length === 1 ? "docente" : "docentes"} · de mayor a menor
+          {porDocente.length} {porDocente.length === 1 ? "docente" : "docentes"} · los que más
+          perdieron primero
         </p>
       </div>
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {mostradas.map((a) => {
-          const veces = a.minutos / Math.max(1, a.umbral);
-          const grave = veces >= 6;
-          return (
-            <li
-              key={`${a.docenteId}-${a.periodo}`}
-              className={cn(
-                "border-border/70 bg-card flex items-center gap-3 rounded-2xl border p-3 shadow-xs",
-                grave && "border-destructive/30",
-              )}
-            >
-              <div className="relative">
-                <Anillo minutos={a.minutos} maximo={maximo} grave={grave} />
-                <span className="absolute inset-0 flex items-center justify-center text-[11px] font-bold tabular-nums">
-                  {a.minutos}
-                </span>
-              </div>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold" title={a.docenteNombre}>
-                  {a.docenteNombre}
-                </p>
-                <p
-                  className={cn(
-                    "text-xs font-medium",
-                    grave ? "text-destructive" : "text-warning-text",
-                  )}
-                >
-                  {a.minutos} min {a.periodo === "dia" ? "hoy" : "esta semana"}
-                </p>
-                <p className="text-muted-foreground text-xs">
-                  Umbral {a.umbral} min · {veces.toFixed(1).replace(".0", "")}×
-                </p>
-              </div>
-            </li>
-          );
-        })}
+        {mostrados.map((d) => (
+          <li
+            key={d.id}
+            className={cn(
+              "border-destructive/25 bg-card space-y-3 rounded-2xl border p-3.5 shadow-xs",
+            )}
+          >
+            <p className="truncate text-sm font-semibold" title={d.nombre}>
+              {d.nombre}
+            </p>
+            {d.periodos.map((p) => (
+              <Periodo key={p.periodo} alerta={p} />
+            ))}
+          </li>
+        ))}
       </ul>
-      {ordenadas.length > VISIBLES && (
+      {porDocente.length > VISIBLES && (
         <Button type="button" variant="ghost" size="sm" onClick={() => setVerTodas((v) => !v)}>
-          {verTodas ? "Ver menos" : `Ver los ${ordenadas.length}`}
+          {verTodas ? "Ver menos" : `Ver los ${porDocente.length}`}
         </Button>
       )}
     </section>
