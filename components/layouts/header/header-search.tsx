@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useSidebar } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
+import { normalizarBusquedaMenu } from "../sidebar/filtrar-menu";
 
 function RenderSearchIcon({
   icon,
@@ -69,12 +70,14 @@ export function HeaderSearch({ sections }: HeaderSearchProps) {
   // Filtrar según query
   const filteredItems = React.useMemo(() => {
     if (!query.trim()) return allItems.slice(0, 8);
-    const q = query.toLowerCase().trim();
+    const q = normalizarBusquedaMenu(query);
+    const coincide = (texto: string) => normalizarBusquedaMenu(texto).includes(q);
     return allItems.filter(
       (item) =>
-        item.label.toLowerCase().includes(q) ||
-        (item.description && item.description.toLowerCase().includes(q)) ||
-        (item.sectionTitle && item.sectionTitle.toLowerCase().includes(q)),
+        coincide(item.label) ||
+        (item.description && coincide(item.description)) ||
+        (item.sectionTitle && coincide(item.sectionTitle)) ||
+        item.terminosBusqueda?.some(coincide),
     );
   }, [allItems, query]);
 

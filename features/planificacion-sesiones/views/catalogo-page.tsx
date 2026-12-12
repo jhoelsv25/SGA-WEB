@@ -37,6 +37,7 @@ export function CatalogoCurricularPage() {
         icon={Book02Icon}
         breadcrumbs={[
           { label: "Inicio", href: "/admin/dashboard" },
+          { label: "Tablas del sistema", href: "/admin/tablas" },
           { label: "Catálogo curricular" },
         ]}
       />

@@ -1,6 +1,7 @@
+import { ListViewIcon } from "@hugeicons/core-free-icons";
 import type { NavItem, NavSection } from "./types";
 import { adminNavigation } from "./admin";
-import { RUTAS_TABLAS } from "./tablas-sistema";
+import { RUTA_TABLAS_SISTEMA, RUTAS_TABLAS, seccionTablasSistema } from "./tablas-sistema";
 
 /** Ruta de inicio del panel; todo rol la ve. */
 export const RUTA_INICIO = "/admin/dashboard";
@@ -75,6 +76,7 @@ export const RUTAS_CON_PAGINA: ReadonlySet<string> = new Set([
   "/admin/indicadores",
   "/admin/mis-indicadores",
   "/admin/reportes",
+  RUTA_TABLAS_SISTEMA,
   ...RUTAS_TABLAS,
 ]);
 
@@ -83,6 +85,11 @@ interface OpcionesMenu {
   esAdministrador: boolean;
   /** Rutas asignadas al rol activo en Roles-Menú (`user.menuRoutes`). */
   menuRoutes?: readonly string[];
+}
+
+/** La portada hereda el acceso de los catálogos existentes. */
+export function tablasDelUsuario(opciones: OpcionesMenu) {
+  return seccionTablasSistema.items.filter(({ link }) => puedeAbrirRuta(link, opciones));
 }
 
 function filtrarItems(
@@ -134,7 +141,27 @@ export function menuDelUsuario({ esAdministrador, menuRoutes = [] }: OpcionesMen
   };
 
   return adminNavigation
-    .map((seccion) => {
+    .filter((seccion) => !esAdministrador || !seccion.ocultarAlAdministrador)
+    .map((seccion): NavSection => {
+      if (seccion === seccionTablasSistema) {
+        const tablas = tablasDelUsuario({ esAdministrador, menuRoutes });
+        return {
+          items:
+            tablas.length > 0
+              ? [
+                  {
+                    id: "admin-tablas-sistema",
+                    label: "Tablas del sistema",
+                    link: RUTA_TABLAS_SISTEMA,
+                    icon: ListViewIcon,
+                    rutasIncluidas: tablas.map(({ link }) => link),
+                    terminosBusqueda: tablas.map(({ label }) => label),
+                  },
+                ]
+              : [],
+        };
+      }
+
       const items = filtrarItems(seccion.items, esVisible, resolverEnlace);
       const [primero] = items;
       const aplanar = items.length === 1 && primero.mostrarHijosSiEsUnico && primero.items;
@@ -166,6 +193,9 @@ export function puedeAbrirRuta(
   pathname: string,
   { esAdministrador, menuRoutes = [] }: OpcionesMenu,
 ): boolean {
+  if (pathname === RUTA_TABLAS_SISTEMA || pathname === `${RUTA_TABLAS_SISTEMA}/`) {
+    return tablasDelUsuario({ esAdministrador, menuRoutes }).length > 0;
+  }
   if (RUTAS_LIBRES.some((ruta) => dentroDe(pathname, ruta))) return true;
 
   const coincidencias = hojas(adminNavigation.flatMap((seccion) => seccion.items)).flatMap((item) =>

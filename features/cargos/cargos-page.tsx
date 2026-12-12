@@ -13,7 +13,7 @@ export function CargosPage() {
         icon={IdVerifiedIcon}
         breadcrumbs={[
           { label: "Inicio", href: "/admin/dashboard" },
-          { label: "Roles y Permisos", href: "/admin/roles" },
+          { label: "Tablas del sistema", href: "/admin/tablas" },
           { label: "Cargos" },
         ]}
       />

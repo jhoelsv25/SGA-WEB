@@ -1,7 +1,7 @@
 import type { NavItem, NavSection } from "@/config/navigation/types";
 
 /** Minúsculas y sin tildes: «matricula» encuentra «Matrícula». */
-const normalizar = (texto: string) =>
+export const normalizarBusquedaMenu = (texto: string) =>
   texto
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
@@ -13,13 +13,13 @@ const normalizar = (texto: string) =>
  * se muestran todas sus opciones.
  */
 export function filtrarMenu(sections: NavSection[], busqueda: string): NavSection[] {
-  const q = normalizar(busqueda);
+  const q = normalizarBusquedaMenu(busqueda);
   if (!q) return sections;
-  const coincide = (texto?: string) => Boolean(texto) && normalizar(texto!).includes(q);
+  const coincide = (texto?: string) => Boolean(texto) && normalizarBusquedaMenu(texto!).includes(q);
 
   const filtrar = (items: NavItem[]): NavItem[] =>
     items.flatMap((item) => {
-      if (coincide(item.label)) return [item];
+      if (coincide(item.label) || item.terminosBusqueda?.some(coincide)) return [item];
       const hijos = item.items ? filtrar(item.items) : [];
       return hijos.length > 0 ? [{ ...item, items: hijos }] : [];
     });
