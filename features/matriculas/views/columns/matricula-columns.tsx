@@ -66,9 +66,12 @@ export function getMatriculaColumns({
         const est = row.original.estudiante;
         return (
           <div className="flex flex-col">
-            <span className="text-foreground text-sm font-medium">
+            <Link
+              href={`/admin/estudiantes/${est.id}`}
+              className="text-foreground hover:text-primary text-sm font-medium transition-colors hover:underline"
+            >
               {est.apellidos}, {est.nombres}
-            </span>
+            </Link>
             <span className="text-muted-foreground font-mono text-xs">
               Doc: {est.numeroDocumento} {est.codigo ? `· SIAGIE: ${est.codigo}` : ""}
             </span>
