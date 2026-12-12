@@ -48,32 +48,32 @@ import type { NavSection } from "./types";
  * Catálogo único del menú lateral. Primero lo personal («Mi espacio»), luego la gestión en el
  * orden del año escolar y, al final, seguridad y sistema.
  */
-const seccionesUnaSolaEntrada: ReadonlySet<string> = new Set([
-  "Asistencia",
-  "Evaluación y convivencia",
-  "Aula virtual",
-  "Reportes e indicadores",
-  "Comunicación",
-  "Seguridad y accesos",
-  "Kiosko y sesiones",
-]);
+/** Secciones con varias opciones: se muestran bajo su título como una sola entrada, con este nombre. */
+const ENTRADA_DE_SECCION: Readonly<Record<string, string>> = {
+  Asistencia: "Control de asistencia",
+  "Evaluación y convivencia": "Libretas y conducta",
+  "Aula virtual": "Materiales y fechas",
+  "Reportes e indicadores": "Reportes",
+  Comunicación: "Comunicados",
+  "Seguridad y accesos": "Usuarios y accesos",
+  "Kiosko y sesiones": "Kioskos y marcaciones",
+};
 
 /**
- * Una sección con varias opciones se muestra en el menú como una sola entrada y sus opciones se abren
- * desde las pestañas de dentro. Las opciones siguen en el árbol: de ahí salen los permisos y las rutas.
+ * La sección conserva su título y sus opciones se abren desde las pestañas de la entrada. Las opciones
+ * siguen en el árbol: de ahí salen los permisos y las rutas.
  */
 function aUnaSolaEntrada(seccion: NavSection): NavSection {
   const [primera] = seccion.items;
-  if (!seccion.title || !seccionesUnaSolaEntrada.has(seccion.title) || !primera) return seccion;
-  // Sin título de sección: la entrada ya lleva el mismo nombre y no se repetiría.
+  const etiqueta = seccion.title ? ENTRADA_DE_SECCION[seccion.title] : undefined;
+  if (!seccion.title || !etiqueta || !primera) return seccion;
   return {
     ...seccion,
-    title: undefined,
     items: [
       {
         id: `grupo-${seccion.title.toLowerCase().replace(/[^a-z]+/g, "-")}`,
         unaSolaEntrada: true,
-        label: seccion.title,
+        label: etiqueta,
         link: primera.link,
         icon: primera.icon,
         roles: ["admin"],
