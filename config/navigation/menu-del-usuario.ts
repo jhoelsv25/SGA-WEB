@@ -111,9 +111,20 @@ function filtrarItems(
   });
 }
 
+/** Pantallas que la API abre a cualquier sesión: no dependen de Roles-Menú y aparecen en el menú de todo rol. */
+const RUTAS_LIBRES = [
+  RUTA_INICIO,
+  RUTA_CALENDARIO,
+  "/admin/notificaciones",
+  "/admin/comunicados",
+  "/admin/conducta",
+] as const;
+
+const RUTAS_LIBRES_SET: ReadonlySet<string> = new Set(RUTAS_LIBRES);
+
 /**
  * Menú del rol activo: catálogo único filtrado por las páginas que existen y, salvo para
- * el Administrador, por las rutas asignadas en Roles-Menú.
+ * el Administrador y las rutas libres, por las rutas asignadas en Roles-Menú.
  */
 export function menuDelUsuario({ esAdministrador, menuRoutes = [] }: OpcionesMenu): NavSection[] {
   const asignadas = new Set(menuRoutes);
@@ -121,7 +132,7 @@ export function menuDelUsuario({ esAdministrador, menuRoutes = [] }: OpcionesMen
   const esVisible = (item: NavItem) => {
     if (!RUTAS_CON_PAGINA.has(item.link)) return false;
     if (item.ocultarAlAdministrador && esAdministrador) return false;
-    if (item.link === RUTA_INICIO || item.link === RUTA_CALENDARIO || esAdministrador) return true;
+    if (RUTAS_LIBRES_SET.has(item.link) || esAdministrador) return true;
     if (asignadas.has(item.rutaPermiso ?? item.link)) return true;
     return Boolean(
       item.rutasIncluidas?.some((ruta) => RUTAS_CON_PAGINA.has(ruta) && asignadas.has(ruta)),
@@ -131,8 +142,7 @@ export function menuDelUsuario({ esAdministrador, menuRoutes = [] }: OpcionesMen
   const resolverEnlace = (item: NavItem): NavItem => {
     if (
       esAdministrador ||
-      item.link === RUTA_INICIO ||
-      item.link === RUTA_CALENDARIO ||
+      RUTAS_LIBRES_SET.has(item.link) ||
       asignadas.has(item.rutaPermiso ?? item.link)
     ) {
       return item;
@@ -172,15 +182,6 @@ export function menuDelUsuario({ esAdministrador, menuRoutes = [] }: OpcionesMen
     })
     .filter((seccion) => seccion.items.length > 0);
 }
-
-/** Pantallas que la API abre a cualquier sesión: no dependen de Roles-Menú. */
-const RUTAS_LIBRES = [
-  RUTA_INICIO,
-  RUTA_CALENDARIO,
-  "/admin/notificaciones",
-  "/admin/comunicados",
-  "/admin/conducta",
-];
 
 const dentroDe = (pathname: string, ruta: string) =>
   pathname === ruta || pathname.startsWith(`${ruta}/`);
