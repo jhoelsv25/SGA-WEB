@@ -67,7 +67,14 @@ function formatearFechaHoraLima(valor: string): string {
   });
 }
 
-function fechaDiaDeSemanaLima(diaSemana: number, referencia: Date): string | null {
+function formatearFechaIsoCorta(fechaIso?: string | null): string | null {
+  if (!fechaIso) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(fechaIso);
+  if (!match) return null;
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
+function fechaIsoDiaDeSemanaLima(diaSemana: number, referencia: Date): string | null {
   if (diaSemana < 1 || diaSemana > 7) return null;
   const partes = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Lima",
@@ -87,7 +94,7 @@ function fechaDiaDeSemanaLima(diaSemana: number, referencia: Date): string | nul
   objetivo.setUTCDate(lunes.getUTCDate() + (diaSemana - 1));
   const dd = String(objetivo.getUTCDate()).padStart(2, "0");
   const mm = String(objetivo.getUTCMonth() + 1).padStart(2, "0");
-  return `${dd}/${mm}`;
+  return `${objetivo.getUTCFullYear()}-${mm}-${dd}`;
 }
 
 function inicialesDe(nombre: string): string {
@@ -99,6 +106,7 @@ function inicialesDe(nombre: string): string {
 
 function etiquetaBloque(params: {
   diaSemana: number | null;
+  fechaClase?: string | null;
   horaInicio: string | null;
   horaFin: string | null;
   cursoNombre: string | null;
@@ -108,11 +116,17 @@ function etiquetaBloque(params: {
   const nombreDia = params.diaSemana
     ? (NOMBRES_DIA[params.diaSemana] ?? `Día ${params.diaSemana}`)
     : null;
-  const fechaCorta =
-    params.diaSemana && params.referenciaFecha
-      ? fechaDiaDeSemanaLima(params.diaSemana, params.referenciaFecha)
-      : null;
-  const diaConFecha = nombreDia ? (fechaCorta ? `${nombreDia} ${fechaCorta}` : nombreDia) : null;
+  const isoResuelto =
+    params.fechaClase ??
+    (params.diaSemana && params.referenciaFecha
+      ? fechaIsoDiaDeSemanaLima(params.diaSemana, params.referenciaFecha)
+      : null);
+  const fechaCorta = formatearFechaIsoCorta(isoResuelto);
+  const diaConFecha = nombreDia
+    ? fechaCorta
+      ? `${nombreDia} ${fechaCorta}`
+      : nombreDia
+    : fechaCorta;
   const partes = [
     diaConFecha,
     params.horaInicio && params.horaFin ? `${params.horaInicio}–${params.horaFin}` : null,
@@ -157,11 +171,18 @@ export function HistoricoObservacionesHorario({
     const texto = contenido.trim();
     const url = documentoUrl.trim();
     if (!texto || crear.isPending) return;
+    const fechaClaseEnviar =
+      bloqueSeleccionado?.fechaClase ??
+      (bloqueSeleccionado?.diaSemana
+        ? fechaIsoDiaDeSemanaLima(bloqueSeleccionado.diaSemana, new Date())
+        : null);
+
     crear.mutate(
       {
         seccionId,
         payload: {
           horarioId: bloqueSeleccionado?.id,
+          ...(fechaClaseEnviar ? { fechaClase: fechaClaseEnviar } : {}),
           tipo,
           contenido: texto,
           ...(url ? { documentoUrl: url } : {}),
@@ -210,6 +231,7 @@ export function HistoricoObservacionesHorario({
                 <p className="text-primary font-semibold">
                   {etiquetaBloque({
                     diaSemana: bloqueSeleccionado.diaSemana,
+                    fechaClase: bloqueSeleccionado.fechaClase,
                     horaInicio: bloqueSeleccionado.horaInicio,
                     horaFin: bloqueSeleccionado.horaFin,
                     cursoNombre: bloqueSeleccionado.cursoNombre ?? "Clase",
@@ -342,6 +364,7 @@ export function HistoricoObservacionesHorario({
               const metaTipo = TIPOS.find((t) => t.id === obs.tipo) ?? TIPOS[0];
               const bloqueLabel = etiquetaBloque({
                 diaSemana: obs.diaSemana,
+                fechaClase: obs.fechaClase,
                 horaInicio: obs.horaInicio,
                 horaFin: obs.horaFin,
                 cursoNombre: obs.cursoNombre,

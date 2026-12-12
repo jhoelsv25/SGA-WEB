@@ -104,7 +104,9 @@ export function HorariosPage() {
   const [propuestaIa, setPropuestaIa] = useState<PropuestaHorarioIaResponse | null>(null);
   const [modalHorasOpen, setModalHorasOpen] = useState(false);
   const [modalObservacionesOpen, setModalObservacionesOpen] = useState(false);
-  const [bloqueObservacion, setBloqueObservacion] = useState<BloqueHorario | null>(null);
+  const [bloqueObservacion, setBloqueObservacion] = useState<
+    (BloqueHorario & { fechaClase?: string | null }) | null
+  >(null);
   const { data: observacionesHorario = [] } = useObservacionesHorarioQuery(seccionId);
 
   const cargaItems = useMemo(() => cargaData?.items ?? [], [cargaData]);
@@ -484,8 +486,8 @@ export function HorariosPage() {
                 }}
                 onEditarBloque={(b) => dialogs.abrirEditarBloque(b)}
                 onEliminarBloque={(b) => dialogs.abrirEliminarBloque(b)}
-                onObservarBloque={(b) => {
-                  setBloqueObservacion(b);
+                onObservarBloque={(b, fechaClase) => {
+                  setBloqueObservacion({ ...b, fechaClase: fechaClase ?? null });
                   setModalObservacionesOpen(true);
                 }}
                 onProponerGrilla={() => dialogs.setProponerModalOpen(true)}

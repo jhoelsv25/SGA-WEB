@@ -208,6 +208,7 @@ export interface DocenteDetalle {
     id: string;
     seccionId: string;
     horarioId: string | null;
+    fechaClase?: string | null;
     diaSemana: number | null;
     horaInicio: string | null;
     horaFin: string | null;

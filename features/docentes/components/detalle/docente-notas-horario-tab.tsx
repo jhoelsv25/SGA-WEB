@@ -37,13 +37,19 @@ const NOMBRES_DIA: Record<number, string> = {
   7: "Domingo",
 };
 
-function formatearFechaHoraLima(valor: string): string {
+function parsearFechaUtc(valor: string): Date | null {
   const normalizado = valor.includes("T") ? valor : valor.replace(" ", "T");
   const conZona = /[zZ]|[+-]\d{2}:?\d{2}$/.test(normalizado) ? normalizado : `${normalizado}Z`;
   const fecha = new Date(conZona);
-  if (Number.isNaN(fecha.getTime())) return valor;
+  return Number.isNaN(fecha.getTime()) ? null : fecha;
+}
+
+function formatearFechaHoraLima(valor: string): string {
+  const fecha = parsearFechaUtc(valor);
+  if (!fecha) return valor;
   return fecha.toLocaleString("es-PE", {
     timeZone: "America/Lima",
+    weekday: "short",
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -51,6 +57,39 @@ function formatearFechaHoraLima(valor: string): string {
     minute: "2-digit",
     hour12: true,
   });
+}
+
+function resolverFechaBloqueCorta(
+  diaSemana: number | null,
+  fechaClase: string | null | undefined,
+  creadoEn: string,
+): string | null {
+  if (fechaClase) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(fechaClase);
+    if (match) return `${match[3]}/${match[2]}/${match[1]}`;
+  }
+  if (!diaSemana || diaSemana < 1 || diaSemana > 7) return null;
+  const ref = parsearFechaUtc(creadoEn);
+  if (!ref) return null;
+  const partes = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Lima",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(ref);
+  const y = Number(partes.find((p) => p.type === "year")?.value);
+  const m = Number(partes.find((p) => p.type === "month")?.value);
+  const d = Number(partes.find((p) => p.type === "day")?.value);
+  if (!y || !m || !d) return null;
+  const base = new Date(Date.UTC(y, m - 1, d));
+  const diaIso = base.getUTCDay() === 0 ? 7 : base.getUTCDay();
+  const lunes = new Date(base);
+  lunes.setUTCDate(base.getUTCDate() - (diaIso - 1));
+  const objetivo = new Date(lunes);
+  objetivo.setUTCDate(lunes.getUTCDate() + (diaSemana - 1));
+  const dd = String(objetivo.getUTCDate()).padStart(2, "0");
+  const mm = String(objetivo.getUTCMonth() + 1).padStart(2, "0");
+  return `${dd}/${mm}/${objetivo.getUTCFullYear()}`;
 }
 
 function inicialesDe(nombre: string): string {
@@ -71,13 +110,17 @@ export function DocenteNotasHorarioTab({
   const notasFiltradas = React.useMemo(() => {
     const q = busqueda.trim().toLowerCase();
     if (!q) return observacionesHorario;
-    return observacionesHorario.filter(
-      (n) =>
+    return observacionesHorario.filter((n) => {
+      const fechaFmt = resolverFechaBloqueCorta(n.diaSemana, n.fechaClase, n.creadoEn) ?? "";
+      return (
         n.contenido.toLowerCase().includes(q) ||
         n.autorNombre.toLowerCase().includes(q) ||
         (n.cursoNombre && n.cursoNombre.toLowerCase().includes(q)) ||
-        n.seccionNombre.toLowerCase().includes(q),
-    );
+        n.seccionNombre.toLowerCase().includes(q) ||
+        fechaFmt.toLowerCase().includes(q) ||
+        (n.fechaClase ?? "").toLowerCase().includes(q)
+      );
+    });
   }, [observacionesHorario, busqueda]);
 
   const totalPaginas = Math.max(1, Math.ceil(notasFiltradas.length / TAMANO_PAGINA));
@@ -122,8 +165,18 @@ export function DocenteNotasHorarioTab({
           {visibles.map((obs) => {
             const metaTipo = TIPO_NOTA_CONFIG[obs.tipo] ?? TIPO_NOTA_CONFIG.observacion;
             const diaTexto = obs.diaSemana ? NOMBRES_DIA[obs.diaSemana] : null;
+            const fechaBloque = resolverFechaBloqueCorta(
+              obs.diaSemana,
+              obs.fechaClase,
+              obs.creadoEn,
+            );
+            const diaConFecha = diaTexto
+              ? fechaBloque
+                ? `${diaTexto} ${fechaBloque}`
+                : diaTexto
+              : fechaBloque;
             const bloqueTexto = [
-              diaTexto,
+              diaConFecha,
               obs.horaInicio && obs.horaFin ? `${obs.horaInicio}–${obs.horaFin}` : null,
               obs.cursoNombre,
               obs.seccionNombre,
