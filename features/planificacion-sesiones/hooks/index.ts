@@ -27,6 +27,7 @@ import {
   getPredeterminados,
   getPlanificacionSupervision,
   getSemana,
+  getTemasPrevios,
   guardarPlanificacion,
   marcarLista,
   registrarHorasReales,
@@ -242,6 +243,15 @@ export function useComentarPlanificacion(id: string) {
       void qc.invalidateQueries({ queryKey: planKeys.supervisionDetalle(id) });
     },
     onError: (e: Error) => toast.error(e.message),
+  });
+}
+
+/** Temas que el docente ya usó (autocompletar); se piden una vez por sesión de trabajo. */
+export function useTemasPrevios() {
+  return useQuery({
+    queryKey: [...planKeys.all, "temas"],
+    queryFn: getTemasPrevios,
+    staleTime: 5 * 60_000,
   });
 }
 

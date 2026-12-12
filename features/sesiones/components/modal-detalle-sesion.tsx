@@ -11,6 +11,7 @@ import {
 } from "@/features/planificacion-sesiones/hooks";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { tieneDocumento } from "@/features/planificacion-sesiones/utils";
 import { formatDate } from "@/lib/formatters/date";
 import { HistorialComentariosSesion } from "./comentarios-sesion";
 import { EnlacesJustificacion } from "./enlaces-justificacion";
@@ -39,7 +40,10 @@ function PlanificacionDeSesion({ id }: { id: string }) {
   if (!data) return <p className="text-muted-foreground text-sm">No se pudo cargar.</p>;
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium">{data.titulo}</p>
+      <p className="text-sm font-semibold">{data.titulo}</p>
+      {data.detalle && (
+        <p className="text-muted-foreground text-sm whitespace-pre-wrap">{data.detalle}</p>
+      )}
       {data.comentarios.length === 0 ? (
         <p className="text-muted-foreground text-xs">Sin comentarios todavía.</p>
       ) : (
@@ -69,12 +73,14 @@ function PlanificacionDeSesion({ id }: { id: string }) {
           Comentar
         </Button>
       </div>
-      <Link
-        href={`/admin/sesiones-hoy/planificacion/${id}`}
-        className="text-primary text-xs font-medium underline-offset-2 hover:underline"
-      >
-        Abrir la planificación completa
-      </Link>
+      {tieneDocumento(data) && (
+        <Link
+          href={`/admin/sesiones-hoy/planificacion/${id}`}
+          className="text-primary text-xs font-medium underline-offset-2 hover:underline"
+        >
+          Ver documento de la sesión
+        </Link>
+      )}
     </div>
   );
 }

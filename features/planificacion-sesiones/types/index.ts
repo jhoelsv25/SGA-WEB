@@ -101,6 +101,7 @@ export interface Planificacion {
   numero: number | null;
   unidad: string | null;
   titulo: string;
+  detalle: string | null;
   proposito: string | null;
   evidencia: string | null;
   criterios: string[];
@@ -193,6 +194,7 @@ export interface GuardarPlanificacionPayload {
   numero?: number;
   unidad?: string;
   titulo: string;
+  detalle?: string;
   proposito?: string;
   evidencia?: string;
   criterios?: string[];
