@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { PlusSignIcon } from "@hugeicons/core-free-icons";
+import { Calendar03Icon, PlusSignIcon } from "@hugeicons/core-free-icons";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { PageState } from "@/components/common/page-state";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { useAnioLectivo } from "@/features/anio-escolar/anio-lectivo-context";
 import { useListFilters } from "@/hooks/use-list-filters";
 import { calendarioFilterDefs } from "./config";
 import { EventoModal } from "./components/modals/evento-modal";
+import { FeriadosModal } from "./components/modals/feriados-modal";
 import {
   useCalendarioQuery,
   useDeleteEventoMutation,
@@ -38,6 +39,7 @@ export function CalendarioPage() {
     dia?: string;
   }>(null);
   const [aEliminar, setAEliminar] = React.useState<EventoCalendario | null>(null);
+  const [verFeriados, setVerFeriados] = React.useState(false);
 
   const data = consulta.data;
   const anioVisible = cursor.anio ?? (data ? Number(data.desde.slice(0, 4)) : undefined);
@@ -88,14 +90,24 @@ export function CalendarioPage() {
             puedeRegistrar={puedeRegistrar}
             acciones={
               puedeRegistrar ? (
-                <Button
-                  variant="outline"
-                  onClick={() => setFormulario({})}
-                  className="bg-card h-12 gap-2 self-start rounded-2xl px-5 text-sm font-semibold shadow-md"
-                >
-                  <HugeiconsIcon icon={PlusSignIcon} className="text-primary size-5" />
-                  Registrar evento
-                </Button>
+                <div className="flex flex-wrap gap-2 self-start">
+                  <Button
+                    variant="outline"
+                    onClick={() => setFormulario({})}
+                    className="bg-card h-12 gap-2 rounded-2xl px-5 text-sm font-semibold shadow-md"
+                  >
+                    <HugeiconsIcon icon={PlusSignIcon} className="text-primary size-5" />
+                    Registrar evento
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => setVerFeriados(true)}
+                    className="bg-card h-12 gap-2 rounded-2xl px-5 text-sm font-semibold shadow-md"
+                  >
+                    <HugeiconsIcon icon={Calendar03Icon} className="text-primary size-5" />
+                    Feriados
+                  </Button>
+                </div>
               ) : null
             }
             onMesAnterior={() => {
@@ -136,15 +148,22 @@ export function CalendarioPage() {
         dia={formulario?.dia}
         anioAcademicoId={data?.anioAcademicoId ?? ""}
       />
+      {verFeriados && (
+        <FeriadosModal
+          open
+          onOpenChange={setVerFeriados}
+          anioInicial={anioVisible ?? new Date().getFullYear()}
+        />
+      )}
       <ConfirmDialog
         open={aEliminar !== null}
         onOpenChange={(abierto) => {
           if (!abierto) setAEliminar(null);
         }}
-        title="Eliminar evento"
-        description={`Se quitará «${aEliminar?.titulo ?? ""}» del calendario escolar.`}
+        title="Dar de baja el evento"
+        description={`«${aEliminar?.titulo ?? ""}» dejará de contar en el calendario escolar. No se borra: queda en el historial.`}
         variant="danger"
-        confirmText="Eliminar"
+        confirmText="Dar de baja"
         onConfirm={() => {
           if (aEliminar) eliminar.mutate(aEliminar.id);
         }}

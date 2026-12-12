@@ -140,7 +140,7 @@ export function PanelDetalle({
                 </Button>
                 <Button variant="outline" className="h-11 gap-2" onClick={() => onEliminar(evento)}>
                   <HugeiconsIcon icon={Delete02Icon} className="size-4" />
-                  Eliminar
+                  Dar de baja
                 </Button>
               </>
             ) : dia ? (
