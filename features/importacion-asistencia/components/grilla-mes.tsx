@@ -78,7 +78,8 @@ export function GrillaMes({
   onEditarDia: (empleado: EmpleadoImportado, dia: DiaImportado) => void;
   onVincular: (empleado: EmpleadoImportado) => void;
 }) {
-  const personal = detalle.empleados.filter((e) => !e.ignorado);
+  // Todos los del archivo, en el orden del Excel: vinculados, sin vincular e ignorados.
+  const personal = detalle.empleados;
   return (
     <div className="border-border/70 bg-card max-h-[70vh] overflow-auto rounded-2xl border">
       <table className="border-separate border-spacing-0 text-sm">
@@ -113,9 +114,9 @@ export function GrillaMes({
         </thead>
         <tbody>
           {personal.map((empleado) => (
-            <tr key={empleado.codigo} className="group">
+            <tr key={empleado.codigo} className={cn("group", empleado.ignorado && "opacity-70")}>
               <th className="bg-card group-hover:bg-muted border-border/70 sticky left-0 z-10 min-w-56 border-r border-b px-3 py-1.5 text-left font-normal">
-                {empleado.persona ? (
+                {empleado.persona && !empleado.ignorado ? (
                   <div>
                     <p className="leading-tight font-semibold">{empleado.persona.nombre}</p>
                     <p className="text-muted-foreground text-xs">
@@ -123,6 +124,24 @@ export function GrillaMes({
                       {empleado.persona.tipo === "docentes" ? "Docente" : "Administrativo"}
                     </p>
                   </div>
+                ) : empleado.ignorado ? (
+                  <button
+                    type="button"
+                    disabled={!editable}
+                    onClick={() => onVincular(empleado)}
+                    className="text-left"
+                  >
+                    <p className="text-muted-foreground leading-tight font-semibold">
+                      {empleado.nombreReloj || "Sin nombre"}
+                      <span className="bg-muted ml-2 rounded px-1.5 py-0.5 text-[10px] font-medium uppercase">
+                        Ignorado
+                      </span>
+                    </p>
+                    <p className="text-muted-foreground text-xs">
+                      Código {empleado.codigo}
+                      {editable && " · clic para vincular"}
+                    </p>
+                  </button>
                 ) : (
                   <button
                     type="button"
@@ -148,19 +167,32 @@ export function GrillaMes({
                   onClick={() => onEditarDia(empleado, dia)}
                 />
               ))}
-              <td className="border-border/70 border-b border-l px-3 text-center font-semibold tabular-nums">
-                <span
-                  className={cn(empleado.totales.tardanzas > 0 && "text-red-600 dark:text-red-400")}
+              {empleado.persona && !empleado.ignorado ? (
+                <>
+                  <td className="border-border/70 border-b border-l px-3 text-center font-semibold tabular-nums">
+                    <span
+                      className={cn(
+                        empleado.totales.tardanzas > 0 && "text-red-600 dark:text-red-400",
+                      )}
+                    >
+                      {empleado.totales.tardanzas}
+                    </span>
+                  </td>
+                  <td className="border-border/70 border-b px-3 text-center tabular-nums">
+                    {empleado.totales.minutosTotales}
+                  </td>
+                  <td className="border-border/70 border-b px-3 text-center font-semibold whitespace-nowrap tabular-nums">
+                    {textoDescuento(empleado)}
+                  </td>
+                </>
+              ) : (
+                <td
+                  colSpan={3}
+                  className="border-border/70 text-muted-foreground border-b border-l px-3 text-center text-xs"
                 >
-                  {empleado.totales.tardanzas}
-                </span>
-              </td>
-              <td className="border-border/70 border-b px-3 text-center tabular-nums">
-                {empleado.totales.minutosTotales}
-              </td>
-              <td className="border-border/70 border-b px-3 text-center font-semibold whitespace-nowrap tabular-nums">
-                {textoDescuento(empleado)}
-              </td>
+                  {empleado.ignorado ? "No se calcula (ignorado)" : "Sin vincular"}
+                </td>
+              )}
             </tr>
           ))}
         </tbody>

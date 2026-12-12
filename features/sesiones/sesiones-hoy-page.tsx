@@ -24,6 +24,7 @@ import {
   ModalCorregirTema,
   ModalReemplazo,
   SalidasSinFirma,
+  TarjetasSesionesHoy,
   useContingenciaDisponible,
   useEdicionTemaDisponible,
 } from "./components";
@@ -51,6 +52,7 @@ export function SesionesHoyPage() {
     "todas" | "alertas" | "firmadas" | "pendientes"
   >("todas");
 
+  const [vista, setVista] = React.useState<"tarjetas" | "lista">("tarjetas");
   const [filtroSeccion, setFiltroSeccion] = React.useState(TODAS);
   const [filtroDocente, setFiltroDocente] = React.useState(TODAS);
 
@@ -62,19 +64,18 @@ export function SesionesHoyPage() {
     setARegistrarAusencia(sesion);
   }, []);
 
-  const columns = React.useMemo(
-    () =>
-      getSesionesHoyColumns({
-        puedeGestionar,
-        puedeGestionarAusencias,
-        onReemplazo: handleReemplazo,
-        onRegistrarAusencia: handleRegistrarAusencia,
-        onHorasReales: setAHorasReales,
-        puedeFirmarContingencia,
-        onContingencia: setAFirmar,
-        puedeCorregirTema,
-        onCorregirTema: setACorregirTema,
-      }),
+  const opcionesAcciones = React.useMemo(
+    () => ({
+      puedeGestionar,
+      puedeGestionarAusencias,
+      onReemplazo: handleReemplazo,
+      onRegistrarAusencia: handleRegistrarAusencia,
+      onHorasReales: setAHorasReales,
+      puedeFirmarContingencia,
+      onContingencia: setAFirmar,
+      puedeCorregirTema,
+      onCorregirTema: setACorregirTema,
+    }),
     [
       puedeGestionar,
       puedeGestionarAusencias,
@@ -84,6 +85,7 @@ export function SesionesHoyPage() {
       handleRegistrarAusencia,
     ],
   );
+  const columns = React.useMemo(() => getSesionesHoyColumns(opcionesAcciones), [opcionesAcciones]);
 
   // Cálculos de métricas ejecutivas
   const metricas = React.useMemo(() => {
@@ -353,23 +355,47 @@ export function SesionesHoyPage() {
               />
             </div>
 
-            {/* Tabla de Sesiones */}
-            <DataTable
-              // Al cambiar un filtro se vuelve a la primera página
-              key={[busqueda, filtroEstado, filtroSeccion, filtroDocente].join("|")}
-              columns={columns}
-              data={sesionesFiltradas}
-              conservarPagina
-              caption="Supervisión en vivo de sesiones de clase del día"
-              emptyState={{
-                title: hayFiltros
-                  ? "No se encontraron sesiones"
-                  : "No hay sesiones programadas hoy",
-                description: hayFiltros
-                  ? "Prueba cambiando el término de búsqueda o el filtro seleccionado."
-                  : "Puede ser un día sin clases, vacaciones o aún no hay horarios con docente.",
-              }}
-            />
+            <div
+              role="tablist"
+              aria-label="Forma de ver las sesiones"
+              className="bg-muted/70 border-border/50 inline-flex w-fit rounded-xl border p-1"
+            >
+              {(["tarjetas", "lista"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="tab"
+                  aria-selected={vista === v}
+                  onClick={() => setVista(v)}
+                  className={`rounded-lg px-4 py-1.5 text-xs font-bold transition-all ${
+                    vista === v ? "bg-card text-foreground shadow-xs" : "text-muted-foreground"
+                  }`}
+                >
+                  {v === "tarjetas" ? "Horario del día" : "Lista"}
+                </button>
+              ))}
+            </div>
+
+            {vista === "tarjetas" ? (
+              <TarjetasSesionesHoy sesiones={sesionesFiltradas} opciones={opcionesAcciones} />
+            ) : (
+              <DataTable
+                // Al cambiar un filtro se vuelve a la primera página
+                key={[busqueda, filtroEstado, filtroSeccion, filtroDocente].join("|")}
+                columns={columns}
+                data={sesionesFiltradas}
+                conservarPagina
+                caption="Supervisión en vivo de sesiones de clase del día"
+                emptyState={{
+                  title: hayFiltros
+                    ? "No se encontraron sesiones"
+                    : "No hay sesiones programadas hoy",
+                  description: hayFiltros
+                    ? "Prueba cambiando el término de búsqueda o el filtro seleccionado."
+                    : "Puede ser un día sin clases, vacaciones o aún no hay horarios con docente.",
+                }}
+              />
+            )}
           </div>
         )}
       </PageState>

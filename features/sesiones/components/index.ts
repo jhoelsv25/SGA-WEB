@@ -11,3 +11,4 @@ export * from "./mis-sesiones-columns";
 export * from "./sesiones-hoy-columns";
 export * from "./enlaces-justificacion";
 export * from "./historial-justificaciones";
+export * from "./tarjetas-sesiones-hoy";

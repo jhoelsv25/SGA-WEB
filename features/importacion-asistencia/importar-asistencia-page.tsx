@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 import { GrillaMes } from "./components/grilla-mes";
 import { ModalEditarDia } from "./components/modal-editar-dia";
 import { ModalVincular } from "./components/modal-vincular";
@@ -27,11 +28,28 @@ import {
 import type { DiaImportado, EmpleadoImportado, EstadoImportacion } from "./types";
 
 const ETIQUETA_ESTADO: Record<EstadoImportacion, string> = {
-  borrador: "Borrador (sin confirmar)",
+  borrador: "Borrador",
   confirmada: "Confirmada",
   cerrada: "Cerrada",
   reemplazada: "Reemplazada",
 };
+
+/** Un color por estado: verde vigente, ámbar sin confirmar, rojo cerrada y gris la que ya no rige. */
+const COLOR_ESTADO: Record<EstadoImportacion, string> = {
+  confirmada: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200",
+  borrador: "bg-amber-500/20 text-amber-800 dark:text-amber-200",
+  cerrada: "bg-red-500/15 text-red-800 dark:text-red-200",
+  reemplazada: "bg-muted text-muted-foreground",
+};
+
+/** «2026-10» → «Octubre 2026». */
+function nombreDelMes(mes: string): string {
+  const nombre = new Date(`${mes}-01T12:00:00`).toLocaleDateString("es-PE", {
+    month: "long",
+    year: "numeric",
+  });
+  return (nombre.charAt(0).toUpperCase() + nombre.slice(1)).replace(" de ", " ");
+}
 
 const mesActual = () => new Date().toISOString().slice(0, 7);
 
@@ -131,14 +149,22 @@ export function ImportarAsistenciaPage() {
         <section className="flex flex-wrap items-center gap-2">
           <span className="text-muted-foreground text-sm">Importaciones:</span>
           {lista.data?.map((i) => (
-            <Button
+            <button
               key={i.id}
-              size="sm"
-              variant={i.id === importacionId ? "default" : "outline"}
+              type="button"
+              title={`${i.codigo} · ${i.nombreArchivo}`}
               onClick={() => setImportacionId(i.id)}
+              className={cn(
+                "rounded-full px-3.5 py-1.5 text-sm font-semibold transition",
+                COLOR_ESTADO[i.estado],
+                i.id === importacionId
+                  ? "ring-foreground/60 ring-2 ring-offset-2"
+                  : "opacity-80 hover:opacity-100",
+              )}
             >
-              {i.codigo} · {ETIQUETA_ESTADO[i.estado]}
-            </Button>
+              {nombreDelMes(i.mes)} · {ETIQUETA_ESTADO[i.estado]}
+              <span className="ml-2 text-xs font-normal opacity-70">{i.codigo.slice(-3)}</span>
+            </button>
           ))}
         </section>
       )}
@@ -221,30 +247,6 @@ export function ImportarAsistenciaPage() {
                 onEditarDia={(empleado, dia) => setEditando({ empleado, dia })}
                 onVincular={setVinculando}
               />
-
-              {datos.empleados.some((e) => e.ignorado) && (
-                <details className="text-sm">
-                  <summary className="text-muted-foreground cursor-pointer">
-                    Códigos ignorados ({datos.resumen.ignorados})
-                  </summary>
-                  <ul className="mt-2 space-y-1">
-                    {datos.empleados
-                      .filter((e) => e.ignorado)
-                      .map((e) => (
-                        <li key={e.codigo} className="flex items-center gap-3">
-                          <span>
-                            {e.codigo} · {e.nombreReloj || "sin nombre"} — {e.motivoIgnorado}
-                          </span>
-                          {esBorrador && (
-                            <Button size="sm" variant="outline" onClick={() => setVinculando(e)}>
-                              Vincular
-                            </Button>
-                          )}
-                        </li>
-                      ))}
-                  </ul>
-                </details>
-              )}
             </div>
           )}
         </PageState>
