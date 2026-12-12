@@ -29,26 +29,20 @@ import {
   useNotificacionesRealtime,
   usePushNotifications,
 } from "../hooks";
-import type { NotificacionItem, TipoNotificacion } from "../types";
+import type { NotificacionItem } from "../types";
+import { type CategoriaNotificacion, getNotificacionCategoriaConfig } from "../utils";
 import { NotificacionSheetCard } from "./notificacion-sheet-card";
 
 const PUSH_BELL_DISMISSED_KEY = "sga_push_bell_dismissed_until";
 
-type FiltroTipo = "todos" | TipoNotificacion;
+type FiltroCategoria = "todas" | CategoriaNotificacion;
 type OrdenNotificacion = "recientes" | "antiguas";
-
-const TIPOS_FILTRO: ReadonlyArray<{ id: FiltroTipo; label: string }> = [
-  { id: "todos", label: "Todos" },
-  { id: "informacion", label: "Información" },
-  { id: "alerta", label: "Alerta" },
-  { id: "recordatorio", label: "Recordatorio" },
-];
 
 export function HeaderNotificationBell() {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [soloNoLeidas, setSoloNoLeidas] = React.useState(false);
-  const [tipoFiltro, setTipoFiltro] = React.useState<FiltroTipo>("todos");
+  const [categoriaFiltro, setCategoriaFiltro] = React.useState<FiltroCategoria>("todas");
   const [orden, setOrden] = React.useState<OrdenNotificacion>("recientes");
   const [busqueda, setBusqueda] = React.useState("");
   const [pushDismissed, setPushDismissed] = React.useState(() => {
@@ -72,11 +66,23 @@ export function HeaderNotificationBell() {
     limit: 30,
   });
 
+  const categoriasDisponibles = React.useMemo(() => {
+    const mapa = new Map<CategoriaNotificacion, { label: string; count: number }>();
+    for (const n of notificacionesData?.data ?? []) {
+      const cat = getNotificacionCategoriaConfig(n);
+      const actual = mapa.get(cat.id);
+      mapa.set(cat.id, { label: cat.label, count: (actual?.count ?? 0) + 1 });
+    }
+    return Array.from(mapa.entries()).map(([id, info]) => ({ id, ...info }));
+  }, [notificacionesData?.data]);
+
   const notificaciones = React.useMemo(() => {
     const q = busqueda.trim().toLowerCase();
     const filtradas = (notificacionesData?.data ?? []).filter((n) => {
       if (soloNoLeidas && n.leida) return false;
-      if (tipoFiltro !== "todos" && n.tipo !== tipoFiltro) return false;
+      if (categoriaFiltro !== "todas" && getNotificacionCategoriaConfig(n).id !== categoriaFiltro) {
+        return false;
+      }
       if (q && !`${n.titulo} ${n.mensaje}`.toLowerCase().includes(q)) return false;
       return true;
     });
@@ -85,7 +91,7 @@ export function HeaderNotificationBell() {
       const tb = new Date(b.creadoEn).getTime();
       return orden === "recientes" ? tb - ta : ta - tb;
     });
-  }, [notificacionesData?.data, soloNoLeidas, tipoFiltro, busqueda, orden]);
+  }, [notificacionesData?.data, soloNoLeidas, categoriaFiltro, busqueda, orden]);
 
   const marcarLeidaMutation = useMarcarNotificacionLeidaMutation();
   const marcarTodasMutation = useMarcarTodasLeidasMutation();
@@ -224,23 +230,39 @@ export function HeaderNotificationBell() {
               Sin leer ({unreadCount})
             </button>
 
-            <span className="bg-border/70 mx-0.5 h-4 w-px" />
-
-            {/* Filtro por tipo */}
-            {TIPOS_FILTRO.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTipoFiltro(t.id)}
-                className={`cursor-pointer rounded-lg px-2 py-1 text-[11px] font-medium transition-colors ${
-                  tipoFiltro === t.id
-                    ? "bg-foreground text-background"
-                    : "bg-muted/50 text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
+            {/* Filtro por categoría real */}
+            {categoriasDisponibles.length > 1 ? (
+              <>
+                <span className="bg-border/70 mx-0.5 h-4 w-px" />
+                <button
+                  type="button"
+                  onClick={() => setCategoriaFiltro("todas")}
+                  className={`cursor-pointer rounded-lg px-2 py-1 text-[11px] font-medium transition-colors ${
+                    categoriaFiltro === "todas"
+                      ? "bg-foreground text-background"
+                      : "bg-muted/50 text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Todas las categorías
+                </button>
+                {categoriasDisponibles.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() =>
+                      setCategoriaFiltro((prev) => (prev === cat.id ? "todas" : cat.id))
+                    }
+                    className={`cursor-pointer rounded-lg px-2 py-1 text-[11px] font-medium transition-colors ${
+                      categoriaFiltro === cat.id
+                        ? "bg-foreground text-background"
+                        : "bg-muted/50 text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {cat.label} ({cat.count})
+                  </button>
+                ))}
+              </>
+            ) : null}
           </div>
         </SheetHeader>
 
@@ -290,15 +312,15 @@ export function HeaderNotificationBell() {
                 <HugeiconsIcon icon={Notification01Icon} className="size-6 stroke-1" />
               </div>
               <p className="text-foreground text-sm font-semibold">
-                {busqueda || tipoFiltro !== "todos"
+                {busqueda || categoriaFiltro !== "todas"
                   ? "Sin resultados con ese filtro"
                   : soloNoLeidas
                     ? "Estás al día"
                     : "Sin notificaciones"}
               </p>
               <p className="text-muted-foreground text-xs">
-                {busqueda || tipoFiltro !== "todos"
-                  ? "Prueba cambiando el tipo o limpiando la búsqueda."
+                {busqueda || categoriaFiltro !== "todas"
+                  ? "Prueba cambiando la categoría o limpiando la búsqueda."
                   : soloNoLeidas
                     ? "No tienes notificaciones pendientes por leer."
                     : "Cuando haya novedades o comunicados aparecerán aquí."}

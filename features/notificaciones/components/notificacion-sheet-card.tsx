@@ -3,11 +3,10 @@
 import * as React from "react";
 import { ArrowUpRight01Icon, Clock01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { NotificacionItem } from "../types";
-import { formatNotificacionFecha, getNotificacionVisualConfig } from "../utils";
+import { formatNotificacionFecha, getNotificacionCategoriaConfig } from "../utils";
 
 interface NotificacionSheetCardProps {
   item: NotificacionItem;
@@ -22,7 +21,7 @@ export function NotificacionSheetCard({
   onMarcarLeida,
   markingRead = false,
 }: NotificacionSheetCardProps) {
-  const config = getNotificacionVisualConfig(item.tipo);
+  const categoria = getNotificacionCategoriaConfig(item);
   const fechaFormateada = formatNotificacionFecha(item.creadoEn);
 
   return (
@@ -45,10 +44,10 @@ export function NotificacionSheetCard({
           <div
             className={cn(
               "flex size-9 shrink-0 items-center justify-center rounded-xl border",
-              config.bgClass,
+              categoria.bgClass,
             )}
           >
-            <HugeiconsIcon icon={config.icon} className="size-4" />
+            <HugeiconsIcon icon={categoria.icon} className="size-4" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
@@ -69,9 +68,14 @@ export function NotificacionSheetCard({
           </div>
         </div>
 
-        <Badge variant={config.badgeVariant} className="shrink-0 text-[10px]">
-          {config.badgeLabel}
-        </Badge>
+        <span
+          className={cn(
+            "shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold",
+            categoria.badgeClass,
+          )}
+        >
+          {categoria.label}
+        </span>
       </div>
 
       {/* Mensaje */}
@@ -91,7 +95,7 @@ export function NotificacionSheetCard({
               className="h-8 flex-1 gap-1.5 rounded-xl text-xs"
               onClick={() => onSelect(item)}
             >
-              <span>{item.comunicadoId ? "Ver comunicado" : "Ver detalle"}</span>
+              <span>{categoria.ctaLabel}</span>
               <HugeiconsIcon icon={ArrowUpRight01Icon} className="size-3.5" />
             </Button>
           ) : null}
