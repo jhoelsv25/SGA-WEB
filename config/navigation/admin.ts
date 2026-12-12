@@ -2,7 +2,6 @@ import {
   Agreement01Icon,
   Audit01Icon,
   Award01Icon,
-  BookEditIcon,
   BookOpen01Icon,
   Building03Icon,
   Key01Icon,
@@ -307,48 +306,14 @@ export const adminNavigation: NavSection[] = [
     title: "Seguimiento docente",
     items: [
       {
-        id: "admin-grupo-sesiones",
-        label: "Sesiones y ausencias",
+        // Una sola entrada: planificaciones, justificaciones y ausencias se abren desde las pestañas de dentro.
+        id: "admin-sesiones-hoy",
+        label: "Seguimiento de sesiones",
         link: "/admin/sesiones-hoy",
         icon: Clock01Icon,
         roles: ["admin"],
-        description: "Sesiones del día, planificaciones, justificaciones y ausencias docentes",
-        items: [
-          {
-            id: "admin-sesiones-hoy",
-            label: "Seguimiento de sesiones",
-            link: "/admin/sesiones-hoy",
-            icon: Clock01Icon,
-            roles: ["admin"],
-            description: "Sesiones del día, justificaciones y supervisión de ausencias docentes",
-          },
-          {
-            id: "admin-planificaciones-docentes",
-            label: "Planificaciones",
-            link: "/admin/sesiones-hoy/planificaciones",
-            icon: BookEditIcon,
-            roles: ["admin"],
-            description: "Revisión de las planificaciones de sesiones de los docentes",
-            // Misma asignación que «Seguimiento de sesiones», desde donde ya se abría.
-            rutaPermiso: "/admin/sesiones-hoy",
-          },
-          {
-            id: "admin-justificaciones-sesion",
-            label: "Justificaciones",
-            link: "/admin/justificaciones-sesion",
-            icon: FileEditIcon,
-            roles: ["admin"],
-            description: "Revisión de justificaciones de sesiones",
-          },
-          {
-            id: "admin-ausencias-docentes",
-            label: "Ausencias docentes",
-            link: "/admin/ausencias-docentes",
-            icon: Task01Icon,
-            roles: ["admin"],
-            description: "Registro y supervisión de ausencias docentes",
-          },
-        ],
+        description:
+          "Sesiones en calendario, planificaciones, justificaciones y ausencias docentes",
       },
       {
         id: "admin-grupo-consolidado",

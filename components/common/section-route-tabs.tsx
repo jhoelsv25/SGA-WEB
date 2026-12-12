@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import {
   AlertCircleIcon,
+  BookEditIcon,
   CheckmarkCircle02Icon,
   Clock01Icon,
   File01Icon,
@@ -19,13 +20,21 @@ export interface SectionRouteTab {
   href: string;
   label: string;
   icon?: IconSvgElement;
+  /** Ruta del menú que da acceso a la pestaña, cuando no es la misma que su enlace. */
+  permiso?: string;
 }
 
 export type GrupoTabsSeccion = "sesiones-ausencias" | "consolidado-aula" | "control-asistencia";
 
 const TABS_POR_GRUPO: Record<GrupoTabsSeccion, readonly SectionRouteTab[]> = {
   "sesiones-ausencias": [
-    { href: "/admin/sesiones-hoy", label: "Sesiones de hoy", icon: Clock01Icon },
+    { href: "/admin/sesiones-hoy", label: "Seguimiento", icon: Clock01Icon },
+    {
+      href: "/admin/sesiones-hoy/planificaciones",
+      label: "Planificaciones",
+      icon: BookEditIcon,
+      permiso: "/admin/sesiones-hoy",
+    },
     {
       href: "/admin/justificaciones-sesion",
       label: "Justificaciones",
@@ -69,7 +78,7 @@ export function SectionRouteTabs({ grupo, className }: SectionRouteTabsProps) {
 
   const visibles = React.useMemo(() => {
     if (esAdmin || !session?.user.menuRoutes?.length) return tabs;
-    return tabs.filter((tab) => asignadas.has(tab.href));
+    return tabs.filter((tab) => asignadas.has(tab.permiso ?? tab.href));
   }, [tabs, esAdmin, session?.user.menuRoutes, asignadas]);
 
   if (visibles.length <= 1) return null;
@@ -83,7 +92,11 @@ export function SectionRouteTabs({ grupo, className }: SectionRouteTabsProps) {
       )}
     >
       {visibles.map((tab) => {
-        const activa = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
+        // Gana la pestaña más específica: «Planificaciones» cuelga de la ruta de «Seguimiento».
+        const coincide = (t: SectionRouteTab) =>
+          pathname === t.href || pathname.startsWith(`${t.href}/`);
+        const masLarga = visibles.filter(coincide).sort((x, y) => y.href.length - x.href.length)[0];
+        const activa = masLarga?.href === tab.href;
         return (
           <Link
             key={tab.href}
