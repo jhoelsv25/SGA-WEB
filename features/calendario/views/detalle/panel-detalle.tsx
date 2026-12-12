@@ -132,7 +132,12 @@ export function PanelDetalle({
 
         {puedeRegistrar && (
           <SheetFooter className="border-border flex-row border-t p-4">
-            {evento ? (
+            {evento?.nacional ? (
+              <p className="text-muted-foreground text-sm">
+                Feriado nacional: se da de baja o se reactiva desde el botón «Feriados» del
+                calendario.
+              </p>
+            ) : evento ? (
               <>
                 <Button className="h-11 flex-1 gap-2" onClick={() => onEditar(evento)}>
                   <HugeiconsIcon icon={PencilEdit01Icon} className="size-4" />

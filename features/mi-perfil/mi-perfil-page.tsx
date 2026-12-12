@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { LockIcon, SecurityLockIcon, UserIcon } from "@hugeicons/core-free-icons";
+import { LockIcon, PencilEdit01Icon, SecurityLockIcon, UserIcon } from "@hugeicons/core-free-icons";
 import { PageHeader } from "@/components/common/page-header";
 import { PageState } from "@/components/common/page-state";
 import { Spinner } from "@/components/common/spinner";
@@ -45,6 +45,7 @@ const CAMPOS: Record<SeccionPerfil, [string, string][]> = {
     ["tipoContrato", "Tipo de contrato"],
     ["especialidad", "Especialidad"],
     ["tituloProfesional", "Título profesional"],
+    ["colegiosAnteriores", "Colegios donde enseñó antes (opcional)"],
   ],
   estudiante: [
     ["codigo", "Código"],
@@ -63,6 +64,46 @@ const CAMPOS: Record<SeccionPerfil, [string, string][]> = {
   ],
 };
 
+/** Ejemplo que se muestra en cada campo vacío. */
+const EJEMPLOS: Record<string, string> = {
+  nombres: "Ej.: María Elena",
+  apellidoPaterno: "Ej.: Quispe",
+  apellidoMaterno: "Ej.: Huamán",
+  numeroDocumento: "Ej.: 45678912",
+  direccion: "Ej.: Jr. Lima 245",
+  distrito: "Ej.: Lircay",
+  telefono: "Ej.: 067 358123",
+  celular: "Ej.: 987654321",
+  correo: "Ej.: nombre@correo.com",
+  especialidad: "Ej.: Ciencias Sociales",
+  tituloProfesional: "Ej.: Licenciada en Educación Secundaria",
+  colegiosAnteriores: "Opcional. Ej.: I.E. San Ramón (2020–2023), I.E. Santa Isabel (2024)",
+  lenguaMaterna: "Ej.: Quechua",
+  religion: "Ej.: Católica",
+  grupoSanguineo: "Ej.: O+",
+  alergias: "Ej.: Penicilina",
+  condicionesMedicas: "Ej.: Asma leve",
+  seguroSalud: "Ej.: SIS",
+  ocupacion: "Ej.: Agricultor",
+  centroLaboral: "Ej.: Municipalidad de Lircay",
+  telefonoLaboral: "Ej.: 067 358456",
+  gradoInstruccion: "Ej.: Secundaria completa",
+};
+
+/** Campos que se eligen de una lista en lugar de escribirse. */
+const OPCIONES: Record<string, [string, string][]> = {
+  sexo: [
+    ["F", "Femenino"],
+    ["M", "Masculino"],
+  ],
+  tipoDocumento: [
+    ["dni", "DNI"],
+    ["carne_extranjeria", "Carné de extranjería"],
+    ["pasaporte", "Pasaporte"],
+    ["partida_nacimiento", "Partida de nacimiento"],
+  ],
+};
+
 const aTexto = (valor: string | number | boolean | null | undefined): string =>
   valor === null || valor === undefined ? "" : String(valor);
 
@@ -73,7 +114,7 @@ export function MiPerfilPage() {
     <div className="space-y-5">
       <PageHeader
         title="Mi perfil"
-        description="Sus datos, su ficha y su acceso al sistema. Actualice lo que haya cambiado."
+        description="Sus datos, su ficha y su acceso al sistema. Pulse «Editar» para actualizar lo que haya cambiado."
         icon={UserIcon}
       />
       <PageState
@@ -90,9 +131,21 @@ export function MiPerfilPage() {
 
 function Formulario({ perfil }: { perfil: MiPerfil }) {
   const actualizar = useActualizarMiPerfil();
+  const [editando, setEditando] = React.useState(false);
   const [borrador, setBorrador] = React.useState<CambiosPerfil>({});
+  const [motivo, setMotivo] = React.useState("");
   const [claveAbierta, setClaveAbierta] = React.useState(false);
-  const hayCambios = Object.values(borrador).some((c) => c && Object.keys(c).length > 0);
+  const criticos = perfil.criticos?.campos ?? [];
+  const hayCambios = SECCIONES.some((s) => {
+    const c = borrador[s];
+    return c && Object.keys(c).length > 0;
+  });
+  const cambiaCritico = criticos.some(
+    (campo) =>
+      borrador.persona?.[campo] !== undefined &&
+      (borrador.persona[campo] ?? "") !== aTexto(perfil.persona[campo]),
+  );
+  const faltaMotivo = cambiaCritico && motivo.trim().length < 5;
 
   const nombre = [
     perfil.persona.nombres,
@@ -112,7 +165,19 @@ function Formulario({ perfil }: { perfil: MiPerfil }) {
   };
   const cambiar = (seccion: SeccionPerfil, campo: string, valor: string) =>
     setBorrador((b) => ({ ...b, [seccion]: { ...b[seccion], [campo]: valor } }));
-  const guardar = () => actualizar.mutate(borrador, { onSuccess: () => setBorrador({}) });
+  const terminar = () => {
+    setBorrador({});
+    setMotivo("");
+    setEditando(false);
+  };
+  const guardar = () =>
+    actualizar.mutate(cambiaCritico ? { ...borrador, motivo: motivo.trim() } : borrador, {
+      onSuccess: terminar,
+    });
+  const puedeEditar = (seccion: SeccionPerfil, campo: string): boolean =>
+    seccion === "persona" && criticos.includes(campo)
+      ? Boolean(perfil.criticos?.editables)
+      : perfil.editable[seccion].includes(campo);
 
   return (
     <>
@@ -133,6 +198,12 @@ function Formulario({ perfil }: { perfil: MiPerfil }) {
             )}
           </div>
         </div>
+        {!editando && (
+          <Button onClick={() => setEditando(true)} className="gap-1.5">
+            <HugeiconsIcon icon={PencilEdit01Icon} className="size-4" />
+            Editar
+          </Button>
+        )}
       </div>
 
       {secciones.map((seccion) => (
@@ -140,29 +211,75 @@ function Formulario({ perfil }: { perfil: MiPerfil }) {
           <h3 className="text-sm font-bold">{TITULOS[seccion]}</h3>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {CAMPOS[seccion].map(([campo, etiqueta]) => {
-              const permitido = perfil.editable[seccion].includes(campo);
+              const permitido = puedeEditar(seccion, campo);
+              const critico = seccion === "persona" && criticos.includes(campo);
+              const valor = valorDe(seccion, campo);
+              const opciones = seccion === "persona" ? OPCIONES[campo] : undefined;
               return (
                 <label key={campo} className="space-y-1.5 text-sm">
                   <span className="text-muted-foreground flex items-center gap-1 text-xs">
                     {etiqueta}
                     {!permitido && <HugeiconsIcon icon={LockIcon} className="size-3" />}
+                    {critico && permitido && editando && (
+                      <span className="text-amber-600">· crítico</span>
+                    )}
                   </span>
-                  <Input
-                    value={valorDe(seccion, campo)}
-                    onChange={(e) => cambiar(seccion, campo, e.target.value)}
-                    disabled={!permitido}
-                    className="h-10"
-                  />
+                  {!editando ? (
+                    <p className="bg-muted/40 flex h-10 items-center rounded-md px-3 font-medium">
+                      {(opciones?.find(([v]) => v === valor)?.[1] ?? valor) || "—"}
+                    </p>
+                  ) : opciones ? (
+                    <select
+                      value={valor}
+                      disabled={!permitido}
+                      onChange={(e) => cambiar(seccion, campo, e.target.value)}
+                      className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm disabled:opacity-50"
+                    >
+                      {opciones.map(([v, texto]) => (
+                        <option key={v} value={v}>
+                          {texto}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <Input
+                      type={campo === "fechaNacimiento" ? "date" : "text"}
+                      value={valor}
+                      onChange={(e) => cambiar(seccion, campo, e.target.value)}
+                      disabled={!permitido}
+                      placeholder={permitido ? EJEMPLOS[campo] : undefined}
+                      className="h-10"
+                    />
+                  )}
                 </label>
               );
             })}
           </div>
         </section>
       ))}
+      {editando && cambiaCritico && (
+        <section className="space-y-2 rounded-2xl border border-amber-300 bg-amber-50 p-4 dark:bg-amber-950/30">
+          <label htmlFor="motivo-critico" className="text-sm font-semibold">
+            Motivo de la corrección de datos críticos
+          </label>
+          <Input
+            id="motivo-critico"
+            value={motivo}
+            maxLength={500}
+            onChange={(e) => setMotivo(e.target.value)}
+            placeholder="Ej.: Error de digitación en el apellido según DNI"
+          />
+          <p className="text-muted-foreground text-xs">
+            La corrección queda en la bitácora de auditoría con el dato anterior, el nuevo, quién la
+            hizo y este motivo.
+          </p>
+        </section>
+      )}
       <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
         <HugeiconsIcon icon={LockIcon} className="size-3" />
-        Los datos con candado (nombre, documento, sexo, fecha de nacimiento) son críticos: los
-        corrige la secretaría con sustento.
+        {perfil.criticos?.editables
+          ? "Los datos críticos (documento, nombres, apellidos, sexo, fecha de nacimiento) se corrigen con motivo y quedan en la auditoría."
+          : "Los datos con candado (documento, nombres, apellidos, sexo, fecha de nacimiento) son críticos: los corrige Dirección o el Administrador."}
       </p>
 
       {perfil.cuenta && (
@@ -189,15 +306,17 @@ function Formulario({ perfil }: { perfil: MiPerfil }) {
         </section>
       )}
 
-      <div className="bg-background/90 sticky bottom-0 flex justify-end gap-2 border-t py-3 backdrop-blur">
-        <Button variant="outline" disabled={!hayCambios} onClick={() => setBorrador({})}>
-          Descartar cambios
-        </Button>
-        <Button disabled={!hayCambios || actualizar.isPending} onClick={guardar}>
-          {actualizar.isPending && <Spinner className="mr-1.5 size-4" />}
-          Guardar cambios
-        </Button>
-      </div>
+      {editando && (
+        <div className="bg-background/90 sticky bottom-0 flex justify-end gap-2 border-t py-3 backdrop-blur">
+          <Button variant="outline" onClick={terminar}>
+            Cancelar
+          </Button>
+          <Button disabled={!hayCambios || faltaMotivo || actualizar.isPending} onClick={guardar}>
+            {actualizar.isPending && <Spinner className="mr-1.5 size-4" />}
+            Guardar cambios
+          </Button>
+        </div>
+      )}
       <CambiarPasswordModal open={claveAbierta} onOpenChange={setClaveAbierta} />
     </>
   );

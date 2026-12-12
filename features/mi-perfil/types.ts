@@ -12,9 +12,14 @@ export interface MiPerfil {
     rol: string;
   } | null;
   editable: Record<SeccionPerfil, string[]>;
+  /** Datos críticos propios: editables solo con el permiso `permiso.perfil.datos_criticos`. */
+  criticos: { editables: boolean; campos: string[] };
 }
 
-export type CambiosPerfil = Partial<Record<SeccionPerfil, Record<string, string | null>>>;
+export type CambiosPerfil = Partial<Record<SeccionPerfil, Record<string, string | null>>> & {
+  /** Obligatorio cuando se corrigen datos críticos. */
+  motivo?: string;
+};
 
 export interface RespuestaActualizarPerfil {
   mensaje: string;
