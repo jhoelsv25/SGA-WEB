@@ -3,11 +3,17 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Cancel01Icon, Notification01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
-
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import {
   useMarcarNotificacionLeidaMutation,
   useMarcarTodasLeidasMutation,
@@ -17,20 +23,19 @@ import {
   usePushNotifications,
 } from "../hooks";
 import type { NotificacionItem } from "../types";
-import { formatNotificacionFecha, getNotificacionVisualConfig } from "../utils";
+import { NotificacionSheetCard } from "./notificacion-sheet-card";
 
 const PUSH_BELL_DISMISSED_KEY = "sga_push_bell_dismissed_until";
 
 export function HeaderNotificationBell() {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
+  const [soloNoLeidas, setSoloNoLeidas] = React.useState(false);
   const [pushDismissed, setPushDismissed] = React.useState(() => {
     if (typeof window === "undefined") return true;
     try {
       const stored = localStorage.getItem(PUSH_BELL_DISMISSED_KEY);
-      if (stored) {
-        return Date.now() < Number(stored);
-      }
+      if (stored) return Date.now() < Number(stored);
     } catch {
       // ignore
     }
@@ -44,10 +49,13 @@ export function HeaderNotificationBell() {
   const unreadCount = conteoData?.unreadCount ?? 0;
 
   const { data: notificacionesData, isLoading } = useNotificacionesQuery({
-    limit: 15,
+    limit: 20,
   });
 
-  const notificaciones = notificacionesData?.data ?? [];
+  const notificaciones = React.useMemo(() => {
+    const lista = notificacionesData?.data ?? [];
+    return soloNoLeidas ? lista.filter((n) => !n.leida) : lista;
+  }, [notificacionesData?.data, soloNoLeidas]);
 
   const marcarLeidaMutation = useMarcarNotificacionLeidaMutation();
   const marcarTodasMutation = useMarcarTodasLeidasMutation();
@@ -64,7 +72,6 @@ export function HeaderNotificationBell() {
     e.stopPropagation();
     setPushDismissed(true);
     try {
-      // No volver a mostrar en la campanita durante 7 días
       localStorage.setItem(
         PUSH_BELL_DISMISSED_KEY,
         (Date.now() + 7 * 24 * 60 * 60 * 1000).toString(),
@@ -85,8 +92,8 @@ export function HeaderNotificationBell() {
   };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
         <Button
           variant="ghost"
           size="icon"
@@ -94,140 +101,153 @@ export function HeaderNotificationBell() {
           aria-label="Notificaciones"
         >
           <HugeiconsIcon icon={Notification01Icon} className="size-5" />
-          {unreadCount > 0 && (
+          {unreadCount > 0 ? (
             <span className="bg-destructive text-destructive-foreground animate-in zoom-in-75 absolute -top-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full text-[10px] font-bold">
               {unreadCount > 9 ? "9+" : unreadCount}
             </span>
-          )}
+          ) : null}
         </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        className="border-border/70 w-80 overflow-hidden rounded-2xl p-0 shadow-xl sm:w-96"
-      >
-        {/* Cabecera del Popover */}
-        <div className="border-border/50 bg-muted/30 flex items-center justify-between border-b px-4 py-3">
-          <div className="flex items-center gap-2">
-            <span className="text-foreground text-xs font-bold">Notificaciones</span>
-            {unreadCount > 0 && (
-              <Badge
-                variant="secondary"
-                className="h-4.5 rounded-full px-1.5 text-[10px] font-semibold"
-              >
+      </SheetTrigger>
+
+      <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
+        {/* Cabecera del Sheet */}
+        <SheetHeader className="border-border/60 bg-muted/20 space-y-3 border-b px-5 pt-5 pb-3.5 text-left">
+          <div className="flex items-center gap-2 pr-8">
+            <SheetTitle className="text-base font-bold">Notificaciones</SheetTitle>
+            {unreadCount > 0 ? (
+              <Badge variant="secondary" className="rounded-full px-2 py-0.5 text-[11px] font-bold">
                 {unreadCount} sin leer
               </Badge>
-            )}
+            ) : null}
           </div>
+          <SheetDescription className="sr-only">
+            Centro de alertas y avisos recientes de tu cuenta.
+          </SheetDescription>
 
-          {unreadCount > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => marcarTodasMutation.mutate()}
-              disabled={marcarTodasMutation.isPending}
-              className="text-primary hover:text-primary h-7 gap-1 px-2 text-[11px]"
-            >
-              <HugeiconsIcon icon={Tick02Icon} className="size-3.5" />
-              Marcar todas
-            </Button>
-          )}
-        </div>
-
-        {/* Banner para activar Notificaciones Push si no están activas y no fue descartado */}
-        {isPushSupported && !isPushSubscribed && !pushDismissed && pushPermission !== "denied" && (
-          <div className="bg-primary/10 border-primary/20 flex items-center justify-between gap-2 border-b px-3.5 py-2">
-            <div className="flex min-w-0 items-center gap-2">
-              <HugeiconsIcon icon={Notification01Icon} className="text-primary size-3.5 shrink-0" />
-              <span className="text-foreground truncate text-[11px] font-medium">
-                Recibe alertas en este dispositivo
-              </span>
-            </div>
-            <div className="flex shrink-0 items-center gap-1.5">
-              <Button
-                size="sm"
-                variant="default"
-                onClick={() => subscribePush()}
-                disabled={isPushLoading}
-                className="h-6 shrink-0 rounded-md px-2 text-[10px] font-semibold"
+          {/* Filtros rápidos + marcar todas */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSoloNoLeidas(false)}
+                className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  !soloNoLeidas
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted/70 text-muted-foreground hover:text-foreground"
+                }`}
               >
-                {isPushLoading ? "..." : "Activar"}
-              </Button>
+                Todas
+              </button>
+              <button
+                type="button"
+                onClick={() => setSoloNoLeidas(true)}
+                className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  soloNoLeidas
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted/70 text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Sin leer ({unreadCount})
+              </button>
+            </div>
+
+            {unreadCount > 0 ? (
               <Button
-                size="icon"
                 variant="ghost"
-                onClick={handleDismissPush}
-                className="text-muted-foreground hover:text-foreground size-6 rounded-md p-0"
-                title="No mostrar por ahora"
+                size="sm"
+                onClick={() => marcarTodasMutation.mutate()}
+                disabled={marcarTodasMutation.isPending}
+                className="text-primary hover:text-primary h-7 gap-1 rounded-lg px-2 text-xs"
               >
-                <HugeiconsIcon icon={Cancel01Icon} className="size-3.5" />
+                <HugeiconsIcon icon={Tick02Icon} className="size-3.5" />
+                Marcar todas
               </Button>
+            ) : null}
+          </div>
+        </SheetHeader>
+
+        {/* Banner Push opcional */}
+        {isPushSupported && !isPushSubscribed && !pushDismissed && pushPermission !== "denied" ? (
+          <div className="border-border/60 border-b px-4 py-3">
+            <div className="bg-primary/10 border-primary/20 flex items-center justify-between gap-2 rounded-xl border px-3 py-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <HugeiconsIcon icon={Notification01Icon} className="text-primary size-4 shrink-0" />
+                <span className="text-foreground truncate text-xs font-medium">
+                  Recibe alertas en este dispositivo
+                </span>
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                <Button
+                  size="sm"
+                  variant="default"
+                  onClick={() => subscribePush()}
+                  disabled={isPushLoading}
+                  className="h-7 rounded-lg px-2.5 text-[11px] font-semibold"
+                >
+                  {isPushLoading ? "..." : "Activar"}
+                </Button>
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  onClick={handleDismissPush}
+                  className="text-muted-foreground hover:text-foreground size-7 rounded-lg"
+                  title="No mostrar por ahora"
+                >
+                  <HugeiconsIcon icon={Cancel01Icon} className="size-3.5" />
+                </Button>
+              </div>
             </div>
           </div>
-        )}
+        ) : null}
 
-        {/* Lista de Notificaciones */}
-        <div className="divide-border/40 max-h-84 divide-y overflow-y-auto">
+        {/* Lista en tarjetas */}
+        <div className="flex-1 space-y-2.5 overflow-y-auto p-4">
           {isLoading ? (
-            <div className="text-muted-foreground py-8 text-center text-xs">
+            <div className="text-muted-foreground py-12 text-center text-xs">
               Cargando notificaciones...
             </div>
           ) : notificaciones.length === 0 ? (
-            <div className="space-y-2 py-10 text-center">
-              <div className="bg-muted text-muted-foreground mx-auto flex size-10 items-center justify-center rounded-full">
-                <HugeiconsIcon icon={Notification01Icon} className="size-5 stroke-1" />
+            <div className="space-y-2 py-14 text-center">
+              <div className="bg-muted text-muted-foreground mx-auto flex size-12 items-center justify-center rounded-2xl">
+                <HugeiconsIcon icon={Notification01Icon} className="size-6 stroke-1" />
               </div>
-              <p className="text-muted-foreground text-xs">No tienes notificaciones.</p>
+              <p className="text-foreground text-sm font-semibold">
+                {soloNoLeidas ? "Estás al día" : "Sin notificaciones"}
+              </p>
+              <p className="text-muted-foreground text-xs">
+                {soloNoLeidas
+                  ? "No tienes notificaciones pendientes por leer."
+                  : "Cuando haya novedades o comunicados aparecerán aquí."}
+              </p>
             </div>
           ) : (
-            notificaciones.map((item) => {
-              const config = getNotificacionVisualConfig(item.tipo);
-              const fechaFormateada = formatNotificacionFecha(item.creadoEn);
-
-              return (
-                <div
-                  key={item.id}
-                  onClick={() => handleNotificationClick(item)}
-                  className={`hover:bg-muted/40 flex cursor-pointer items-start gap-3 p-3.5 text-xs transition-colors ${
-                    !item.leida ? "bg-primary/5 font-medium" : "opacity-80"
-                  }`}
-                >
-                  <div className={`mt-0.5 shrink-0 rounded-full p-1.5 ${config.colorClasses}`}>
-                    <HugeiconsIcon icon={config.icon} className="size-3.5" />
-                  </div>
-
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-foreground truncate text-xs font-semibold">
-                        {item.titulo}
-                      </p>
-                      {!item.leida && <span className="bg-primary size-2 shrink-0 rounded-full" />}
-                    </div>
-                    <p className="text-muted-foreground line-clamp-2 text-[11px] leading-relaxed">
-                      {item.mensaje}
-                    </p>
-                    <p className="text-muted-foreground/70 text-[10px]">{fechaFormateada}</p>
-                  </div>
-                </div>
-              );
-            })
+            notificaciones.map((item) => (
+              <NotificacionSheetCard
+                key={item.id}
+                item={item}
+                onSelect={handleNotificationClick}
+                onMarcarLeida={(id) => marcarLeidaMutation.mutate(id)}
+                markingRead={marcarLeidaMutation.isPending}
+              />
+            ))
           )}
         </div>
 
-        {/* Pie del Popover */}
-        <div className="border-border/50 bg-muted/20 border-t p-2 text-center">
+        {/* Pie fijo */}
+        <div className="border-border/60 bg-muted/20 border-t p-3">
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={() => {
               setOpen(false);
               router.push("/admin/notificaciones");
             }}
-            className="text-muted-foreground hover:text-foreground h-7 w-full text-xs font-medium"
+            className="w-full rounded-xl text-xs font-semibold"
           >
             Ver todas las notificaciones
           </Button>
         </div>
-      </PopoverContent>
-    </Popover>
+      </SheetContent>
+    </Sheet>
   );
 }
