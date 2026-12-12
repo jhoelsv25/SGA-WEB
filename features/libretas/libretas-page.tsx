@@ -62,8 +62,12 @@ function LibretasDelAnio() {
     <div className="space-y-6">
       <PageHeader
         title="Libretas del SIAGIE"
-        description="Fija la fecha límite de cada periodo, sube los PDF y revisa cuántas se publicaron a tiempo."
+        description="Configura fechas límite por periodo, sube las boletas en PDF por sección y controla el avance de publicación."
         icon={Award01Icon}
+        breadcrumbs={[
+          { label: "Inicio", href: "/admin/dashboard" },
+          { label: "Libretas del SIAGIE" },
+        ]}
       />
 
       {contexto.isLoading ? <Skeleton className="h-40 w-full" /> : null}
@@ -83,25 +87,43 @@ function LibretasDelAnio() {
           }
           onValueChange={(valor) => setParam("tab", valor)}
         >
-          <TabsList className="bg-muted/50 h-auto min-h-11 w-fit rounded-xl p-1">
+          <TabsList
+            variant="line"
+            className="border-border/70 flex h-auto w-full flex-wrap justify-start gap-1 border-b bg-transparent p-0"
+          >
             {datos.puedeProgramar ? (
-              <TabsTrigger value="programar" className="h-9 gap-1.5 rounded-lg px-3.5">
-                <HugeiconsIcon icon={Calendar03Icon} size={16} />
-                Fecha límite
+              <TabsTrigger
+                value="programar"
+                className="text-muted-foreground hover:text-foreground data-active:text-primary after:bg-primary flex-none gap-2 rounded-none px-4 py-2.5 text-xs font-semibold after:bottom-0 after:h-0.5"
+              >
+                <HugeiconsIcon icon={Calendar03Icon} className="size-4" />
+                <span>Fechas límite</span>
+                <span className="bg-muted text-muted-foreground rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums">
+                  {datos.periodos.filter((p) => p.programada).length}/{datos.periodos.length}
+                </span>
               </TabsTrigger>
             ) : null}
-            <TabsTrigger value="subir" className="h-9 gap-1.5 rounded-lg px-3.5">
-              <HugeiconsIcon icon={Upload01Icon} size={16} />
-              Subir PDF
+            <TabsTrigger
+              value="subir"
+              className="text-muted-foreground hover:text-foreground data-active:text-primary after:bg-primary flex-none gap-2 rounded-none px-4 py-2.5 text-xs font-semibold after:bottom-0 after:h-0.5"
+            >
+              <HugeiconsIcon icon={Upload01Icon} className="size-4" />
+              <span>Subir libretas PDF</span>
             </TabsTrigger>
-            <TabsTrigger value="seguimiento" className="h-9 gap-1.5 rounded-lg px-3.5">
-              <HugeiconsIcon icon={ChartBarLineIcon} size={16} />
-              Avance
+            <TabsTrigger
+              value="seguimiento"
+              className="text-muted-foreground hover:text-foreground data-active:text-primary after:bg-primary flex-none gap-2 rounded-none px-4 py-2.5 text-xs font-semibold after:bottom-0 after:h-0.5"
+            >
+              <HugeiconsIcon icon={ChartBarLineIcon} className="size-4" />
+              <span>Avance por sección</span>
             </TabsTrigger>
             {datos.esAdministrador ? (
-              <TabsTrigger value="alcance" className="h-9 gap-1.5 rounded-lg px-3.5">
-                <HugeiconsIcon icon={UserGroupIcon} size={16} />
-                Quién sube
+              <TabsTrigger
+                value="alcance"
+                className="text-muted-foreground hover:text-foreground data-active:text-primary after:bg-primary flex-none gap-2 rounded-none px-4 py-2.5 text-xs font-semibold after:bottom-0 after:h-0.5"
+              >
+                <HugeiconsIcon icon={UserGroupIcon} className="size-4" />
+                <span>Permisos de carga</span>
               </TabsTrigger>
             ) : null}
           </TabsList>
