@@ -2,7 +2,13 @@
 
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Upload01Icon } from "@hugeicons/core-free-icons";
+import {
+  AlertCircleIcon,
+  CheckmarkCircle02Icon,
+  Delete02Icon,
+  File02Icon,
+  Upload01Icon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { SelectOption } from "@/components/common/select";
 import { Button } from "@/components/ui/button";
@@ -31,6 +37,12 @@ function esReemplazo(estado: EstadoLibreta | null): boolean {
   return Boolean(estado && estado !== "pendiente");
 }
 
+function formatearTamano(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
 export function PanelSubirLibretas({
   contexto,
   onProgramar,
@@ -40,7 +52,9 @@ export function PanelSubirLibretas({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const { periodos } = contexto;
-  const [seccionId, setSeccionId] = useState("");
+  const [seccionId, setSeccionId] = useState(() =>
+    contexto.secciones.length === 1 ? (contexto.secciones[0]?.id ?? "") : "",
+  );
   const [periodoElegido, setPeriodoElegido] = useState("");
   const periodoActual =
     periodos.find((periodo) => periodo.id === periodoElegido) ??
@@ -183,175 +197,313 @@ export function PanelSubirLibretas({
     publicar.mutate({ seccionId, periodoId, archivos: archivosAPublicar, asignaciones });
   }
 
+  const totalBytesArchivos = useMemo(
+    () => archivos.reduce((acum, archivo) => acum + archivo.size, 0),
+    [archivos],
+  );
+  const mensajeErrorVista =
+    vista.isError && vista.error instanceof Error
+      ? vista.error.message
+      : vista.isError
+        ? "No se pudo validar las libretas. Intenta nuevamente."
+        : null;
+
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label className="text-sm font-medium">Sección</Label>
-          <SelectOption
-            options={contexto.secciones.map((seccion) => ({
-              value: seccion.id,
-              label: `${seccion.gradoNombre} ${seccion.nombre}`,
-            }))}
-            value={seccionId || undefined}
-            onSelect={(valor) => {
-              setSeccionId(valor);
-              cambiarArchivos(archivos);
-            }}
-            placeholder="Elige la sección"
-          />
+    <div className="space-y-5">
+      {/* Tarjeta principal de configuración + carga */}
+      <div className="border-border/70 bg-card space-y-5 rounded-2xl border p-5 shadow-xs">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+              Sección
+            </Label>
+            <SelectOption
+              options={contexto.secciones.map((seccion) => ({
+                value: seccion.id,
+                label: `${seccion.gradoNombre} ${seccion.nombre}`,
+              }))}
+              value={seccionId || undefined}
+              onSelect={(valor) => {
+                setSeccionId(valor);
+                cambiarArchivos(archivos);
+              }}
+              placeholder="Elige la sección"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+              Periodo
+            </Label>
+            <SelectOption
+              options={periodos.map((periodo) => ({
+                value: periodo.id,
+                label: tituloBimestre(periodo.nombre),
+                description: periodo.programada ? undefined : "Sin fecha límite",
+              }))}
+              value={periodoId || undefined}
+              onSelect={(valor) => {
+                setPeriodoElegido(valor);
+                cambiarArchivos(archivos);
+              }}
+              placeholder="Elige el periodo"
+              emptyMessage="Este año académico no tiene periodos configurados"
+            />
+          </div>
         </div>
-        <div className="space-y-1.5">
-          <Label className="text-sm font-medium">Periodo</Label>
-          <SelectOption
-            options={periodos.map((periodo) => ({
-              value: periodo.id,
-              label: tituloBimestre(periodo.nombre),
-              description: periodo.programada ? undefined : "Sin fecha límite",
-            }))}
-            value={periodoId || undefined}
-            onSelect={(valor) => {
-              setPeriodoElegido(valor);
-              cambiarArchivos(archivos);
-            }}
-            placeholder="Elige el periodo"
-            emptyMessage="Este año académico no tiene periodos configurados"
-          />
+
+        {periodoActual && !periodoActual.programada && (
+          <div
+            className="border-warning/40 bg-warning/10 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3"
+            role="status"
+          >
+            <p className="text-warning-text text-sm font-medium">
+              {contexto.puedeProgramar
+                ? "Fija la fecha límite del periodo para habilitar la carga."
+                : "Pide a un responsable que configure la fecha límite del periodo."}
+            </p>
+            {contexto.puedeProgramar && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="rounded-lg"
+                onClick={() => onProgramar(periodoActual)}
+              >
+                Fijar fecha límite
+              </Button>
+            )}
+          </div>
+        )}
+
+        {/* Indicador de pasos limpio */}
+        <ol className="grid gap-2.5 sm:grid-cols-2" aria-label="Pasos de la carga">
+          {[
+            { titulo: "Cargar y validar", detalle: "Sube los PDF y verifica el código impreso" },
+            {
+              titulo: "Procesar y publicar",
+              detalle: "Revisa coincidencias y publica las boletas",
+            },
+          ].map((paso, indice) => {
+            const pasoActual = preview ? 1 : 0;
+            const activo = indice === pasoActual;
+            const completado = indice < pasoActual;
+            return (
+              <li
+                key={paso.titulo}
+                aria-current={activo ? "step" : undefined}
+                className={`flex items-center gap-3 rounded-xl border px-3.5 py-2.5 transition-colors ${
+                  activo
+                    ? "border-primary/60 bg-primary/8 text-foreground"
+                    : completado
+                      ? "text-foreground border-emerald-500/30 bg-emerald-500/5"
+                      : "border-border/60 bg-muted/20 text-muted-foreground"
+                }`}
+              >
+                <span
+                  className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                    activo
+                      ? "bg-primary text-primary-foreground"
+                      : completado
+                        ? "bg-emerald-500 text-white"
+                        : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  {completado ? (
+                    <HugeiconsIcon icon={CheckmarkCircle02Icon} className="size-4" />
+                  ) : (
+                    indice + 1
+                  )}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm leading-tight font-semibold">{paso.titulo}</p>
+                  <p className="text-muted-foreground truncate text-[11px]">{paso.detalle}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+
+        {/* Zona de arrastre y selección */}
+        <div
+          className={`flex w-full flex-col items-center gap-3 rounded-2xl border-2 border-dashed px-6 py-8 text-center transition-all ${
+            arrastrando
+              ? "border-primary bg-primary/10 scale-[1.005]"
+              : cargaHabilitada
+                ? "border-border/80 bg-muted/15 hover:border-primary/50 hover:bg-muted/25"
+                : "border-border/50 bg-muted/20 opacity-80"
+          }`}
+          onDragOver={(evento) => {
+            // Se evita siempre que el navegador abra el archivo soltado
+            evento.preventDefault();
+            setArrastrando(cargaHabilitada);
+          }}
+          onDragLeave={() => setArrastrando(false)}
+          onDrop={(evento) => {
+            evento.preventDefault();
+            setArrastrando(false);
+            incorporar(Array.from(evento.dataTransfer.files));
+          }}
+        >
+          <div className="bg-primary/10 text-primary flex size-12 items-center justify-center rounded-2xl">
+            <HugeiconsIcon icon={Upload01Icon} className="size-6" aria-hidden="true" />
+          </div>
+          <div className="space-y-1">
+            {cargaHabilitada ? (
+              <p className="text-foreground text-sm font-semibold">
+                Arrastra aquí los PDF del SIAGIE o selecciónalos desde tu equipo
+              </p>
+            ) : (
+              <p className="text-warning-text text-sm font-semibold" role="status">
+                {contexto.secciones.length === 0
+                  ? "No tiene secciones asignadas para subir libretas."
+                  : !seccionId
+                    ? "Elija la sección arriba para habilitar la subida."
+                    : !periodoId
+                      ? "Configure los periodos en Año académico."
+                      : "Fije la fecha límite del periodo para habilitar la subida."}
+              </p>
+            )}
+            <p className="text-muted-foreground text-xs">
+              SGA identifica automáticamente a cada estudiante por el código impreso en su libreta.
+            </p>
+          </div>
+          <Button
+            type="button"
+            size="default"
+            className="mt-1 gap-2 rounded-xl px-5"
+            disabled={!cargaHabilitada}
+            onClick={() => inputRef.current?.click()}
+          >
+            <HugeiconsIcon icon={Upload01Icon} className="size-4" aria-hidden="true" />
+            Elegir PDF (uno o varios)
+          </Button>
+          <div className="text-muted-foreground mt-1 flex flex-wrap items-center justify-center gap-1.5 text-[11px]">
+            <span className="bg-muted/60 rounded-full px-2.5 py-0.5">Máx. {MAX_ARCHIVOS} PDF</span>
+            <span className="bg-muted/60 rounded-full px-2.5 py-0.5">5 MB por archivo</span>
+            <span className="bg-muted/60 rounded-full px-2.5 py-0.5">32 MB por carga</span>
+            <span className="bg-muted/60 rounded-full px-2.5 py-0.5">Texto seleccionable</span>
+          </div>
         </div>
+
+        <input
+          ref={inputRef}
+          type="file"
+          accept="application/pdf,.pdf"
+          multiple
+          disabled={!cargaHabilitada}
+          className="hidden"
+          onChange={(evento) => {
+            incorporar(Array.from(evento.target.files ?? []));
+            evento.target.value = "";
+          }}
+        />
       </div>
 
-      {periodoActual && !periodoActual.programada && (
-        <div className="flex flex-wrap items-center gap-2" role="status">
-          <p className="text-warning-text text-sm">
-            {contexto.puedeProgramar
-              ? "Fija la fecha límite del periodo para habilitar la carga."
-              : "Pide a un responsable que configure la fecha límite del periodo."}
-          </p>
-          {contexto.puedeProgramar && (
+      {/* Banner de error persistente cuando falla la validación */}
+      {mensajeErrorVista ? (
+        <div
+          role="alert"
+          className="border-destructive/40 bg-destructive/10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3.5"
+        >
+          <div className="flex items-start gap-2.5">
+            <HugeiconsIcon
+              icon={AlertCircleIcon}
+              className="text-destructive mt-0.5 size-5 shrink-0"
+            />
+            <div className="space-y-0.5">
+              <p className="text-destructive text-sm font-semibold">
+                No se pudo completar la validación
+              </p>
+              <p className="text-destructive/90 text-xs">{mensajeErrorVista}</p>
+            </div>
+          </div>
+          {archivos.length > 0 && cargaHabilitada ? (
             <Button
               type="button"
-              variant="outline"
               size="sm"
-              onClick={() => onProgramar(periodoActual)}
+              variant="outline"
+              disabled={vista.isPending}
+              onClick={() => vista.mutate({ seccionId, periodoId, archivos })}
+              className="border-destructive/40 text-destructive hover:bg-destructive/15 rounded-xl"
             >
-              Fijar fecha límite
+              Reintentar
             </Button>
-          )}
+          ) : null}
         </div>
-      )}
+      ) : null}
 
-      <ol className="grid gap-2 sm:grid-cols-2" aria-label="Pasos de la carga">
-        {["Cargar y validar", "Procesar y publicar"].map((paso, indice) => {
-          const activo = indice === (preview ? 1 : 0);
-          return (
-            <li
-              key={paso}
-              aria-current={activo ? "step" : undefined}
-              className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium ${activo ? "border-primary bg-primary/5 text-foreground" : "text-muted-foreground border-border"}`}
-            >
-              <span className="bg-muted flex size-6 items-center justify-center rounded-full text-xs font-bold">
-                {indice + 1}
-              </span>
-              {paso}
-            </li>
-          );
-        })}
-      </ol>
-
-      <div
-        className={`flex w-full flex-col items-center gap-3 rounded-xl border-2 border-dashed px-4 py-8 text-center ${arrastrando ? "border-primary bg-primary/5" : "border-border"} ${seccionId ? "" : "bg-muted/30"}`}
-        onDragOver={(evento) => {
-          // Se evita siempre que el navegador abra el archivo soltado
-          evento.preventDefault();
-          setArrastrando(cargaHabilitada);
-        }}
-        onDragLeave={() => setArrastrando(false)}
-        onDrop={(evento) => {
-          evento.preventDefault();
-          setArrastrando(false);
-          incorporar(Array.from(evento.dataTransfer.files));
-        }}
-      >
-        <Button
-          type="button"
-          size="lg"
-          className="gap-2"
-          disabled={!cargaHabilitada}
-          onClick={() => inputRef.current?.click()}
-        >
-          <HugeiconsIcon icon={Upload01Icon} className="size-5" aria-hidden="true" />
-          Elegir PDF (uno o varios)
-        </Button>
-        {cargaHabilitada ? (
-          <span className="text-sm">o arrastra aquí todos los archivos para una carga masiva</span>
-        ) : (
-          <span className="text-warning-text text-sm font-medium" role="status">
-            {contexto.secciones.length === 0
-              ? "No tiene secciones asignadas para subir libretas."
-              : !seccionId
-                ? "Elija la sección para poder subir las libretas."
-                : !periodoId
-                  ? "Configure los periodos en Año académico."
-                  : null}
-          </span>
-        )}
-        <span className="text-muted-foreground text-xs">
-          Hasta {MAX_ARCHIVOS} PDF con texto seleccionable, 5 MB por archivo y 32 MB por carga. SGA
-          identifica al estudiante por el código impreso.
-        </span>
-      </div>
-      <input
-        ref={inputRef}
-        type="file"
-        accept="application/pdf,.pdf"
-        multiple
-        disabled={!cargaHabilitada}
-        className="hidden"
-        onChange={(evento) => {
-          incorporar(Array.from(evento.target.files ?? []));
-          evento.target.value = "";
-        }}
-      />
-
+      {/* Lista de archivos elegidos */}
       {archivos.length > 0 ? (
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-medium">{archivos.length} archivo(s) elegidos</p>
-            <div className="flex gap-2">
-              <Button type="button" variant="ghost" onClick={() => cambiarArchivos([])}>
+        <div className="border-border/70 bg-card overflow-hidden rounded-2xl border shadow-xs">
+          <div className="border-border/60 bg-muted/25 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
+            <div className="flex items-center gap-2">
+              <span className="text-foreground text-sm font-semibold">
+                {archivos.length} {archivos.length === 1 ? "archivo listo" : "archivos listos"}
+              </span>
+              <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 font-mono text-[11px] font-medium">
+                {formatearTamano(totalBytesArchivos)}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="text-muted-foreground hover:text-destructive rounded-xl"
+                onClick={() => cambiarArchivos([])}
+              >
                 Quitar todos
               </Button>
               <Button
                 type="button"
+                size="sm"
                 variant={preview ? "outline" : "default"}
+                className="gap-1.5 rounded-xl px-4"
                 disabled={!cargaHabilitada || vista.isPending}
                 onClick={() => vista.mutate({ seccionId, periodoId, archivos })}
               >
                 {vista.isPending ? <Spinner className="size-3.5" /> : null}
-                {vista.isPending ? "Validando…" : "Validar archivos"}
+                {vista.isPending ? "Validando PDF…" : "Validar archivos"}
               </Button>
             </div>
           </div>
           {!cargaHabilitada ? (
-            <p className="text-warning-text text-xs" role="status">
+            <p
+              className="text-warning-text border-border/50 border-b px-4 py-2 text-xs"
+              role="status"
+            >
               Elige la sección y un periodo con fecha límite para validar.
             </p>
           ) : null}
-          <ul className="divide-border max-h-48 divide-y overflow-y-auto rounded-lg border">
+          <ul className="divide-border/50 max-h-56 divide-y overflow-y-auto">
             {archivos.map((archivo) => (
               <li
                 key={`${archivo.name}-${archivo.size}`}
-                className="flex items-center justify-between gap-2 px-3 py-1.5 text-sm"
+                className="hover:bg-muted/20 flex items-center justify-between gap-3 px-4 py-2.5 text-sm transition-colors"
               >
-                <span className="min-w-0 truncate">{archivo.name}</span>
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-lg">
+                    <HugeiconsIcon icon={File02Icon} className="size-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-foreground truncate text-xs font-medium sm:text-sm">
+                      {archivo.name}
+                    </p>
+                    <p className="text-muted-foreground font-mono text-[11px]">
+                      PDF · {formatearTamano(archivo.size)}
+                    </p>
+                  </div>
+                </div>
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
+                  className="text-muted-foreground hover:text-destructive shrink-0 rounded-lg"
                   aria-label={`Quitar ${archivo.name}`}
+                  title="Quitar archivo"
                   onClick={() => cambiarArchivos(archivos.filter((a) => a !== archivo))}
                 >
-                  Quitar
+                  <HugeiconsIcon icon={Delete02Icon} className="size-4" />
                 </Button>
               </li>
             ))}
