@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUpRight01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { ArrowUpRight01Icon, Clock01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,86 +26,91 @@ export function NotificacionSheetCard({
   const fechaFormateada = formatNotificacionFecha(item.creadoEn);
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={() => onSelect(item)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onSelect(item);
-        }
-      }}
+    <article
       className={cn(
-        "group relative cursor-pointer rounded-2xl border p-3.5 text-left transition-all hover:shadow-xs",
-        item.leida
-          ? "border-border/60 bg-card/60 hover:border-border opacity-85 hover:opacity-100"
-          : "border-primary/30 bg-primary/[0.04] hover:border-primary/50 shadow-2xs",
+        "border-border/70 bg-card hover:border-primary/40 flex flex-col overflow-hidden rounded-2xl border shadow-xs transition-all hover:shadow-md",
+        item.leida && "opacity-85 hover:opacity-100",
       )}
     >
-      <div className="flex items-start gap-3">
-        <div
-          className={cn(
-            "flex size-9 shrink-0 items-center justify-center rounded-xl border",
-            config.bgClass,
-          )}
-        >
-          <HugeiconsIcon icon={config.icon} className="size-4" />
-        </div>
-
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-1.5">
+      {/* Cabecera estilo tarjeta limpia */}
+      <div
+        className={cn(
+          "border-border/50 flex items-start justify-between gap-2.5 border-b px-4 py-3",
+          !item.leida
+            ? "from-primary/8 via-primary/3 bg-gradient-to-br to-transparent"
+            : "bg-muted/20",
+        )}
+      >
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div
+            className={cn(
+              "flex size-9 shrink-0 items-center justify-center rounded-xl border",
+              config.bgClass,
+            )}
+          >
+            <HugeiconsIcon icon={config.icon} className="size-4" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
               {!item.leida ? (
                 <span
-                  className="bg-primary ring-primary/25 size-2 shrink-0 rounded-full ring-2"
+                  className="bg-primary ring-primary/20 size-2 shrink-0 rounded-full ring-2"
                   title="Sin leer"
                 />
               ) : null}
-              <p className="text-foreground truncate text-xs leading-snug font-bold">
+              <h4 className="text-foreground truncate text-xs leading-snug font-bold">
                 {item.titulo}
-              </p>
+              </h4>
             </div>
-            <Badge variant={config.badgeVariant} className="h-4.5 shrink-0 px-1.5 py-0 text-[10px]">
-              {config.badgeLabel}
-            </Badge>
-          </div>
-
-          <p className="text-muted-foreground line-clamp-3 text-xs leading-relaxed whitespace-pre-line">
-            {item.mensaje}
-          </p>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <time className="text-muted-foreground/80 text-[11px]">{fechaFormateada}</time>
-
-            <div className="flex items-center gap-1">
-              {!item.leida ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={markingRead}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onMarcarLeida(item.id);
-                  }}
-                  className="text-primary hover:text-primary h-6 gap-1 rounded-lg px-2 text-[11px]"
-                >
-                  <HugeiconsIcon icon={Tick02Icon} className="size-3" />
-                  Leída
-                </Button>
-              ) : null}
-
-              {item.enlaceUrl ? (
-                <span className="text-muted-foreground group-hover:text-primary inline-flex items-center gap-0.5 text-[11px] font-semibold transition-colors">
-                  Abrir
-                  <HugeiconsIcon icon={ArrowUpRight01Icon} className="size-3" />
-                </span>
-              ) : null}
-            </div>
+            <p className="text-muted-foreground mt-0.5 inline-flex items-center gap-1 text-[11px]">
+              <HugeiconsIcon icon={Clock01Icon} className="size-3 shrink-0" />
+              <span>{fechaFormateada}</span>
+            </p>
           </div>
         </div>
+
+        <Badge variant={config.badgeVariant} className="shrink-0 text-[10px]">
+          {config.badgeLabel}
+        </Badge>
       </div>
-    </div>
+
+      {/* Mensaje */}
+      <div className="px-4 py-3">
+        <p className="text-muted-foreground line-clamp-3 text-xs leading-relaxed whitespace-pre-line">
+          {item.mensaje}
+        </p>
+      </div>
+
+      {/* Pie de acciones */}
+      {item.enlaceUrl || !item.leida ? (
+        <div className="border-border/50 bg-muted/15 flex items-center gap-2 border-t px-4 py-2.5">
+          {item.enlaceUrl ? (
+            <Button
+              type="button"
+              size="sm"
+              className="h-8 flex-1 gap-1.5 rounded-xl text-xs"
+              onClick={() => onSelect(item)}
+            >
+              <span>{item.comunicadoId ? "Ver comunicado" : "Ver detalle"}</span>
+              <HugeiconsIcon icon={ArrowUpRight01Icon} className="size-3.5" />
+            </Button>
+          ) : null}
+
+          {!item.leida ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={markingRead}
+              className={cn("h-8 gap-1 rounded-xl text-xs", !item.enlaceUrl && "flex-1")}
+              onClick={() => onMarcarLeida(item.id)}
+            >
+              <HugeiconsIcon icon={Tick02Icon} className="size-3.5" />
+              <span>Marcar leída</span>
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+    </article>
   );
 }

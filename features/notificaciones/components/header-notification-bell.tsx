@@ -2,10 +2,17 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Cancel01Icon, Notification01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import {
+  ArrowUpDownIcon,
+  Cancel01Icon,
+  Notification01Icon,
+  Search01Icon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Sheet,
   SheetContent,
@@ -22,15 +29,28 @@ import {
   useNotificacionesRealtime,
   usePushNotifications,
 } from "../hooks";
-import type { NotificacionItem } from "../types";
+import type { NotificacionItem, TipoNotificacion } from "../types";
 import { NotificacionSheetCard } from "./notificacion-sheet-card";
 
 const PUSH_BELL_DISMISSED_KEY = "sga_push_bell_dismissed_until";
+
+type FiltroTipo = "todos" | TipoNotificacion;
+type OrdenNotificacion = "recientes" | "antiguas";
+
+const TIPOS_FILTRO: ReadonlyArray<{ id: FiltroTipo; label: string }> = [
+  { id: "todos", label: "Todos" },
+  { id: "informacion", label: "Información" },
+  { id: "alerta", label: "Alerta" },
+  { id: "recordatorio", label: "Recordatorio" },
+];
 
 export function HeaderNotificationBell() {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [soloNoLeidas, setSoloNoLeidas] = React.useState(false);
+  const [tipoFiltro, setTipoFiltro] = React.useState<FiltroTipo>("todos");
+  const [orden, setOrden] = React.useState<OrdenNotificacion>("recientes");
+  const [busqueda, setBusqueda] = React.useState("");
   const [pushDismissed, setPushDismissed] = React.useState(() => {
     if (typeof window === "undefined") return true;
     try {
@@ -49,13 +69,23 @@ export function HeaderNotificationBell() {
   const unreadCount = conteoData?.unreadCount ?? 0;
 
   const { data: notificacionesData, isLoading } = useNotificacionesQuery({
-    limit: 20,
+    limit: 30,
   });
 
   const notificaciones = React.useMemo(() => {
-    const lista = notificacionesData?.data ?? [];
-    return soloNoLeidas ? lista.filter((n) => !n.leida) : lista;
-  }, [notificacionesData?.data, soloNoLeidas]);
+    const q = busqueda.trim().toLowerCase();
+    const filtradas = (notificacionesData?.data ?? []).filter((n) => {
+      if (soloNoLeidas && n.leida) return false;
+      if (tipoFiltro !== "todos" && n.tipo !== tipoFiltro) return false;
+      if (q && !`${n.titulo} ${n.mensaje}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    return [...filtradas].sort((a, b) => {
+      const ta = new Date(a.creadoEn).getTime();
+      const tb = new Date(b.creadoEn).getTime();
+      return orden === "recientes" ? tb - ta : ta - tb;
+    });
+  }, [notificacionesData?.data, soloNoLeidas, tipoFiltro, busqueda, orden]);
 
   const marcarLeidaMutation = useMarcarNotificacionLeidaMutation();
   const marcarTodasMutation = useMarcarTodasLeidasMutation();
@@ -110,45 +140,19 @@ export function HeaderNotificationBell() {
       </SheetTrigger>
 
       <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
-        {/* Cabecera del Sheet */}
-        <SheetHeader className="border-border/60 bg-muted/20 space-y-3 border-b px-5 pt-5 pb-3.5 text-left">
-          <div className="flex items-center gap-2 pr-8">
-            <SheetTitle className="text-base font-bold">Notificaciones</SheetTitle>
-            {unreadCount > 0 ? (
-              <Badge variant="secondary" className="rounded-full px-2 py-0.5 text-[11px] font-bold">
-                {unreadCount} sin leer
-              </Badge>
-            ) : null}
-          </div>
-          <SheetDescription className="sr-only">
-            Centro de alertas y avisos recientes de tu cuenta.
-          </SheetDescription>
-
-          {/* Filtros rápidos + marcar todas */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setSoloNoLeidas(false)}
-                className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
-                  !soloNoLeidas
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted/70 text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Todas
-              </button>
-              <button
-                type="button"
-                onClick={() => setSoloNoLeidas(true)}
-                className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
-                  soloNoLeidas
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted/70 text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Sin leer ({unreadCount})
-              </button>
+        {/* Cabecera + filtros + búsqueda + orden */}
+        <SheetHeader className="border-border/60 bg-card space-y-3 border-b px-5 pt-5 pb-3.5 text-left">
+          <div className="flex items-center justify-between gap-2 pr-8">
+            <div className="flex items-center gap-2">
+              <SheetTitle className="text-base font-bold">Notificaciones</SheetTitle>
+              {unreadCount > 0 ? (
+                <Badge
+                  variant="secondary"
+                  className="rounded-full px-2 py-0.5 text-[11px] font-bold"
+                >
+                  {unreadCount} sin leer
+                </Badge>
+              ) : null}
             </div>
 
             {unreadCount > 0 ? (
@@ -164,12 +168,86 @@ export function HeaderNotificationBell() {
               </Button>
             ) : null}
           </div>
+          <SheetDescription className="sr-only">
+            Centro de alertas y avisos recientes de tu cuenta.
+          </SheetDescription>
+
+          {/* Buscador + ordenamiento */}
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <HugeiconsIcon
+                icon={Search01Icon}
+                className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2"
+              />
+              <Input
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                placeholder="Buscar notificación…"
+                className="h-8.5 rounded-xl pl-8.5 text-xs"
+              />
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setOrden((prev) => (prev === "recientes" ? "antiguas" : "recientes"))}
+              className="h-8.5 shrink-0 gap-1.5 rounded-xl px-2.5 text-xs"
+              title="Cambiar orden"
+            >
+              <HugeiconsIcon icon={ArrowUpDownIcon} className="size-3.5" />
+              <span>{orden === "recientes" ? "Recientes" : "Antiguas"}</span>
+            </Button>
+          </div>
+
+          {/* Estado (Todas / Sin leer) */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSoloNoLeidas(false)}
+              className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                !soloNoLeidas
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-muted/70 text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Todas
+            </button>
+            <button
+              type="button"
+              onClick={() => setSoloNoLeidas(true)}
+              className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                soloNoLeidas
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-muted/70 text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Sin leer ({unreadCount})
+            </button>
+
+            <span className="bg-border/70 mx-0.5 h-4 w-px" />
+
+            {/* Filtro por tipo */}
+            {TIPOS_FILTRO.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTipoFiltro(t.id)}
+                className={`cursor-pointer rounded-lg px-2 py-1 text-[11px] font-medium transition-colors ${
+                  tipoFiltro === t.id
+                    ? "bg-foreground text-background"
+                    : "bg-muted/50 text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
         </SheetHeader>
 
         {/* Banner Push opcional */}
         {isPushSupported && !isPushSubscribed && !pushDismissed && pushPermission !== "denied" ? (
-          <div className="border-border/60 border-b px-4 py-3">
-            <div className="bg-primary/10 border-primary/20 flex items-center justify-between gap-2 rounded-xl border px-3 py-2">
+          <div className="border-border/60 bg-muted/20 border-b px-4 py-2.5">
+            <div className="bg-card border-border/70 flex items-center justify-between gap-2 rounded-xl border px-3 py-2 shadow-2xs">
               <div className="flex min-w-0 items-center gap-2">
                 <HugeiconsIcon icon={Notification01Icon} className="text-primary size-4 shrink-0" />
                 <span className="text-foreground truncate text-xs font-medium">
@@ -200,24 +278,30 @@ export function HeaderNotificationBell() {
           </div>
         ) : null}
 
-        {/* Lista en tarjetas */}
-        <div className="flex-1 space-y-2.5 overflow-y-auto p-4">
+        {/* Lista de tarjetas sobre fondo suave */}
+        <div className="bg-muted/25 flex-1 space-y-3 overflow-y-auto p-4">
           {isLoading ? (
             <div className="text-muted-foreground py-12 text-center text-xs">
               Cargando notificaciones...
             </div>
           ) : notificaciones.length === 0 ? (
             <div className="space-y-2 py-14 text-center">
-              <div className="bg-muted text-muted-foreground mx-auto flex size-12 items-center justify-center rounded-2xl">
+              <div className="bg-card border-border/60 text-muted-foreground mx-auto flex size-12 items-center justify-center rounded-2xl border">
                 <HugeiconsIcon icon={Notification01Icon} className="size-6 stroke-1" />
               </div>
               <p className="text-foreground text-sm font-semibold">
-                {soloNoLeidas ? "Estás al día" : "Sin notificaciones"}
+                {busqueda || tipoFiltro !== "todos"
+                  ? "Sin resultados con ese filtro"
+                  : soloNoLeidas
+                    ? "Estás al día"
+                    : "Sin notificaciones"}
               </p>
               <p className="text-muted-foreground text-xs">
-                {soloNoLeidas
-                  ? "No tienes notificaciones pendientes por leer."
-                  : "Cuando haya novedades o comunicados aparecerán aquí."}
+                {busqueda || tipoFiltro !== "todos"
+                  ? "Prueba cambiando el tipo o limpiando la búsqueda."
+                  : soloNoLeidas
+                    ? "No tienes notificaciones pendientes por leer."
+                    : "Cuando haya novedades o comunicados aparecerán aquí."}
               </p>
             </div>
           ) : (
@@ -234,7 +318,7 @@ export function HeaderNotificationBell() {
         </div>
 
         {/* Pie fijo */}
-        <div className="border-border/60 bg-muted/20 border-t p-3">
+        <div className="border-border/60 bg-card border-t p-3">
           <Button
             variant="outline"
             size="sm"
